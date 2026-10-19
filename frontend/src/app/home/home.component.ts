@@ -1,9 +1,9 @@
-import { Component, inject, computed } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ThemeService } from '../theme.service';
+import { Component, computed, inject } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { ThemeService } from "../theme.service";
 
 @Component({
-  selector: 'app-home',
+  selector: "app-home",
   styles: [
     `
       :host {
@@ -16,7 +16,7 @@ import { ThemeService } from '../theme.service';
       }
 
       img {
-        max-width: max(50vw, 40vh);
+        max-width: min(40vw, 30vh);
         height: auto;
       }
 
@@ -36,6 +36,6 @@ import { ThemeService } from '../theme.service';
 export class HomeComponent {
   private readonly theme = toSignal(inject(ThemeService).getCurrentTheme());
   readonly logoSrc = computed(() =>
-    this.theme() === 'dark' ? 'logo_white.svg' : 'logo_black.svg',
+    this.theme() === "dark" ? "logo_white.svg" : "logo_black.svg"
   );
 }

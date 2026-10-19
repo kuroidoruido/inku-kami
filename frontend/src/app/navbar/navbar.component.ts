@@ -77,7 +77,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     `,
   ],
   template: `
-    <nav aria-label="Navigation principale">
+    <nav aria-label="Navigation principale" data-testid="main-menu">
       <a
         routerLink="/"
         routerLinkActive="active"

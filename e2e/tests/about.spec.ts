@@ -1,47 +1,41 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixture";
 
-test("Everything is here", async ({ page }) => {
+test("Everything is here", async ({ page, aboutPO, navbarPO, themePO }) => {
     await page.goto("/");
     await expect(page).toHaveTitle("Inku Kami");
 
     // I can navigate to the about page
-    await page.getByRole("link", { name: "À Propos" }).click();
+    await navbarPO.aboutLink().click();
 
     // I expect tab title is correct
     await expect(page).toHaveTitle(/Inku Kami/);
     await expect(page).toHaveTitle(/À Propos de/);
 
     // I expect to see the app logo, version depending on the color scheme
-    await expect(page.getByRole("img", { name: "logo" })).toBeVisible();
-    await page.emulateMedia({ colorScheme: "dark" });
-    await expect(page.getByRole("img", { name: "logo" })).toHaveAttribute(
-        "src",
-        /logo_white/,
-    );
-    await page.emulateMedia({ colorScheme: "light" });
-    await expect(page.getByRole("img", { name: "logo" })).toHaveAttribute(
-        "src",
-        /logo_black/,
-    );
+    await expect(aboutPO.logo()).toBeVisible();
+    await themePO.setTheme("dark");
+    await expect(aboutPO.logo()).toHaveAttribute("src", /logo_white/);
+    await themePO.setTheme("light");
+    await expect(aboutPO.logo()).toHaveAttribute("src", /logo_black/);
 
     // I expect author section
-    await expect(page.getByRole("paragraph")).toContainText(
+    await expect(aboutPO.authorMessage()).toContainText(
         "Made with ❤️ by Anthony PENA",
     );
-    await expect(page.getByRole("link", { name: "Anthony PENA" }))
+    await expect(aboutPO.authorLink())
         .toHaveAttribute("href", "https://anthonypena.fr");
-    await expect(page.getByRole("link", { name: "Anthony PENA" }))
+    await expect(aboutPO.authorLink())
         .toHaveAttribute("target", "_blank");
 
     // I expect the page contain components versions
-    await expect(page.getByRole("paragraph")).toContainText(
+    await expect(aboutPO.frontendVersion()).toContainText(
         /Frontend: \d+\.\d+\.\d+/,
     );
-    await expect(page.getByRole("paragraph")).toContainText(
+    await expect(aboutPO.backendVersion()).toContainText(
         /Backend: \d+\.\d+\.\d+/,
     );
 
     // I can navigate back to the home page
-    await page.getByRole("link", { name: "Accueil" }).click();
+    await navbarPO.homeLink().click();
     await expect(page).toHaveTitle("Inku Kami");
 });

@@ -1,23 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixture";
 
-test("frontend app is ready", async ({ page }) => {
+test("frontend app is ready", async ({ page, homePO, themePO }) => {
   await page.goto("/");
 
   // I expect a title "to contain" a substring.
   await expect(page).toHaveTitle(/Inku Kami/);
 
   // I expect to see the app logo, version depending on the color scheme
-  await expect(page.getByRole("img", { name: "logo" })).toBeVisible();
-  await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.getByRole("img", { name: "logo" })).toHaveAttribute(
-    "src",
-    /logo_white/,
-  );
-  await page.emulateMedia({ colorScheme: "light" });
-  await expect(page.getByRole("img", { name: "logo" })).toHaveAttribute(
-    "src",
-    /logo_black/,
-  );
+  await expect(homePO.logo()).toBeVisible();
+  await themePO.setTheme("dark");
+  await expect(homePO.logo()).toHaveAttribute("src", /logo_white/);
+  await themePO.setTheme("light");
+  await expect(homePO.logo()).toHaveAttribute("src", /logo_black/);
 });
 
 test("backend app is ready", async ({ request }) => {
@@ -27,7 +21,7 @@ test("backend app is ready", async ({ request }) => {
   expect(await r.json().then((o) => o.status)).toBe("READY");
 });
 
-test("fullstack app ready", async ({ page }) => {
+test("fullstack app ready", async ({ page, aboutPO }) => {
   await page.goto("/about");
 
   // I expect tab title is correct
@@ -35,10 +29,10 @@ test("fullstack app ready", async ({ page }) => {
   await expect(page).toHaveTitle(/À Propos de/);
 
   // I expect the page contain components versions
-  await expect(page.getByRole("paragraph")).toContainText(
+  await expect(aboutPO.frontendVersion()).toContainText(
     /Frontend: \d+\.\d+\.\d+/,
   );
-  await expect(page.getByRole("paragraph")).toContainText(
+  await expect(aboutPO.backendVersion()).toContainText(
     /Backend: \d+\.\d+\.\d+/,
   );
 });
