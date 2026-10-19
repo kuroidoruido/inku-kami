@@ -1,0 +1,54 @@
+/* You can add global styles to this file, and also import other style files */
+
+:root {
+  --color--primary: #1f5bf0;
+  --color--secondary: #ff6b35;
+  --color--accent: #ffd23f;
+  --color--white: #ffffff;
+  --color--black: #111111;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color--primary: #3b82ff;
+    --color--secondary: #ff8c42;
+    --color--accent: #ffe169;
+    --color--white: #0f0f0f;
+    --color--black: #ffffff;
+  }
+}
+
+[data-theme='light'] {
+  --color--primary: #1f5bf0;
+  --color--secondary: #ff6b35;
+  --color--accent: #ffd23f;
+  --color--white: #ffffff;
+  --color--black: #111111;
+}
+
+[data-theme='dark'] {
+  --color--primary: #3b82ff;
+  --color--secondary: #ff8c42;
+  --color--accent: #ffe169;
+  --color--white: #0f0f0f;
+  --color--black: #ffffff;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color--white);
+  color: var(--color--black);
+}
+
+/* Reserve space for the fixed navigation bar (top on desktop, bottom on mobile) */
+@media (max-width: 767px) {
+  body {
+    padding-bottom: 5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  body {
+    padding-top: 4rem;
+  }
+}
