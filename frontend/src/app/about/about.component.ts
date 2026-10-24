@@ -1,7 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
+import { Component, inject, OnInit, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { ThemeService } from "../theme.service";
 
 interface HealthResponse {
   status: string;
@@ -51,7 +49,7 @@ const FRONTEND_VERSION = "0.0.0";
     `,
   ],
   template: `
-    <img [src]="logoSrc()" alt="logo" />
+    <img src="logo.svg" alt="logo" />
     <div class="content">
       <ul data-testid="author">
         <li aria-label="author-message">Made with ❤️ by <a href="https://anthonypena.fr" target="_blank" rel="noopener">Anthony PENA</a></li>
@@ -65,13 +63,9 @@ const FRONTEND_VERSION = "0.0.0";
 })
 export class AboutComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly theme = toSignal(inject(ThemeService).getCurrentTheme());
 
   readonly frontendVersion = FRONTEND_VERSION;
   readonly backendVersion = signal("0.1.0");
-  readonly logoSrc = computed(() =>
-    this.theme() === "dark" ? "logo_white.svg" : "logo_black.svg"
-  );
 
   ngOnInit(): void {
     this.http.get<HealthResponse>("/api/health").subscribe({

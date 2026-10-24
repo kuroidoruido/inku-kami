@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test"
+    "test": "DATA_ROOT=$PWD/.data-store playwright test",
+    "start-stack": "npm run start --prefix .."
   },
   "keywords": [],
   "author": "",
@@ -13,5 +14,8 @@
   "devDependencies": {
     "@playwright/test": "^1.64.1",
     "@types/node": "^26.6.5"
+  },
+  "dependencies": {
+    "@anthonypena/fp": "^1.0.2"
   }
 }

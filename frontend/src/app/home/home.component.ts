@@ -1,6 +1,4 @@
-import { Component, computed, inject } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { ThemeService } from "../theme.service";
+import { Component } from "@angular/core";
 
 @Component({
   selector: "app-home",
@@ -27,15 +25,10 @@ import { ThemeService } from "../theme.service";
     `,
   ],
   template: `
-    <img [src]="logoSrc()" alt="logo" />
+    <img src="logo.svg" alt="logo" />
     <div class="content">
       <ng-content />
     </div>
   `,
 })
-export class HomeComponent {
-  private readonly theme = toSignal(inject(ThemeService).getCurrentTheme());
-  readonly logoSrc = computed(() =>
-    this.theme() === "dark" ? "logo_white.svg" : "logo_black.svg"
-  );
-}
+export class HomeComponent {}

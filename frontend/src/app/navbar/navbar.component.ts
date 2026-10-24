@@ -98,6 +98,14 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         </svg>
         <span>À Propos</span>
       </a>
+      <a routerLink="/login" routerLinkActive="active">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            d="M12 2a5 5 0 0 1 5 5v2h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1h2V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v2h6V7a3 3 0 0 0-3-3z"
+          />
+        </svg>
+        <span>Login</span>
+      </a>
     </nav>
   `,
 })

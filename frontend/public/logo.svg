@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 64 64">
+  <!-- ombre tampon -->
+  <rect x="4" y="6" width="56" height="56" rx="10" fill="rgba(43,38,34,.15)"/>
+  <!-- sceau vermillon, légèrement incliné -->
+  <g transform="rotate(-3 32 32)">
+    <rect x="4" y="4" width="56" height="56" rx="10" fill="#c1442e"/>
+    <!-- bord irrégulier du tampon -->
+    <rect x="4" y="4" width="56" height="56" rx="10" fill="none"
+          stroke="#a83a26" stroke-width="1" opacity=".5"/>
+    <text x="32" y="30" text-anchor="middle"
+          font-family="'Hiragino Mincho ProN','Yu Mincho',serif"
+          font-size="15" font-weight="700" letter-spacing="1"
+          fill="#f4ecdd">Inku</text>
+    <text x="32" y="46" text-anchor="middle"
+          font-family="'Hiragino Mincho ProN','Yu Mincho',serif"
+          font-size="15" font-weight="700" letter-spacing="1"
+          fill="#f4ecdd">Kami</text>
+  </g>
+</svg>

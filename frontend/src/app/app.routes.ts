@@ -18,4 +18,12 @@ export const routes: Routes = [
     title: 'Inku Kami - Thème',
     loadChildren: () => import('./theme/theme.routes').then((m) => m.routes),
   },
+  {
+    path: '',
+    loadChildren: () => import('./auth/auth.routes').then((m) => m.routes),
+  },
+  {
+    path: 'dashboard',
+    loadChildren: () => import('./dashboard/dashboard.routes').then((m) => m.routes),
+  },
 ];

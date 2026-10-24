@@ -69,8 +69,9 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: "npm run start --prefix ..",
+    command: "npm run start-stack",
     url: "http://localhost:4200",
     reuseExistingServer: !process.env.CI,
+    env: { DATA_ROOT: process.env.DATA_ROOT ?? "/tmp/inku-kami-store" },
   },
 });

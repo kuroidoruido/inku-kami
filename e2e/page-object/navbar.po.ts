@@ -14,4 +14,12 @@ export class NavbarPO {
     aboutLink() {
         return this.self().getByRole("link", { name: "À Propos" });
     }
+
+    loginLink() {
+        return this.self().getByRole("link", { name: "Login" });
+    }
+
+    accountIcon() {
+        return this.self().getByRole("button", { name: "Account" });
+    }
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "../fixture";
 
-test("frontend app is ready", async ({ page, homePO, themePO }) => {
+test("frontend app is ready", async ({ page, homePO }) => {
   await page.goto("/");
 
   // I expect a title "to contain" a substring.
@@ -8,10 +8,7 @@ test("frontend app is ready", async ({ page, homePO, themePO }) => {
 
   // I expect to see the app logo, version depending on the color scheme
   await expect(homePO.logo()).toBeVisible();
-  await themePO.setTheme("dark");
-  await expect(homePO.logo()).toHaveAttribute("src", /logo_white/);
-  await themePO.setTheme("light");
-  await expect(homePO.logo()).toHaveAttribute("src", /logo_black/);
+  await expect(homePO.logo()).toHaveAttribute("src", /logo.svg/);
 });
 
 test("backend app is ready", async ({ request }) => {

@@ -1,6 +1,6 @@
 import { expect, test } from "../fixture";
 
-test("Everything is here", async ({ page, aboutPO, navbarPO, themePO }) => {
+test("Everything is here", async ({ page, aboutPO, navbarPO }) => {
     await page.goto("/");
     await expect(page).toHaveTitle("Inku Kami");
 
@@ -13,10 +13,7 @@ test("Everything is here", async ({ page, aboutPO, navbarPO, themePO }) => {
 
     // I expect to see the app logo, version depending on the color scheme
     await expect(aboutPO.logo()).toBeVisible();
-    await themePO.setTheme("dark");
-    await expect(aboutPO.logo()).toHaveAttribute("src", /logo_white/);
-    await themePO.setTheme("light");
-    await expect(aboutPO.logo()).toHaveAttribute("src", /logo_black/);
+    await expect(aboutPO.logo()).toHaveAttribute("src", /logo.svg/);
 
     // I expect author section
     await expect(aboutPO.authorMessage()).toContainText(

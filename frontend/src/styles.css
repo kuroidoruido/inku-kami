@@ -6,6 +6,7 @@
   --color--accent: #ffd23f;
   --color--white: #ffffff;
   --color--black: #111111;
+  --color--error: #b3261e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -15,6 +16,7 @@
     --color--accent: #ffe169;
     --color--white: #0f0f0f;
     --color--black: #ffffff;
+    --color--error: #f2b8b5;
   }
 }
 
@@ -24,6 +26,7 @@
   --color--accent: #ffd23f;
   --color--white: #ffffff;
   --color--black: #111111;
+  --color--error: #b3261e;
 }
 
 [data-theme='dark'] {
@@ -32,6 +35,7 @@
   --color--accent: #ffe169;
   --color--white: #0f0f0f;
   --color--black: #ffffff;
+  --color--error: #f2b8b5;
 }
 
 body {
