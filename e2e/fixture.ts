@@ -7,7 +7,7 @@ import { SigninPO } from "./page-object/signin.po";
 import { SigninConfirmPO } from "./page-object/signin-confirm.po";
 import { StorageHelper } from "./page-object/storage.helper";
 import { LoginPO } from "./page-object/login.po";
-import { UserDashboardPO } from "./page-object/user-dashboard.po";
+import { UserToReadStackPO } from "./page-object/user-to-read-stack.po";
 
 export { expect } from "@playwright/test";
 
@@ -20,7 +20,7 @@ interface Fixture {
     signinConfirmPO: SigninConfirmPO;
     storageHelper: StorageHelper;
     themePO: ThemePO;
-    userDashboardPO: UserDashboardPO;
+    userToReadStackPO: UserToReadStackPO;
 }
 
 // Extend basic test by providing a "todoPage" fixture.
@@ -33,5 +33,6 @@ export const test = base.extend<Fixture>({
     signinConfirmPO: async ({ page }, use) => use(new SigninConfirmPO(page)),
     storageHelper: async ({}, use) => use(new StorageHelper()),
     themePO: async ({ page }, use) => use(new ThemePO(page)),
-    userDashboardPO: async ({ page }, use) => use(new UserDashboardPO(page)),
+    userToReadStackPO: async ({ page }, use) =>
+        use(new UserToReadStackPO(page)),
 });

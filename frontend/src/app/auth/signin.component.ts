@@ -9,7 +9,7 @@ import {
   ValidatorFn,
   Validators,
 } from "@angular/forms";
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { firstValueFrom } from "rxjs";
 import { AuthService } from "../auth.service";
 
@@ -29,13 +29,9 @@ type PasswordErrorKind =
   | "special";
 
 interface FieldError {
-  /** Identifiant du message d'erreur visible. */
   errorId: string;
-  /** Texte du message d'erreur visible. */
   errorText: string;
-  /** Identifiant du texte expose comme description accessible du champ. */
   descriptionId: string;
-  /** Texte expose comme description accessible du champ. */
   descriptionText: string;
 }
 
@@ -117,7 +113,6 @@ const PASSWORD_ERRORS: Record<PasswordErrorKind, FieldError> = {
   },
 };
 
-/** Validateur exigeant la presence d'un motif dans la valeur du champ. */
 function requiredPattern(key: string, regex: RegExp): ValidatorFn {
   return (control: AbstractControl<string>): ValidationErrors | null =>
     regex.test(control.value) ? null : { [key]: true };
@@ -134,53 +129,126 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
   styles: [
     `
       :host {
+        display: block;
+      }
+
+      .page {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+
+      .app-head {
         display: flex;
-        flex-direction: column;
         align-items: center;
-        padding: 2rem 1rem;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 14px 0 6px;
       }
 
-      form {
+      .icon-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        flex-shrink: 0;
         display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        width: min(24rem, 100%);
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: 1.5px solid var(--color-ink);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        cursor: pointer;
+        text-decoration: none;
       }
 
-      .control {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
+      .app-title {
+        font-size: 14px;
+        letter-spacing: 1px;
       }
 
-      label {
-        font-weight: 600;
+      .head-spacer {
+        width: 30px;
       }
 
-      input {
-        padding: 0.5rem 0.75rem;
-        font: inherit;
-        color: var(--color--black);
-        background-color: var(--color--white);
-        border: 1px solid var(--color--black);
-        border-radius: 0.5rem;
+      .auth-hero {
+        padding: 32px 22px 8px;
+        text-align: center;
       }
 
-      input[aria-invalid='true'] {
-        border-color: var(--color--error);
+      .auth-hero p {
+        font-size: 10.5px;
+        color: var(--color-soft);
+        margin-top: 6px;
+        line-height: 1.6;
+      }
+
+      .auth-form {
+        margin: 18px 2px 0;
+      }
+
+      .field {
+        margin: 14px 0 0;
+      }
+
+      .field label {
+        display: block;
+        font-family: var(--font-sans);
+        font-weight: 700;
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--color-vermillion);
+      }
+
+      .field label small {
+        font-weight: 500;
+        color: var(--color-soft);
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 8.5px;
+        margin-left: 5px;
+      }
+
+      .field input {
+        display: block;
+        width: 100%;
+        margin-top: 5px;
+        border: none;
+        border-bottom: 1.5px solid var(--color-line);
+        background: transparent;
+        font-family: var(--font-serif);
+        font-size: 13px;
+        padding: 5px 2px;
+        color: var(--color-ink);
+      }
+
+      .field input:focus {
+        outline: none;
+        border-bottom-color: var(--color-vermillion);
+      }
+
+      .field input[aria-invalid='true'] {
+        border-bottom-color: var(--color-vermillion);
       }
 
       .hint {
-        font-size: 0.875rem;
-        opacity: 0.75;
+        font-family: var(--font-sans);
+        font-size: 8.5px;
+        color: var(--color-soft);
+        margin-top: 4px;
+        display: block;
       }
 
       .error {
-        font-size: 0.875rem;
-        color: var(--color--error);
+        font-family: var(--font-sans);
+        font-size: 9px;
+        color: var(--color-vermillion);
+        margin-top: 4px;
+        display: block;
       }
 
-      /* Texte reserve aux lecteurs d'ecran uniquement (description accessible). */
       .description {
         position: absolute;
         width: 1px;
@@ -193,41 +261,102 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
         border: 0;
       }
 
-      .form-error {
-        color: var(--color--error);
-        font-weight: 600;
-      }
-
-      button {
-        align-self: flex-start;
-        padding: 0.5rem 1rem;
-        font: inherit;
-        font-weight: 600;
-        color: var(--color--white);
-        background-color: var(--color--primary);
+      .btn {
+        display: block;
+        padding: 11px 16px;
+        border-radius: var(--radius-btn);
         border: none;
-        border-radius: 0.5rem;
+        font-family: var(--font-sans);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-align: center;
+        text-decoration: none;
         cursor: pointer;
+        width: 100%;
+        background: var(--color-vermillion);
+        color: var(--color-on);
+        box-shadow: 2px 3px 0 var(--color-shad);
+        transition:
+          transform 0.06s ease,
+          box-shadow 0.06s ease;
       }
 
-      a {
-        color: var(--color--primary);
+      .btn:active {
+        transform: translate(1px, 2px);
+        box-shadow: 1px 1px 0 var(--color-shad);
+      }
+
+      .auth-form .btn {
+        margin-top: 22px;
+      }
+
+      .auth-alt {
+        text-align: center;
+        font-size: 10.5px;
+        color: var(--color-soft);
+        margin-top: 16px;
+        padding-bottom: 24px;
+      }
+
+      .auth-alt a {
+        color: var(--color-vermillion);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .form-error {
+        color: var(--color-vermillion);
+        font-family: var(--font-sans);
+        font-size: 10px;
+        text-align: center;
+        margin-top: 16px;
+      }
+
+      @media (min-width: 768px) {
+        .page {
+          max-width: 640px;
+          padding: 0 18px;
+        }
+        .app-head {
+          padding: 22px 0 8px;
+        }
+        .app-title {
+          font-size: 15px;
+        }
+        .auth-hero {
+          padding-top: 28px;
+        }
+        .auth-hero p {
+          font-size: 11.5px;
+        }
+        .btn {
+          font-size: 13px;
+          padding: 13px 16px;
+        }
       }
     `,
   ],
   template: `
-    <h1>Signin</h1>
+    <div class="page">
+      <div class="app-head">
+        <a class="icon-btn" aria-label="Retour" routerLink="/login">‹</a>
+        <div class="app-title">Créer un compte</div>
+        <div class="head-spacer"></div>
+      </div>
 
-    @if (created()) {
-      <p>Your account was created.</p>
-      <a routerLink="/login">Click here to login</a>
-    } @else {
-      <form [formGroup]="signinForm" (ngSubmit)="onSubmit()" aria-label="signin" novalidate>
-        <div class="control">
+      <div class="auth-hero">
+        <p>Deux lignes à l'encre,<br /> et ta bibliothèque ouvre ses pages.</p>
+      </div>
+
+      <form class="auth-form" [formGroup]="signinForm" (ngSubmit)="onSubmit()" aria-label="signin" novalidate>
+        <div class="field control">
           <label for="username">Username</label>
           <input
             id="username"
             name="username"
+            type="text"
+            autocomplete="username"
             formControlName="username"
             [attr.aria-invalid]="usernameError() === null ? null : 'true'"
             [attr.aria-describedby]="usernameDescribedBy()"
@@ -243,12 +372,13 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
           }
         </div>
 
-        <div class="control">
-          <label for="password">Password</label>
+        <div class="field control">
+          <label for="password">Mot de passe</label>
           <input
             id="password"
             name="password"
             type="password"
+            autocomplete="new-password"
             formControlName="password"
             [attr.aria-invalid]="passwordError() === null ? null : 'true'"
             [attr.aria-describedby]="passwordDescribedBy()"
@@ -266,14 +396,17 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
           <p class="form-error">{{ message }}</p>
         }
 
-        <button type="submit">Create account</button>
+        <button type="submit" class="btn verm">Créer mon compte</button>
       </form>
-    }
+
+      <p class="auth-alt">Déjà inscrit·e ? <a routerLink="/login">Se connecter</a></p>
+    </div>
   `,
 })
 export class SigninComponent {
   private readonly auth = inject(AuthService);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly router = inject(Router);
 
   readonly signinForm = this.formBuilder.nonNullable.group({
     username: [
@@ -299,17 +432,10 @@ export class SigninComponent {
     ],
   });
 
-  /**
-   * Les formulaires reactifs ne sont pas pilotes par des signaux : ce compteur
-   * est incremente a chaque changement pour que la mise a jour des messages
-   * d'erreur declenche une nouvelle evaluation (app sans zone.js).
-   */
   private readonly revision = signal(0);
 
-  /** Erreur renvoyee par le serveur lors de la creation du compte. */
   private readonly usernameServerError = signal<UsernameErrorKind | null>(null);
 
-  readonly created = signal(false);
   readonly formError = signal<string | null>(null);
 
   readonly usernameError = computed<FieldError | null>(() => {
@@ -326,7 +452,6 @@ export class SigninComponent {
     if (control.hasError("required")) {
       return USERNAME_ERRORS.required;
     }
-    // Les validateurs Angular exposent des cles en minuscules.
     if (control.hasError("minlength")) {
       return USERNAME_ERRORS.minLength;
     }
@@ -353,7 +478,6 @@ export class SigninComponent {
     if (control.hasError("required")) {
       return PASSWORD_ERRORS.required;
     }
-    // Les validateurs Angular exposent des cles en minuscules.
     if (control.hasError("minlength")) {
       return PASSWORD_ERRORS.minLength;
     }
@@ -383,14 +507,11 @@ export class SigninComponent {
   constructor() {
     const revision = () => this.revision.update((value) => value + 1);
     this.signinForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(revision);
-    this.signinForm.statusChanges.pipe(takeUntilDestroyed()).subscribe(
-      revision,
-    );
+    this.signinForm.statusChanges.pipe(takeUntilDestroyed()).subscribe(revision);
   }
 
   async onSubmit(): Promise<void> {
     this.signinForm.markAllAsTouched();
-    // markAllAsTouched n'emet aucun evenement : on incremente le compteur a la main.
     this.revision.update((value) => value + 1);
     this.usernameServerError.set(null);
     this.formError.set(null);
@@ -401,7 +522,9 @@ export class SigninComponent {
 
     try {
       await firstValueFrom(this.auth.signin(this.signinForm.getRawValue()));
-      this.created.set(true);
+      await this.router.navigate(["/signin/confirm"], {
+        queryParams: { username: this.signinForm.controls.username.value },
+      });
     } catch (error) {
       const status = error instanceof HttpErrorResponse ? error.status : 0;
       if (status === 403) {

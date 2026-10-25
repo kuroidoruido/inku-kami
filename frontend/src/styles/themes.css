@@ -1,0 +1,149 @@
+/* Design tokens "Encore Papier" (long names + atomic color tokens prefixed) */
+
+:root {
+  /* Couleurs atomiques */
+  --color-bg: #f4ecdd;
+  --color-card: rgba(255, 255, 255, 0.55);
+  --color-ink: #2b2622;
+  --color-soft: #4a423a;
+  --color-line: rgba(43, 38, 34, 0.2);
+  --color-hair: rgba(43, 38, 34, 0.12);
+  --color-shad: rgba(43, 38, 34, 0.14);
+  --color-vermillion: #c1442e;
+  --color-indigo: #31456b;
+  --color-gold: #b58a3c;
+  --color-the: #5c6e52;
+  --color-prune: #7a4a63;
+  --color-grey: #8a8378;
+  --color-on: #f4ecdd;
+
+  /* Mapping historique (à garder pour compatibilité) */
+  --bg: var(--color-bg);
+  --card: var(--color-card);
+  --ink: var(--color-ink);
+  --soft: var(--color-soft);
+  --line: var(--color-line);
+  --hair: var(--color-hair);
+  --shad: var(--color-shad);
+  --verm: var(--color-vermillion);
+  --ind: var(--color-indigo);
+  --gold: var(--color-gold);
+  --the: var(--color-the);
+  --prune: var(--color-prune);
+  --grey: var(--color-grey);
+  --on: var(--color-on);
+  --vermillion: var(--color-vermillion);
+  --indigo: var(--color-indigo);
+
+  /* Usages thématiques */
+  --theme-primary: var(--color-vermillion);
+  --theme-secondary: var(--color-gold);
+  --theme-accent: var(--color-gold);
+  --theme-error: var(--color-vermillion);
+
+  /* Anciennes utilisations */
+  --color--primary: var(--theme-primary);
+  --color--secondary: var(--theme-secondary);
+  --color--accent: var(--theme-accent);
+  --color--white: var(--color-bg);
+  --color--black: var(--color-ink);
+  --color--error: var(--theme-error);
+}
+
+:root.theme-dark {
+  /* Couleurs atomiques - thème sombre (nuit) */
+  --color-bg: #221c16;
+  --color-card: rgba(255, 244, 224, 0.055);
+  --color-ink: #ece0cc;
+  --color-soft: #b3a58c;
+  --color-line: rgba(236, 224, 204, 0.22);
+  --color-hair: rgba(236, 224, 204, 0.12);
+  --color-shad: rgba(0, 0, 0, 0.55);
+  --color-vermillion: #d4643f;
+  --color-indigo: #8aa3cc;
+  --color-gold: #d4a55c;
+  --color-the: #93a67f;
+  --color-prune: #c08aa4;
+  --color-grey: #7c756b;
+  --color-on: #221c16;
+
+  /* Usages thématiques */
+  --theme-primary: var(--color-vermillion);
+  --theme-secondary: var(--color-gold);
+  --theme-accent: var(--color-gold);
+  --theme-error: var(--color-vermillion);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light) {
+    /* Couleurs atomiques - thème sombre (nuit) */
+    --color-bg: #221c16;
+    --color-card: rgba(255, 244, 224, 0.055);
+    --color-ink: #ece0cc;
+    --color-soft: #b3a58c;
+    --color-line: rgba(236, 224, 204, 0.22);
+    --color-hair: rgba(236, 224, 204, 0.12);
+    --color-shad: rgba(0, 0, 0, 0.55);
+    --color-vermillion: #d4643f;
+    --color-indigo: #8aa3cc;
+    --color-gold: #d4a55c;
+    --color-the: #93a67f;
+    --color-prune: #c08aa4;
+    --color-grey: #7c756b;
+    --color-on: #221c16;
+
+    /* Usages thématiques */
+    --theme-primary: var(--color-vermillion);
+    --theme-secondary: var(--color-gold);
+    --theme-accent: var(--color-gold);
+    --theme-error: var(--color-vermillion);
+  }
+}
+
+[data-theme='light'] {
+  /* Couleurs atomiques - thème clair (washi) */
+  --color-bg: #f4ecdd;
+  --color-card: rgba(255, 255, 255, 0.55);
+  --color-ink: #2b2622;
+  --color-soft: #4a423a;
+  --color-line: rgba(43, 38, 34, 0.2);
+  --color-hair: rgba(43, 38, 34, 0.12);
+  --color-shad: rgba(43, 38, 34, 0.14);
+  --color-vermillion: #c1442e;
+  --color-indigo: #31456b;
+  --color-gold: #b58a3c;
+  --color-the: #5c6e52;
+  --color-prune: #7a4a63;
+  --color-grey: #8a8378;
+  --color-on: #f4ecdd;
+
+  /* Usages thématiques */
+  --theme-primary: var(--color-vermillion);
+  --theme-secondary: var(--color-gold);
+  --theme-accent: var(--color-gold);
+  --theme-error: var(--color-vermillion);
+}
+
+[data-theme='dark'] {
+  /* Couleurs atomiques - thème sombre (nuit) */
+  --color-bg: #221c16;
+  --color-card: rgba(255, 244, 224, 0.055);
+  --color-ink: #ece0cc;
+  --color-soft: #b3a58c;
+  --color-line: rgba(236, 224, 204, 0.22);
+  --color-hair: rgba(236, 224, 204, 0.12);
+  --color-shad: rgba(0, 0, 0, 0.55);
+  --color-vermillion: #d4643f;
+  --color-indigo: #8aa3cc;
+  --color-gold: #d4a55c;
+  --color-the: #93a67f;
+  --color-prune: #c08aa4;
+  --color-grey: #7c756b;
+  --color-on: #221c16;
+
+  /* Usages thématiques */
+  --theme-primary: var(--color-vermillion);
+  --theme-secondary: var(--color-gold);
+  --theme-accent: var(--color-gold);
+  --theme-error: var(--color-vermillion);
+}

@@ -301,6 +301,7 @@ async fn main() -> Result<(), std::io::Error> {
         return Err(error);
     }
     info!(version = VERSION, data_root = %store.display(), "magasin de donnees pret");
+    info!(path = %store.display(), "chemin du data store");
 
     let api_service = OpenApiService::new(Api, "Inku Kami Backend", VERSION)
         .server("http://127.0.0.1:8000")

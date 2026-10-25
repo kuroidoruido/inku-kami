@@ -22,6 +22,11 @@ export class StorageHelper {
 
     async clear() {
         await fs.rm(DATA_ROOT, { recursive: true, force: true });
-        await fs.mkdir(DATA_ROOT);
+        await fs.mkdir(DATA_ROOT, { recursive: true });
+        await fs.mkdir(path.join(DATA_ROOT, "JohnJohn"), { recursive: true });
+        await fs.copyFile(
+            path.resolve(DATA_ROOT, "../../store-example/JohnJohn/infos.json"),
+            path.join(DATA_ROOT, "JohnJohn/infos.json"),
+        );
     }
 }

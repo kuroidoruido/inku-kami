@@ -1,17 +1,34 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { NavbarComponent } from './navbar/navbar.component';
+import { Component, inject } from "@angular/core";
+import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
+import { filter, map } from "rxjs/operators";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { NavbarComponent } from "./navbar/navbar.component";
 
 @Component({
   imports: [RouterOutlet, NavbarComponent],
-  selector: 'app-root',
-  styleUrl: './app.css',
+  selector: "app-root",
+  styleUrl: "./app.css",
   template: `
-    <app-navbar />
-    <h1>Hello, {{ title() }}</h1>
+    @if (showNavbar()) {
+      <app-navbar />
+    }
     <router-outlet />
   `,
 })
 export class App {
-  protected readonly title = signal('inku-kami-front');
+  private readonly router = inject(Router);
+
+  readonly showNavbar = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event: NavigationEnd) => {
+        const url = event.urlAfterRedirects;
+        if (url.startsWith("/login") || url.startsWith("/signin")) {
+          return false;
+        }
+        return true;
+      }),
+    ),
+    { initialValue: !this.router.url.startsWith("/login") && !this.router.url.startsWith("/signin") },
+  );
 }

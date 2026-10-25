@@ -16,7 +16,7 @@ test(
             signinPO,
             signinConfirmPO,
             storageHelper,
-            userDashboardPO,
+            userToReadStackPO,
         },
         workerInfo,
     ) => {
@@ -28,18 +28,39 @@ test(
         );
         await page.goto("/");
 
-        // I can navigate to the login page
-        await navbarPO.loginLink().click();
-        await loginPO.createAccountLink().click();
+        // I start on login page
+        await expect(loginPO.self()).toBeVisible();
+        await expect(navbarPO.self()).not.toBeVisible();
 
-        // I can fill the form
+        // I can go to signin page
+        await expect(loginPO.createAccountSentence()).toBeVisible();
+        await loginPO.createAccountLink().click();
+        await expect(signinPO.self()).toBeVisible();
+        await expect(navbarPO.self()).not.toBeVisible();
+
+        // I can go back to login
+        await expect(signinPO.alreadyHaveAccountSentence()).toBeVisible();
+        await signinPO.alreadyHaveAccountLink().click();
+        await expect(loginPO.self()).toBeVisible();
+
+        // I can fill the signin form
+        await loginPO.createAccountLink().click();
         await expect(signinPO.self()).toBeVisible();
         await signinPO.username().fill(username);
         await signinPO.password().fill("Doe@1234");
         await signinPO.createAccountBtn().click();
 
         // I see confirm message
+        await expect(signinConfirmPO.title()).toBeVisible();
         await expect(signinConfirmPO.accountCreatedMessage()).toBeVisible();
+        await expect(signinConfirmPO.confirmPseudo()).toContainText(username);
+        await expect(signinConfirmPO.confirmLibrary()).toContainText(
+            "0 livre · prête à se remplir",
+        );
+        await expect(signinConfirmPO.confirmAccount()).toContainText(
+            "local · prêt",
+        );
+        await expect(navbarPO.self()).not.toBeVisible();
 
         // The signin request is ok
         const signinResponse = await signinRequest;
@@ -68,7 +89,7 @@ test(
         await loginPO.loginBtn().click();
 
         // I see my home page
-        await expect(userDashboardPO.self()).toBeVisible();
+        await expect(userToReadStackPO.self()).toBeVisible();
     },
 );
 
@@ -244,7 +265,7 @@ test("Signin: Invalid password", async ({ page, signinPO }) => {
 
 test(
     "Cannot Signin with an existing login name (+ rate limiting)",
-    async ({ browserName, page, loginPO, navbarPO, signinPO }, workerInfo) => {
+    async ({ browserName, page, loginPO, signinPO }, workerInfo) => {
         test.skip(
             browserName !== "firefox",
             "Cannot have multiple tests like that",
@@ -253,7 +274,7 @@ test(
         await page.goto("/");
 
         // I can navigate to the login page
-        await navbarPO.loginLink().click();
+        await expect(loginPO.self()).toBeVisible();
         await loginPO.createAccountLink().click();
 
         // I can fill the form

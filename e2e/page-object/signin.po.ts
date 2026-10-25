@@ -4,7 +4,10 @@ export class SigninPO {
     constructor(private page: Page) {}
 
     self() {
-        return this.page.getByRole("heading", { name: "Signin", level: 1 });
+        return this.page.locator("p", {
+            hasText:
+                "Deux lignes à l'encre, et ta bibliothèque ouvre ses pages.",
+        });
     }
 
     form() {
@@ -12,7 +15,7 @@ export class SigninPO {
     }
 
     username() {
-        return this.form().getByRole("textbox", { name: "username" });
+        return this.form().getByRole("textbox", { name: "Username" });
     }
 
     usernameError(id: string) {
@@ -20,7 +23,7 @@ export class SigninPO {
     }
 
     password() {
-        return this.form().getByRole("textbox", { name: "password" });
+        return this.form().getByRole("textbox", { name: "Mot de passe" });
     }
 
     passwordError(id: string) {
@@ -28,11 +31,21 @@ export class SigninPO {
     }
 
     createAccountBtn() {
-        return this.form().getByRole("button", { name: "Create account" });
+        return this.form().getByRole("button", { name: "Créer mon compte" });
     }
 
     formError() {
         return this.form().locator(".form-error");
+    }
+
+    alreadyHaveAccountSentence() {
+        return this.page.locator("p", {
+            hasText: "Déjà inscrit·e ? Se connecter",
+        });
+    }
+
+    alreadyHaveAccountLink() {
+        return this.page.getByRole("link", { name: "Se connecter" });
     }
 }
 

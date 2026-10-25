@@ -19,7 +19,7 @@ test("backend app is ready", async ({ request }) => {
 });
 
 test("fullstack app ready", async ({ page, aboutPO }) => {
-  await page.goto("/about");
+  await page.goto("/settings/about");
 
   // I expect tab title is correct
   await expect(page).toHaveTitle(/Inku Kami/);

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inku Kami — Compte créé</title>
+
+    <!-- Polices open source (SIL OFL 1.1) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- ============================================================
+     STYLE GLOBAL — design system « Encore Papier »
+     ============================================================ -->
+    <style>
+      :root {
+        --bg: #f4ecdd;
+        --card: rgba(255, 255, 255, 0.55);
+        --ink: #2b2622;
+        --soft: #4a423a;
+        --line: rgba(43, 38, 34, 0.2);
+        --hair: rgba(43, 38, 34, 0.12);
+        --shad: rgba(43, 38, 34, 0.14);
+        --verm: #c1442e;
+        --ind: #31456b;
+        --gold: #b58a3c;
+        --the: #5c6e52;
+        --prune: #7a4a63;
+        --grey: #8a8378;
+        --on: #f4ecdd;
+        --serif: "Noto Serif JP", Georgia, "Times New Roman", serif;
+        --sans: "Inter", system-ui, sans-serif;
+        --r-btn: 8px;
+        --r-card: 10px;
+        --r-pill: 999px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 20px;
+        --s6: 24px;
+        --s8: 32px;
+      }
+      :root.theme-dark {
+        --bg: #221c16;
+        --card: rgba(255, 244, 224, 0.055);
+        --ink: #ece0cc;
+        --soft: #b3a58c;
+        --line: rgba(236, 224, 204, 0.22);
+        --hair: rgba(236, 224, 204, 0.12);
+        --shad: rgba(0, 0, 0, 0.55);
+        --verm: #d4643f;
+        --ind: #8aa3cc;
+        --gold: #d4a55c;
+        --the: #93a67f;
+        --prune: #c08aa4;
+        --grey: #7c756b;
+        --on: #221c16;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.theme-light) {
+          --bg: #221c16;
+          --card: rgba(255, 244, 224, 0.055);
+          --ink: #ece0cc;
+          --soft: #b3a58c;
+          --line: rgba(236, 224, 204, 0.22);
+          --hair: rgba(236, 224, 204, 0.12);
+          --shad: rgba(0, 0, 0, 0.55);
+          --verm: #d4643f;
+          --ind: #8aa3cc;
+          --gold: #d4a55c;
+          --the: #93a67f;
+          --prune: #c08aa4;
+          --grey: #7c756b;
+          --on: #221c16;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        font-family: var(--serif);
+        background: var(--bg);
+        color: var(--ink);
+        background-image: radial-gradient(
+          circle at 80% 0%,
+          rgba(255, 255, 255, 0.35),
+          transparent 50%
+        );
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        /* grain papier */
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.3;
+        z-index: 9999;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.16'/></svg>");
+        mix-blend-mode: multiply;
+      }
+
+      /* sceau de validation — cercle tamponné (✓, ✕, ＋…) */
+      .check-seal {
+        width: 64px;
+        height: 64px;
+        margin: 6px auto 0;
+        border-radius: 50%;
+        border: 2.5px solid var(--the);
+        color: var(--the);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        transform: rotate(-5deg);
+      }
+
+      /* ligne clé-valeur (composant du design system) */
+      .kv {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        color: var(--soft);
+        padding: 7px 0;
+        border-bottom: 1px solid var(--hair);
+      }
+      .kv b {
+        color: var(--ink);
+        font-weight: 600;
+        text-align: right;
+      }
+
+      /* boutons */
+      .btn {
+        display: block;
+        padding: 11px 16px;
+        border-radius: var(--r-btn);
+        border: none;
+        font-family: var(--sans);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        width: 100%;
+        background: var(--ink);
+        color: var(--bg);
+        box-shadow: 2px 3px 0 var(--shad);
+        transition:
+          transform 0.06s ease,
+          box-shadow 0.06s ease;
+      }
+      .btn.verm {
+        background: var(--verm);
+        color: var(--on);
+      }
+      .btn:active {
+        transform: translate(1px, 2px);
+        box-shadow: 1px 1px 0 var(--shad);
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE MOBILE / DESKTOP — breakpoint de l'app
+     ============================================================ -->
+    <style>
+      /* --- MOBILE (défaut) --- */
+      .page {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+
+      /* --- DESKTOP --- */
+      @media (min-width: 768px) {
+        .page {
+          max-width: 640px;
+          padding: 0 18px;
+        }
+        .auth-hero {
+          padding-top: 56px;
+        }
+        .auth-hero .check-seal {
+          width: 72px;
+          height: 72px;
+          font-size: 30px;
+        }
+        .auth-hero h1 {
+          font-size: 24px;
+        }
+        .auth-hero p {
+          font-size: 11.5px;
+        }
+        .confirm-list {
+          margin-top: 22px;
+        }
+        .confirm-list .kv {
+          font-size: 11.5px;
+          padding: 9px 0;
+        }
+        .btn {
+          font-size: 13px;
+          padding: 13px 16px;
+        }
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE PAGE — « Compte créé »
+     ============================================================ -->
+    <style>
+      .auth-hero {
+        padding: 32px 22px 8px;
+        text-align: center;
+      }
+      .auth-hero .check-seal {
+        margin: 6px auto 0;
+      }
+      .auth-hero h1 {
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        margin-top: 14px;
+      }
+      .auth-hero p {
+        font-size: 10.5px;
+        color: var(--soft);
+        margin-top: 6px;
+        line-height: 1.6;
+      }
+      .confirm-list {
+        margin: 18px 0 0;
+      }
+      .confirm-list .kv:last-child {
+        border-bottom: none;
+      } /* liste fermée, dernier hairline retiré */
+      .confirm-actions {
+        margin: 26px 0 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="auth-hero">
+        <div class="check-seal" aria-hidden="true">✓</div>
+        <h1>Bienvenue !</h1>
+        <p>
+          Ton compte est prêt.<br />Ta bibliothèque attend son premier livre.
+        </p>
+      </div>
+
+      <div class="confirm-list">
+        <div class="kv"><span>Pseudo</span><b>Anthony P.</b></div>
+        <div class="kv">
+          <span>Bibliothèque</span><b>0 livre · prête à se remplir</b>
+        </div>
+        <div class="kv"><span>Compte</span><b>local · prêt</b></div>
+      </div>
+
+      <div class="confirm-actions">
+        <a class="btn verm" href="#">COMMENCER MA COLLECTION</a>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,47 +1,63 @@
 /* You can add global styles to this file, and also import other style files */
+@import './styles/fonts.css';
+@import './styles/themes.css';
 
 :root {
-  --color--primary: #1f5bf0;
-  --color--secondary: #ff6b35;
-  --color--accent: #ffd23f;
-  --color--white: #ffffff;
-  --color--black: #111111;
-  --color--error: #b3261e;
+  /* Polices */
+  --font-serif: 'Noto Serif JP', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --serif: var(--font-serif);
+  --sans: var(--font-sans);
+
+  /* Rayons (base 4px) */
+  --radius-btn: 8px;
+  --radius-card: 10px;
+  --radius-dialog: 14px;
+  --radius-pill: 999px;
+
+  /* Espacements (échelle 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color--primary: #3b82ff;
-    --color--secondary: #ff8c42;
-    --color--accent: #ffe169;
-    --color--white: #0f0f0f;
-    --color--black: #ffffff;
-    --color--error: #f2b8b5;
-  }
+* {
+  box-sizing: border-box;
 }
 
-[data-theme='light'] {
-  --color--primary: #1f5bf0;
-  --color--secondary: #ff6b35;
-  --color--accent: #ffd23f;
-  --color--white: #ffffff;
-  --color--black: #111111;
-  --color--error: #b3261e;
-}
-
-[data-theme='dark'] {
-  --color--primary: #3b82ff;
-  --color--secondary: #ff8c42;
-  --color--accent: #ffe169;
-  --color--white: #0f0f0f;
-  --color--black: #ffffff;
-  --color--error: #f2b8b5;
+html,
+body {
+  margin: 0;
+  min-height: 100%;
 }
 
 body {
-  margin: 0;
-  background-color: var(--color--white);
-  color: var(--color--black);
+  font-family: var(--font-serif);
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  background-image: radial-gradient(circle at 80% 0%, rgba(255, 255, 255, 0.35), transparent 50%);
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.3;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.16'/></svg>");
+  mix-blend-mode: multiply;
+  z-index: 0;
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* Reserve space for the fixed navigation bar (top on desktop, bottom on mobile) */

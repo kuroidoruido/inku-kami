@@ -4,7 +4,7 @@ export class LoginPO {
     constructor(private page: Page) {}
 
     self() {
-        return this.page.getByRole("heading", { name: "Login", level: 1 });
+        return this.page.locator("p", { hasText: "Retrouve ta collection." });
     }
 
     form() {
@@ -12,18 +12,24 @@ export class LoginPO {
     }
 
     username() {
-        return this.form().getByRole("textbox", { name: "username" });
+        return this.form().getByRole("textbox", { name: "Pseudo" });
     }
 
     password() {
-        return this.form().getByRole("textbox", { name: "password" });
+        return this.form().getByRole("textbox", { name: "Mot de passe" });
     }
 
     loginBtn() {
-        return this.form().getByRole("button", { name: "Login" });
+        return this.form().getByRole("button", { name: "Se connecter" });
+    }
+
+    createAccountSentence() {
+        return this.page.locator("p", {
+            hasText: "Pas encore de compte ? Créer un compte",
+        });
     }
 
     createAccountLink() {
-        return this.page.getByRole("link", { name: "Create an account" });
+        return this.page.getByRole("link", { name: "Créer un compte" });
     }
 }

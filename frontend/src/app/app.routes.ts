@@ -5,11 +5,16 @@ import { HomeComponent } from './home/home.component';
 export const routes: Routes = [
   {
     path: '',
-    component: HomeComponent,
-    title: 'Inku Kami',
+    redirectTo: 'login',
+    pathMatch: 'full',
   },
   {
     path: 'about',
+    component: AboutComponent,
+    title: 'Inku Kami - À Propos de',
+  },
+  {
+    path: 'settings/about',
     component: AboutComponent,
     title: 'Inku Kami - À Propos de',
   },

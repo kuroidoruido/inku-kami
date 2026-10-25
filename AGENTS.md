@@ -4,7 +4,19 @@
 - `frontend/` (Angular v22, standalone, signals) : code applicatif. Voir `frontend/AGENTS.md` pour les conventions Angular détaillées.
 - `backend/` (Rust Poem + OpenAPI) : sert sur `http://127.0.0.1:8000`, expose `/api/health`, `/docs`, `/api.json`. Le health renvoie `{status:"READY", version: CARGO_PKG_VERSION}`.
 - `e2e/` (Playwright) : smoke tests ciblant le frontend (`/`, `/about`) et le backend via le proxy frontend (`/api/health`).
+- `maquettes/` : maquettes HTML statiques fournies par l'utilisateur (référence de design, non applicatives).
+- `store-example/` : jeu de données d'exemple (comptes, `infos.json`) chargé via `npm run start:example` (`DATA_ROOT=$PWD/store-example`).
 - Monorepo via **npm workspaces** (racine gère `backend`, `frontend`, `e2e`).
+
+## Périmètre d'écriture interdit
+
+Ces répertoires appartiennent à l'utilisateur : **interdiction absolue** de créer, modifier, déplacer, renommer ou supprimer quoi que ce soit dedans (même pour « corriger » un test ou adapter une donnée).
+
+- `e2e/` — tests E2E, source de vérité (voir la section TDD ci-dessous).
+- `maquettes/` — maquettes HTML de référence.
+- `store-example/` — données d'exemple (`README.md`, `JohnJohn/infos.json`, ...).
+
+En lecture seule, tu peux et dois les consulter pour comprendre les attentes. Toute modification de code se fait exclusivement dans `backend/` et/ou `frontend/` (et leurs fichiers de config directement nécessaires). Si un test ou une maquette semble incohérent, signale-le à l'utilisateur au lieu de le contourner.
 
 ## Mode TDD (Test Driven Development)
 
@@ -48,6 +60,8 @@ Dans le cadre du mode TDD, privilégie l'exécution ciblée d'un test : `cd e2e 
 ## Références
 - `frontend/AGENTS.md` — conventions Angular v22 (à respecter)
 - `e2e/playwright.config.ts`, `e2e/tests/smoke-tests.spec.ts`
+- `maquettes/*.html` — maquettes de référence (lecture seule)
+- `store-example/README.md`, `store-example/JohnJohn/infos.json` — données d'exemple (lecture seule)
 - `backend/Cargo.toml`, `backend/src/main.rs`
 - `frontend/angular.json`, `frontend/proxy.conf.json`, `frontend/package.json`
 - `package.json` (racine, workspaces + scripts)
