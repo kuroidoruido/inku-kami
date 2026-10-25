@@ -1,4 +1,16 @@
-import { Routes } from "@angular/router";
+import { inject } from "@angular/core";
+import { CanActivateFn, Router, Routes } from "@angular/router";
+import { FeaturesService } from "../features.service";
+
+/** Redirige vers la page 404 quand la creation de compte est desactivee. */
+export const signinEnabledGuard: CanActivateFn = async () => {
+  const features = inject(FeaturesService);
+  const router = inject(Router);
+  await features.load();
+  return features.signinEnabled() === false
+    ? router.parseUrl("/not-found")
+    : true;
+};
 
 export const routes: Routes = [
   {
@@ -8,6 +20,7 @@ export const routes: Routes = [
   },
   {
     path: "signin",
+    canActivate: [signinEnabledGuard],
     loadComponent: () => import("./signin.component").then((m) => m.SigninComponent),
     title: "Inku Kami - Signin",
   },

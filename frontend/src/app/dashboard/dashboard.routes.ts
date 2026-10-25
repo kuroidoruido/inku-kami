@@ -2,8 +2,8 @@ import { Routes } from "@angular/router";
 
 export const routes: Routes = [
   {
-    path: "",
+    path: "read-stack",
     loadComponent: () => import("./user-dashboard.component").then((m) => m.UserDashboardComponent),
-    title: "Inku Kami - Tableau de bord",
+    title: "Inku Kami - Ma pile",
   },
 ];

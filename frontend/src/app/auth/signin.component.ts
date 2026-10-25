@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { Component, computed, inject, signal } from "@angular/core";
+import { afterNextRender, Component, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   AbstractControl,
@@ -349,6 +349,7 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
         <p>Deux lignes à l'encre,<br /> et ta bibliothèque ouvre ses pages.</p>
       </div>
 
+      @if (formReady()) {
       <form class="auth-form" [formGroup]="signinForm" (ngSubmit)="onSubmit()" aria-label="signin" novalidate>
         <div class="field control">
           <label for="username">Username</label>
@@ -398,6 +399,7 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
 
         <button type="submit" class="btn verm">Créer mon compte</button>
       </form>
+      }
 
       <p class="auth-alt">Déjà inscrit·e ? <a routerLink="/login">Se connecter</a></p>
     </div>
@@ -433,6 +435,13 @@ export class SigninComponent {
   });
 
   private readonly revision = signal(0);
+
+  /**
+   * Passe a `true` apres le premier rendu du composant. Le formulaire n'est
+   * cree qu'alors, garantissant que ses liaisons (formGroup, formControlName)
+   * sont actives avant toute interaction.
+   */
+  readonly formReady = signal(false);
 
   private readonly usernameServerError = signal<UsernameErrorKind | null>(null);
 
@@ -505,6 +514,7 @@ export class SigninComponent {
   });
 
   constructor() {
+    afterNextRender(() => this.formReady.set(true));
     const revision = () => this.revision.update((value) => value + 1);
     this.signinForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(revision);
     this.signinForm.statusChanges.pipe(takeUntilDestroyed()).subscribe(revision);

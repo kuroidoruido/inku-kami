@@ -8,16 +8,32 @@ function getPath(...fragments: string[]): string {
 }
 
 function readJson<T>(path: string): Promise<T> {
-    return fs.readFile(path, "utf-8").then((str): T => JSON.parse(str));
+    return fs.readFile(path, "utf-8").then((str): T => JSON.parse(str)).catch(
+        () => ({} as T)
+    );
+}
+
+function writeJson<T>(path: string, x: T): Promise<void> {
+    return fs.writeFile(path, JSON.stringify(x), "utf-8");
 }
 
 export interface UserInfos {
     password: string;
 }
 
+export type ToggleFeature = "signin";
+
 export class StorageHelper {
     getUser(username: string) {
         return readJson<UserInfos>(getPath(username, "infos.json"));
+    }
+
+    async setToggleFeature(toggleFeature: ToggleFeature, state: boolean) {
+        const features = await readJson<Record<ToggleFeature, boolean>>(
+            getPath("features.json"),
+        ) ?? {};
+        features[toggleFeature] = state;
+        await writeJson(getPath("features.json"), features);
     }
 
     async clear() {
@@ -28,5 +44,6 @@ export class StorageHelper {
             path.resolve(DATA_ROOT, "../../store-example/JohnJohn/infos.json"),
             path.join(DATA_ROOT, "JohnJohn/infos.json"),
         );
+        this.setToggleFeature("signin", true);
     }
 }

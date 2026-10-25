@@ -8,6 +8,7 @@ import { SigninConfirmPO } from "./page-object/signin-confirm.po";
 import { StorageHelper } from "./page-object/storage.helper";
 import { LoginPO } from "./page-object/login.po";
 import { UserToReadStackPO } from "./page-object/user-to-read-stack.po";
+import { NotFoundPO } from "./page-object/not-found.po";
 
 export { expect } from "@playwright/test";
 
@@ -16,6 +17,7 @@ interface Fixture {
     homePO: HomePO;
     loginPO: LoginPO;
     navbarPO: NavbarPO;
+    notFoundPO: NotFoundPO;
     signinPO: SigninPO;
     signinConfirmPO: SigninConfirmPO;
     storageHelper: StorageHelper;
@@ -29,6 +31,7 @@ export const test = base.extend<Fixture>({
     homePO: async ({ page }, use) => use(new HomePO(page)),
     loginPO: async ({ page }, use) => use(new LoginPO(page)),
     navbarPO: async ({ page }, use) => use(new NavbarPO(page)),
+    notFoundPO: async ({ page }, use) => use(new NotFoundPO(page)),
     signinPO: async ({ page }, use) => use(new SigninPO(page)),
     signinConfirmPO: async ({ page }, use) => use(new SigninConfirmPO(page)),
     storageHelper: async ({}, use) => use(new StorageHelper()),

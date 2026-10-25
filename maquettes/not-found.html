@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inku Kami — Page introuvable</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --bg: #f4ecdd;
+        --card: rgba(255, 255, 255, 0.55);
+        --ink: #2b2622;
+        --soft: #4a423a;
+        --line: rgba(43, 38, 34, 0.2);
+        --hair: rgba(43, 38, 34, 0.12);
+        --shad: rgba(43, 38, 34, 0.14);
+        --verm: #c1442e;
+        --on: #f4ecdd;
+        --serif: "Noto Serif JP", Georgia, "Times New Roman", serif;
+        --sans: "Inter", system-ui, sans-serif;
+        --r-btn: 8px;
+        --r-pill: 999px;
+      }
+      :root.theme-dark {
+        --bg: #221c16;
+        --card: rgba(255, 244, 224, 0.055);
+        --ink: #ece0cc;
+        --soft: #b3a58c;
+        --line: rgba(236, 224, 204, 0.22);
+        --hair: rgba(236, 224, 204, 0.12);
+        --shad: rgba(0, 0, 0, 0.55);
+        --verm: #d4643f;
+        --on: #221c16;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.theme-light) {
+          --bg: #221c16;
+          --card: rgba(255, 244, 224, 0.055);
+          --ink: #ece0cc;
+          --soft: #b3a58c;
+          --line: rgba(236, 224, 204, 0.22);
+          --hair: rgba(236, 224, 204, 0.12);
+          --shad: rgba(0, 0, 0, 0.55);
+          --verm: #d4643f;
+          --on: #221c16;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: var(--serif);
+        background: var(--bg);
+        color: var(--ink);
+        background-image: radial-gradient(
+          circle at 80% 0%,
+          rgba(255, 255, 255, 0.35),
+          transparent 50%
+        );
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        /* grain papier */
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.3;
+        z-index: 9999;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.16'/></svg>");
+        mix-blend-mode: multiply;
+      }
+
+      .page {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 56px 16px 48px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      /* couverture arrachée : un livre vide, l'angle corné */
+      .lost-cover {
+        position: relative;
+        width: 120px;
+        height: 168px;
+        margin-top: 14px;
+        border-radius: 4px 10px 10px 4px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        box-shadow: 4px 6px 0 var(--shad);
+        transform: rotate(-3deg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      /* l'angle corné, comme une page qu'on a voulu tourner trop vite */
+      .lost-cover::after {
+        content: "";
+        position: absolute;
+        top: -1px;
+        right: -1px;
+        width: 0;
+        height: 0;
+        border-style: solid;
+        border-width: 0 26px 26px 0;
+        border-color: transparent var(--bg) transparent transparent;
+        filter: drop-shadow(-2px 2px 1px var(--shad));
+      }
+      .lost-cover .num {
+        font-family: var(--serif);
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: var(--soft);
+      }
+      .lost-cover .seal {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 2.5px solid var(--verm);
+        color: var(--verm);
+        font-size: 18px;
+        transform: rotate(-5deg);
+      }
+
+      h1 {
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        margin-top: 26px;
+      }
+      .sub {
+        font-size: 10.5px;
+        color: var(--soft);
+        line-height: 1.7;
+        margin-top: 6px;
+      }
+
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        max-width: 320px;
+        margin-top: 28px;
+      }
+      .btn {
+        display: block;
+        padding: 11px 16px;
+        border-radius: var(--r-btn);
+        border: none;
+        font-family: var(--sans);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        width: 100%;
+        background: var(--ink);
+        color: var(--bg);
+        box-shadow: 2px 3px 0 var(--shad);
+        transition:
+          transform 0.06s ease,
+          box-shadow 0.06s ease;
+      }
+      .btn.verm {
+        background: var(--verm);
+        color: var(--on);
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--ink);
+        border: 1.5px solid var(--ink);
+        box-shadow: none;
+      }
+      .btn:active {
+        transform: translate(1px, 2px);
+        box-shadow: 1px 1px 0 var(--shad);
+      }
+
+      .footnote {
+        font-family: var(--sans);
+        font-size: 8.5px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--soft);
+        margin-top: 32px;
+        opacity: 0.7;
+      }
+
+      /* --- DESKTOP --- */
+      @media (min-width: 768px) {
+        .page {
+          max-width: 640px;
+          padding: 72px 18px 64px;
+        }
+        .lost-cover {
+          width: 140px;
+          height: 196px;
+        }
+        .lost-cover .num {
+          font-size: 36px;
+        }
+        .lost-cover .seal {
+          width: 52px;
+          height: 52px;
+          font-size: 21px;
+        }
+        h1 {
+          font-size: 24px;
+        }
+        .sub {
+          font-size: 11.5px;
+        }
+        .btn {
+          font-size: 13px;
+          padding: 13px 16px;
+        }
+        .actions {
+          flex-direction: row;
+          justify-content: center;
+          max-width: 420px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <!-- couverture vierge, cornée, tamponnée -->
+      <div class="lost-cover" aria-hidden="true">
+        <span class="num">404</span>
+        <span class="seal">✕</span>
+      </div>
+
+      <h1>Cette page a été empruntée</h1>
+      <p class="sub">
+        Elle n'est pas dans ta pile, ni dans ta bibliothèque.<br />
+        Quelqu'un l'a peut-être prêtée sans laisser de note.
+      </p>
+
+      <div class="actions">
+        <a class="btn verm" href="/">RETOURNER À MA PILE</a>
+      </div>
+
+      <div class="footnote">Inku Kami · erreur 404</div>
+    </div>
+  </body>
+</html>

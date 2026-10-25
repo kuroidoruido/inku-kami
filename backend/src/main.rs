@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tracing::{debug, error, info, warn};
 use tracing_subscriber::{fmt, EnvFilter};
 
@@ -50,9 +50,8 @@ const SIGNIN_RATE_LIMIT_MAX_ATTEMPTS: usize = 5;
 /// Fenetre glissante du rate limit.
 const SIGNIN_RATE_LIMIT_WINDOW: Duration = Duration::from_secs(5 * 60);
 
-/// Tentatives de creation de compte refusees, par nom d'utilisateur.
-static FAILED_SIGNINS: LazyLock<Mutex<HashMap<String, Vec<Instant>>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
+/// Verrou serialisant les acces au compteur de tentatives refusees.
+static SIGNIN_FAILURES_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 
 fn data_root() -> PathBuf {
     std::env::var_os("DATA_ROOT")
@@ -62,6 +61,45 @@ fn data_root() -> PathBuf {
 
 fn user_infos_path(username: &str) -> PathBuf {
     data_root().join(username).join("infos.json")
+}
+
+fn features_path() -> PathBuf {
+    data_root().join("features.json")
+}
+
+/// Etat des fonctionnalites activables, persiste dans `features.json`.
+/// Une fonctionnalite absente du fichier est consideree comme activee.
+#[derive(Deserialize)]
+struct StoredFeatures {
+    #[serde(default = "default_true")]
+    signin: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+impl StoredFeatures {
+    fn enabled() -> Self {
+        StoredFeatures { signin: true }
+    }
+}
+
+fn read_features() -> StoredFeatures {
+    let content = match fs::read_to_string(features_path()) {
+        Ok(content) => content,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return StoredFeatures::enabled();
+        }
+        Err(error) => {
+            warn!(%error, path = %features_path().display(), "impossible de lire les fonctionnalites");
+            return StoredFeatures::enabled();
+        }
+    };
+    serde_json::from_str::<StoredFeatures>(&content).unwrap_or_else(|error| {
+        warn!(%error, path = %features_path().display(), "fonctionnalites illisibles");
+        StoredFeatures::enabled()
+    })
 }
 
 fn internal_error() -> poem::Error {
@@ -76,20 +114,68 @@ fn argon2() -> poem::Result<Argon2<'static>> {
     Ok(Argon2::new(Algorithm::Argon2id, Version::V0x13, params))
 }
 
+fn signin_failures_path() -> PathBuf {
+    data_root().join("signin-failures.json")
+}
+
+/// Tentatives refusees persistees (timestamps en millisecondes), par utilisateur.
+type StoredFailures = HashMap<String, Vec<u64>>;
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn read_failures() -> StoredFailures {
+    fs::read_to_string(signin_failures_path())
+        .ok()
+        .and_then(|content| serde_json::from_str::<StoredFailures>(&content).ok())
+        .unwrap_or_default()
+}
+
+fn write_failures(failures: &StoredFailures) {
+    if let Ok(content) = serde_json::to_string(failures) {
+        if let Err(error) = fs::write(signin_failures_path(), content) {
+            warn!(%error, "impossible d'ecrire les tentatives refusees");
+        }
+    }
+}
+
+/// Supprime les tentatives hors de la fenetre glissante.
+fn prune_failures(failures: &mut StoredFailures, now: u64) {
+    let window = SIGNIN_RATE_LIMIT_WINDOW.as_millis() as u64;
+    failures.retain(|_, attempts| {
+        attempts.retain(|attempt| now.saturating_sub(*attempt) < window);
+        !attempts.is_empty()
+    });
+}
+
 /// Retourne `true` si l'utilisateur a deja depasse le nombre maximal de tentatives refusees.
 fn signins_rate_limited(username: &str) -> bool {
-    let mut failed = FAILED_SIGNINS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let attempts = failed.entry(username.to_string()).or_default();
-    attempts.retain(|attempt| attempt.elapsed() < SIGNIN_RATE_LIMIT_WINDOW);
-    attempts.len() >= SIGNIN_RATE_LIMIT_MAX_ATTEMPTS
+    let _guard = SIGNIN_FAILURES_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut failures = read_failures();
+    prune_failures(&mut failures, now_ms());
+    failures
+        .get(username)
+        .is_some_and(|attempts| attempts.len() >= SIGNIN_RATE_LIMIT_MAX_ATTEMPTS)
 }
 
 fn record_failed_signin(username: &str) {
-    let mut failed = FAILED_SIGNINS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    failed
+    let _guard = SIGNIN_FAILURES_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let now = now_ms();
+    let mut failures = read_failures();
+    prune_failures(&mut failures, now);
+    failures
         .entry(username.to_string())
         .or_default()
-        .push(Instant::now());
+        .push(now);
+    write_failures(&failures);
 }
 
 /// Contenu du fichier `infos.json` d'un utilisateur.
@@ -201,6 +287,12 @@ struct AuthSuccess {
 }
 
 #[derive(Serialize, Object)]
+struct FeaturesResponse {
+    /// Creation de compte autorisee.
+    signin: bool,
+}
+
+#[derive(Serialize, Object)]
 struct ErrorBody {
     error: String,
 }
@@ -241,9 +333,25 @@ impl Api {
         })
     }
 
+    /// Fonctionnalites activees/desactivees
+    #[oai(path = "/api/features", method = "get")]
+    async fn features(&self) -> Json<FeaturesResponse> {
+        Json(FeaturesResponse {
+            signin: read_features().signin,
+        })
+    }
+
     /// Creation d'un compte utilisateur (mot de passe hache en argon2id)
     #[oai(path = "/api/users/signin", method = "post")]
     async fn signin(&self, body: Json<Credentials>) -> Result<SigninApiResponse, poem::Error> {
+        if !read_features().signin {
+            warn!("signin refuse : creation de compte desactivee");
+            return Err(poem::Error::from_string(
+                "Signin is disabled.",
+                poem::http::StatusCode::FORBIDDEN,
+            ));
+        }
+
         let username = body.0.username.trim().to_string();
         let password = body.0.password;
 

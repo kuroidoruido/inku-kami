@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { afterNextRender, Component, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { firstValueFrom } from "rxjs";
 import { AuthService } from "../auth.service";
+import { FeaturesService } from "../features.service";
 
 @Component({
   selector: "app-login",
@@ -182,7 +183,8 @@ import { AuthService } from "../auth.service";
         <p>Retrouve ta collection.<br />feuille après feuille.</p>
       </div>
 
-      <form class="auth-form" [formGroup]="loginForm" (ngSubmit)="onSubmit()" aria-label="login" novalidate>
+      @if (formReady()) {
+        <form class="auth-form" [formGroup]="loginForm" (ngSubmit)="onSubmit()" aria-label="login" novalidate>
         <div class="field">
           <label for="username">Pseudo</label>
           <input
@@ -215,10 +217,14 @@ import { AuthService } from "../auth.service";
           </div>
         }
       </form>
+      }
 
-      <p class="auth-alt">
-        Pas encore de compte ? <a routerLink="/signin">Créer un compte</a>
-      </p>
+      @if (features.signinEnabled()) {
+        <p class="auth-alt">
+          Pas encore de compte ? <a routerLink="/signin">Créer un compte</a>
+        </p>
+      }
+
     </div>
   `,
 })
@@ -226,6 +232,15 @@ export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder);
+
+  readonly features = inject(FeaturesService);
+
+  /**
+   * Passe a `true` apres le premier rendu du composant. Le formulaire n'est
+   * cree qu'alors, garantissant que ses liaisons (formGroup, formControlName)
+   * sont actives avant toute interaction.
+   */
+  readonly formReady = signal(false);
 
   readonly loginForm = this.formBuilder.nonNullable.group({
     username: ["", [Validators.required]],
@@ -249,6 +264,7 @@ export class LoginComponent {
   });
 
   constructor() {
+    afterNextRender(() => this.formReady.set(true));
     const revision = () => this.revision.update((value) => value + 1);
     this.loginForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(revision);
     this.loginForm.statusChanges.pipe(takeUntilDestroyed()).subscribe(revision);
@@ -267,8 +283,8 @@ export class LoginComponent {
       const { username } = await firstValueFrom(
         this.auth.login(this.loginForm.getRawValue()),
       );
-      this.auth.username.set(username);
-      await this.router.navigate(["/dashboard"]);
+      this.auth.logIn(username);
+      await this.router.navigate(["/user", "read-stack"]);
     } catch {
       this.credentialsError.set(true);
     }
