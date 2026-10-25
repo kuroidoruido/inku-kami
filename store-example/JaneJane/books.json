@@ -1,0 +1,23 @@
+{
+  "books": [
+    {
+      "id": "01a1743d-efc5-715a-a765-74f0fface77a",
+      "label": "Colorer le monde / Qui possède la Lune",
+      "priority": 1,
+      "tags": [
+        { "kind": "category", "value": "roman" },
+        { "kind": "author", "value": "Mu Ming" },
+        { "kind": "source", "value": "Ma collection" },
+        { "kind": "buying-state", "value": "new" }
+      ],
+      "creationDate": "2025-10-25",
+      "boughtDate": "2025-05-10",
+      "readingHistory": [
+        {
+          "addedDate": "2025-05-10",
+          "state": "to-read"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { expect, test } from "../fixture";
+import { Persona } from "../persona";
 import { toPascalCase } from "../utils/string.utils";
 
 test.describe.configure({ mode: "serial" });
@@ -114,8 +115,8 @@ test("Going / when login or not does not redirect to the same route", async ({ l
   await expect(loginPO.self()).toBeVisible();
 
   // login
-  await loginPO.username().fill("JohnJohn");
-  await loginPO.password().fill("P@ssw0rd");
+  await loginPO.username().fill(Persona.users.John.username);
+  await loginPO.password().fill(Persona.users.John.password);
   await loginPO.loginBtn().click();
   await expect(userToReadStackPO.self()).toBeVisible();
 

@@ -11,11 +11,17 @@ export interface AuthSuccess {
   username: string;
 }
 
-const USERNAME_STORAGE_KEY = "inku-kami.username";
+export interface LoginSuccess {
+  username: string;
+  accessToken: string;
+}
 
-function readStoredUsername(): string | null {
+const USERNAME_STORAGE_KEY = "inku-kami.username";
+const ACCESS_TOKEN_STORAGE_KEY = "inku-kami.access-token";
+
+function readStorage(key: string): string | null {
   try {
-    return localStorage.getItem(USERNAME_STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -26,16 +32,23 @@ export class AuthService {
   private readonly http = inject(HttpClient);
 
   /** Nom de l'utilisateur connecte, ou `null` si personne n'est connecte. */
-  readonly username = signal<string | null>(readStoredUsername());
+  readonly username = signal<string | null>(readStorage(USERNAME_STORAGE_KEY));
+
+  /** Jeton d'acces de la session ouverte, ou `null` si aucune. */
+  readonly accessToken = signal<string | null>(
+    readStorage(ACCESS_TOKEN_STORAGE_KEY),
+  );
 
   /** Enregistre l'utilisateur connecte et persiste sa session. */
-  logIn(username: string): void {
+  logIn(username: string, accessToken: string): void {
     try {
       localStorage.setItem(USERNAME_STORAGE_KEY, username);
+      localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, accessToken);
     } catch {
       // Stockage indisponible : la session ne survivra pas au rechargement.
     }
     this.username.set(username);
+    this.accessToken.set(accessToken);
   }
 
   /** Cree un compte utilisateur. */
@@ -43,8 +56,8 @@ export class AuthService {
     return this.http.post<AuthSuccess>("/api/users/signin", credentials);
   }
 
-  /** Connecte un utilisateur existant. */
-  login(credentials: Credentials): Observable<AuthSuccess> {
-    return this.http.post<AuthSuccess>("/api/login", credentials);
+  /** Connecte un utilisateur existant et ouvre une session. */
+  login(credentials: Credentials): Observable<LoginSuccess> {
+    return this.http.post<LoginSuccess>("/api/login", credentials);
   }
 }

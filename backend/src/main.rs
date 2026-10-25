@@ -1,5 +1,8 @@
 use argon2::{
-    password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    password_hash::{
+        rand_core::{OsRng, RngCore},
+        PasswordHash, PasswordHasher, PasswordVerifier, SaltString,
+    },
     Algorithm, Argon2, Params, Version,
 };
 use poem::{
@@ -53,6 +56,13 @@ const SIGNIN_RATE_LIMIT_WINDOW: Duration = Duration::from_secs(5 * 60);
 /// Verrou serialisant les acces au compteur de tentatives refusees.
 static SIGNIN_FAILURES_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 
+/// Duree de validite d'un jeton d'acces cree a la connexion.
+const SECOND: i64 = 1000;
+const MINUTE: i64 = 60 * SECOND;
+const HOUR: i64 = 60 * MINUTE;
+const DAY: i64 = 24 * HOUR;
+const TOKEN_LIFETIME_MS: i64 = 30 * DAY;
+
 fn data_root() -> PathBuf {
     std::env::var_os("DATA_ROOT")
         .map(PathBuf::from)
@@ -63,8 +73,182 @@ fn user_infos_path(username: &str) -> PathBuf {
     data_root().join(username).join("infos.json")
 }
 
+fn user_books_path(username: &str) -> PathBuf {
+    data_root().join(username).join("books.json")
+}
+
 fn features_path() -> PathBuf {
     data_root().join("features.json")
+}
+
+fn tokens_dir() -> PathBuf {
+    data_root().join(".tokens")
+}
+
+fn token_path(token: &str) -> PathBuf {
+    tokens_dir().join(format!("{token}.json"))
+}
+
+/// Retourne le jeton Bearer de la requete, s'il est present.
+fn bearer_token(req: &poem::Request) -> Option<String> {
+    let header = req
+        .headers()
+        .get(poem::http::header::AUTHORIZATION)?
+        .to_str()
+        .ok()?;
+    header.strip_prefix("Bearer ").map(str::trim).map(String::from)
+}
+
+/// Jeton d'acces persiste dans `.tokens/<jeton>.json`.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StoredToken {
+    username: String,
+    access_token: String,
+    /// Date d'expiration ISO 8601 (UTC).
+    expires: String,
+}
+
+/// Genere un identifiant UUID version 7 (timestamp + aleatoire).
+fn uuid_v7() -> String {
+    let mut random = [0u8; 10];
+    OsRng.fill_bytes(&mut random);
+    let ms = now_ms();
+    let mut bytes = [0u8; 16];
+    bytes[0] = (ms >> 40) as u8;
+    bytes[1] = (ms >> 32) as u8;
+    bytes[2] = (ms >> 24) as u8;
+    bytes[3] = (ms >> 16) as u8;
+    bytes[4] = (ms >> 8) as u8;
+    bytes[5] = ms as u8;
+    bytes[6] = (random[0] & 0x0F) | 0x70;
+    bytes[7] = random[1];
+    bytes[8] = (random[2] & 0x3F) | 0x80;
+    bytes[9..].copy_from_slice(&random[3..]);
+    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..32]
+    )
+}
+
+/// Convertit un nombre de jours en date civile (algorithme de H. Hinnant).
+fn civil_from_days(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let year = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    (if month <= 2 { year + 1 } else { year }, month, day)
+}
+
+/// Convertit une date civile en nombre de jours (algorithme de H. Hinnant).
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = if year >= 0 { year } else { year - 399 } / 400;
+    let yoe = year - era * 400;
+    let doy = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// Formate des millisecondes depuis l'epoch en ISO 8601 UTC.
+fn unix_ms_to_iso8601(ms: i64) -> String {
+    let (year, month, day) = civil_from_days(ms.div_euclid(86_400_000));
+    let millis = ms.rem_euclid(86_400_000);
+    let seconds = millis / 1_000;
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
+        seconds / 3_600,
+        (seconds / 60) % 60,
+        seconds % 60,
+        millis % 1_000
+    )
+}
+
+/// Convertit une date ISO 8601 UTC ("YYYY-MM-DDTHH:MM:SS(.sss)?Z") en
+/// millisecondes depuis l'epoch.
+fn iso8601_to_unix_ms(input: &str) -> Option<i64> {
+    let bytes = input.as_bytes();
+    if bytes.len() < 19
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || (bytes[10] != b'T' && bytes[10] != b' ')
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+    {
+        return None;
+    }
+    let year: i64 = input.get(0..4)?.parse().ok()?;
+    let month: i64 = input.get(5..7)?.parse().ok()?;
+    let day: i64 = input.get(8..10)?.parse().ok()?;
+    let hour: i64 = input.get(11..13)?.parse().ok()?;
+    let minute: i64 = input.get(14..16)?.parse().ok()?;
+    let second: i64 = input.get(17..19)?.parse().ok()?;
+
+    let mut millis = 0i64;
+    if let Some(fraction) = input[19..].strip_prefix('.') {
+        let digits: String = fraction
+            .chars()
+            .take_while(|character| character.is_ascii_digit())
+            .collect();
+        if digits.is_empty() {
+            return None;
+        }
+        let mut scaled = digits.clone();
+        while scaled.len() < 3 {
+            scaled.push('0');
+        }
+        millis = scaled[..3].parse().ok()?;
+    }
+
+    Some(
+        days_from_civil(year, month, day) * 86_400_000
+            + (hour * 3_600 + minute * 60 + second) * 1_000
+            + millis,
+    )
+}
+
+/// Ouvre une session : genere un jeton et le persiste avec son expiration.
+fn store_token(username: &str) -> String {
+    let token = uuid_v7();
+    let expires = unix_ms_to_iso8601(now_ms() as i64 + TOKEN_LIFETIME_MS);
+    let stored = StoredToken {
+        username: username.to_string(),
+        access_token: token.clone(),
+        expires,
+    };
+    if let Err(error) = fs::create_dir_all(tokens_dir()) {
+        error!(%error, path = %tokens_dir().display(), "impossible de creer le dossier des jetons");
+        return token;
+    }
+    if let Ok(content) = serde_json::to_string(&stored) {
+        if let Err(error) = fs::write(token_path(&token), content) {
+            error!(%error, path = %token_path(&token).display(), "impossible d'ecrire le jeton");
+        }
+    }
+    token
+}
+
+/// Retourne l'utilisateur d'un jeton valide et les secondes restantes avant
+/// expiration, ou `None` si le jeton est absent, invalide ou expire.
+fn validate_token(token: &str) -> Option<(String, i64)> {
+    let content = fs::read_to_string(token_path(token)).ok()?;
+    let stored = serde_json::from_str::<StoredToken>(&content).ok()?;
+    let expires_ms = iso8601_to_unix_ms(&stored.expires)?;
+    let remaining_ms = expires_ms.saturating_sub(now_ms() as i64);
+    if remaining_ms <= 0 {
+        return None;
+    }
+    Some((stored.username, remaining_ms / 1_000))
 }
 
 /// Etat des fonctionnalites activables, persiste dans `features.json`.
@@ -184,6 +368,120 @@ struct UserInfos {
     password: String,
 }
 
+/// Tag d'un livre stocke dans `books.json` (auteur, source, categorie...).
+#[derive(Deserialize)]
+struct StoredTag {
+    kind: String,
+    value: String,
+}
+
+/// Entree de l'historique de lecture d'un livre stocke dans `books.json`.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[allow(dead_code)] // champs parses pour valider le format stocke
+struct StoredReadingHistoryEntry {
+    added_date: String,
+    started_date: Option<String>,
+    ended_date: Option<String>,
+    state: String,
+}
+
+/// Livre stocke dans `books.json`.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[allow(dead_code)] // champs parses pour valider le format stocke
+struct StoredBook {
+    id: String,
+    label: String,
+    priority: i64,
+    #[serde(default)]
+    tags: Vec<StoredTag>,
+    creation_date: String,
+    bought_date: String,
+    #[serde(default)]
+    reading_history: Vec<StoredReadingHistoryEntry>,
+}
+
+/// Contenu du fichier `books.json` d'un utilisateur.
+#[derive(Deserialize)]
+struct StoredBooks {
+    #[serde(default)]
+    books: Vec<StoredBook>,
+}
+
+/// Livre expose a l'application, avec son etat de lecture courant.
+#[derive(Serialize, Object)]
+struct BookResponse {
+    /// Identifiant unique du livre.
+    id: String,
+    /// Titre du livre.
+    label: String,
+    /// Priorite dans la pile (plus petit = plus haut).
+    priority: i64,
+    /// Etat de lecture courant (`to-read`, `reading`, `done`, `not-done`).
+    state: String,
+    /// Auteurs du livre.
+    authors: Vec<String>,
+    /// Source du livre (bibliotheque, collection...), si renseignee.
+    source: Option<String>,
+}
+
+/// Liste des livres d'un utilisateur.
+#[derive(Serialize, Object)]
+struct BooksResponse {
+    /// Livres de l'utilisateur.
+    books: Vec<BookResponse>,
+}
+
+fn read_user_books(username: &str) -> Vec<BookResponse> {
+    let path = user_books_path(username);
+    let content = match fs::read_to_string(&path) {
+        Ok(content) => content,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            debug!(username, path = %path.display(), "aucun livre stocke pour cet utilisateur");
+            return Vec::new();
+        }
+        Err(error) => {
+            warn!(%error, path = %path.display(), username, "impossible de lire les livres");
+            return Vec::new();
+        }
+    };
+
+    let stored = match serde_json::from_str::<StoredBooks>(&content) {
+        Ok(stored) => stored,
+        Err(error) => {
+            warn!(%error, path = %path.display(), username, "livres illisibles");
+            return Vec::new();
+        }
+    };
+
+    stored
+        .books
+        .into_iter()
+        .map(|book| BookResponse {
+            id: book.id,
+            label: book.label,
+            priority: book.priority,
+            state: book
+                .reading_history
+                .last()
+                .map(|entry| entry.state.clone())
+                .unwrap_or_else(|| "to-read".to_string()),
+            authors: book
+                .tags
+                .iter()
+                .filter(|tag| tag.kind == "author")
+                .map(|tag| tag.value.clone())
+                .collect(),
+            source: book
+                .tags
+                .iter()
+                .find(|tag| tag.kind == "source")
+                .map(|tag| tag.value.clone()),
+        })
+        .collect()
+}
+
 fn store_user(username: &str, password: &str) -> poem::Result<()> {
     let path = user_infos_path(username);
     if let Some(parent) = path.parent() {
@@ -286,6 +584,16 @@ struct AuthSuccess {
     username: String,
 }
 
+/// Reponse de connexion : utilisateur et jeton d'acces.
+#[derive(Serialize, Object)]
+struct LoginSuccess {
+    /// Nom d'utilisateur connecte.
+    username: String,
+    /// Jeton a joindre aux requetes suivantes (Bearer).
+    #[oai(rename = "accessToken")]
+    access_token: String,
+}
+
 #[derive(Serialize, Object)]
 struct FeaturesResponse {
     /// Creation de compte autorisee.
@@ -314,10 +622,59 @@ enum SigninApiResponse {
 enum LoginApiResponse {
     /// Connexion reussie.
     #[oai(status = 200)]
-    Success(Json<AuthSuccess>),
+    Success(Json<LoginSuccess>),
     /// Identifiants invalides.
     #[oai(status = 401)]
     Unauthorized,
+}
+
+#[derive(ApiResponse)]
+enum UserBooksApiResponse {
+    /// Livres de l'utilisateur.
+    #[oai(status = 200)]
+    Ok(Json<BooksResponse>),
+    /// Non authentifie.
+    #[oai(status = 401)]
+    Unauthorized,
+    /// Les livres demandes ne correspondent pas a l'utilisateur connecte.
+    #[oai(status = 403)]
+    Forbidden,
+}
+
+/// Informations d'un jeton d'acces.
+#[derive(Serialize, Object)]
+struct TokenInfoResponse {
+    /// Nom d'utilisateur titulaire du jeton.
+    username: String,
+    /// Secondes restantes avant expiration.
+    expires: i64,
+}
+
+#[derive(ApiResponse)]
+enum TokenInfoApiResponse {
+    /// Informations du jeton.
+    #[oai(status = 200)]
+    Ok(Json<TokenInfoResponse>),
+    /// Jeton absent, invalide ou expire.
+    #[oai(status = 401)]
+    Unauthorized,
+}
+
+/// Verifie les identifiants et ouvre une session, ou refuse la connexion.
+fn authenticate(credentials: Credentials) -> LoginApiResponse {
+    let username = credentials.username.trim().to_string();
+
+    if verify_user_password(&username, &credentials.password) {
+        info!(%username, "connexion reussie");
+        let token = store_token(&username);
+        LoginApiResponse::Success(Json(LoginSuccess {
+            username,
+            access_token: token,
+        }))
+    } else {
+        warn!(%username, "login refuse : identifiants invalides");
+        LoginApiResponse::Unauthorized
+    }
 }
 
 struct Api;
@@ -339,6 +696,59 @@ impl Api {
         Json(FeaturesResponse {
             signin: read_features().signin,
         })
+    }
+
+    /// Informations du jeton d'acces fourni
+    #[oai(path = "/api/tokeninfo", method = "get")]
+    async fn tokeninfo(&self, req: &poem::Request) -> TokenInfoApiResponse {
+        let Some(token) = bearer_token(req) else {
+            warn!("tokeninfo refuse : jeton absent");
+            return TokenInfoApiResponse::Unauthorized;
+        };
+        match validate_token(&token) {
+            Some((username, expires)) => {
+                debug!(%username, "tokeninfo : jeton valide");
+                TokenInfoApiResponse::Ok(Json(TokenInfoResponse { username, expires }))
+            }
+            None => {
+                warn!("tokeninfo refuse : jeton invalide ou expire");
+                TokenInfoApiResponse::Unauthorized
+            }
+        }
+    }
+
+    /// Livres d'un utilisateur avec leur etat de lecture courant
+    #[oai(path = "/api/users/:username/books", method = "get")]
+    async fn user_books(
+        &self,
+        req: &poem::Request,
+        #[oai(name = "username")] username: poem_openapi::param::Path<String>,
+        #[oai(name = "state")] state: poem_openapi::param::Query<Option<String>>,
+    ) -> UserBooksApiResponse {
+        let username = username.0.trim().to_string();
+
+        let Some(token) = bearer_token(req) else {
+            warn!(username = %username, "acces aux livres refuse : non authentifie");
+            return UserBooksApiResponse::Unauthorized;
+        };
+        let Some(session_user) = validate_token(&token).map(|(username, _)| username) else {
+            warn!(username = %username, "acces aux livres refuse : jeton invalide ou expire");
+            return UserBooksApiResponse::Unauthorized;
+        };
+
+        if session_user != username {
+            warn!(username = %username, session = %session_user, "acces aux livres refuse : session d'un autre utilisateur");
+            return UserBooksApiResponse::Forbidden;
+        }
+
+        let mut books = read_user_books(&username);
+        match state.as_deref() {
+            Some("pending") => books.retain(|book| book.state == "reading" || book.state == "to-read"),
+            Some("done") => books.retain(|book| book.state == "done" || book.state == "not-done"),
+            _ => {}
+        }
+
+        UserBooksApiResponse::Ok(Json(BooksResponse { books }))
     }
 
     /// Creation d'un compte utilisateur (mot de passe hache en argon2id)
@@ -385,15 +795,7 @@ impl Api {
     /// Connexion avec un compte existant
     #[oai(path = "/api/login", method = "post")]
     async fn login(&self, body: Json<Credentials>) -> LoginApiResponse {
-        let username = body.0.username.trim().to_string();
-
-        if verify_user_password(&username, &body.0.password) {
-            info!(%username, "connexion reussie");
-            LoginApiResponse::Success(Json(AuthSuccess { username }))
-        } else {
-            warn!(%username, "login refuse : identifiants invalides");
-            LoginApiResponse::Unauthorized
-        }
+        authenticate(body.0)
     }
 }
 

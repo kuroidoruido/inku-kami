@@ -9,11 +9,14 @@ import { StorageHelper } from "./page-object/storage.helper";
 import { LoginPO } from "./page-object/login.po";
 import { UserToReadStackPO } from "./page-object/user-to-read-stack.po";
 import { NotFoundPO } from "./page-object/not-found.po";
+import { BooksApi } from "./page-object/books.api";
+import { UsersAuthApi } from "./page-object/users-auth.api";
 
 export { expect } from "@playwright/test";
 
 interface Fixture {
     aboutPO: AboutPO;
+    booksApi: BooksApi;
     homePO: HomePO;
     loginPO: LoginPO;
     navbarPO: NavbarPO;
@@ -22,12 +25,14 @@ interface Fixture {
     signinConfirmPO: SigninConfirmPO;
     storageHelper: StorageHelper;
     themePO: ThemePO;
+    usersAuthApi: UsersAuthApi;
     userToReadStackPO: UserToReadStackPO;
 }
 
 // Extend basic test by providing a "todoPage" fixture.
 export const test = base.extend<Fixture>({
     aboutPO: async ({ page }, use) => use(new AboutPO(page)),
+    booksApi: async ({ request }, use) => use(new BooksApi(request)),
     homePO: async ({ page }, use) => use(new HomePO(page)),
     loginPO: async ({ page }, use) => use(new LoginPO(page)),
     navbarPO: async ({ page }, use) => use(new NavbarPO(page)),
@@ -36,6 +41,7 @@ export const test = base.extend<Fixture>({
     signinConfirmPO: async ({ page }, use) => use(new SigninConfirmPO(page)),
     storageHelper: async ({}, use) => use(new StorageHelper()),
     themePO: async ({ page }, use) => use(new ThemePO(page)),
+    usersAuthApi: async ({ request }, use) => use(new UsersAuthApi(request)),
     userToReadStackPO: async ({ page }, use) =>
         use(new UserToReadStackPO(page)),
 });

@@ -1,0 +1,149 @@
+{
+  "books": [
+    {
+      "id": "01a1743d-efc5-715a-a765-74f0fface77a",
+      "label": "Colorer le monde / Qui possède la Lune",
+      "priority": 2,
+      "tags": [
+        { "kind": "category", "value": "roman" },
+        { "kind": "author", "value": "Mu Ming" },
+        { "kind": "source", "value": "Ma collection" },
+        { "kind": "buying-state", "value": "new" }
+      ],
+      "creationDate": "2026-10-25",
+      "boughtDate": "2026-05-10",
+      "readingHistory": [
+        {
+          "addedDate": "2026-05-10",
+          "state": "to-read"
+        }
+      ]
+    },
+    {
+      "id": "01a173e9-b926-725c-b53f-845d82f26025",
+      "label": "Le Halo des Ombres - Cycle 1 - L'Académie de Santhoryne",
+      "priority": 1,
+      "tags": [
+        { "kind": "category", "value": "roman" },
+        { "kind": "author", "value": "Viviane De Clairval" },
+        { "kind": "author", "value": "Céline De Clairval" },
+        { "kind": "source", "value": "Xteink X4" },
+        { "kind": "buying-state", "value": "Numérique" }
+      ],
+      "creationDate": "2026-10-25",
+      "boughtDate": "2026-07-04",
+      "readingHistory": [
+        {
+          "addedDate": "2026-07-04",
+          "startedDate": "2026-07-04",
+          "state": "reading"
+        }
+      ]
+    },
+    {
+      "id": "01a17402-02e3-7707-80fb-7458420dd72a",
+      "label": "Lettres d'engueulade",
+      "priority": 1,
+      "tags": [
+        { "kind": "category", "value": "roman" },
+        { "kind": "author", "value": "Jean-Luc Coudray" },
+        { "kind": "source", "value": "Ma collection" },
+        { "kind": "buying-state", "value": "used" }
+      ],
+      "creationDate": "2026-10-25",
+      "boughtDate": "2026-07-04",
+      "readingHistory": [
+        {
+          "addedDate": "2026-09-04",
+          "endedDate": "2026-10-05",
+          "state": "not-done"
+        }
+      ]
+    },
+    {
+      "id": "01a17404-6be8-7418-ab83-e1a8983f0cb9",
+      "label": "Dark Souls Redemption Tome 3",
+      "priority": 0,
+      "tags": [
+        { "kind": "category", "value": "manga" },
+        { "kind": "author", "value": "Julien Blondel" },
+        { "kind": "author", "value": "Shonen" },
+        { "kind": "source", "value": "Ma collection" },
+        { "kind": "buying-state", "value": "new" }
+      ],
+      "creationDate": "2026-10-25",
+      "boughtDate": "2026-08-04",
+      "readingHistory": [
+        {
+          "addedDate": "2026-08-04",
+          "startedDate": "2026-10-02",
+          "endedDate": "2026-10-02",
+          "state": "done"
+        }
+      ]
+    },
+    {
+      "id": "01a173f9-0014-7283-9b4b-cfe0e6b35368",
+      "label": "Le jeune acteur 1 Aventures de Vincent Lacoste au cinéma",
+      "priority": 0,
+      "tags": [
+        { "kind": "category", "value": "BD" },
+        { "kind": "author", "value": "Riad Sattouf" },
+        { "kind": "source", "value": "Bibliothèque Trémentines" },
+        { "kind": "own-state", "value": "borrow" }
+      ],
+      "creationDate": "2026-10-25",
+      "boughtDate": "2026-10-18",
+      "readingHistory": [
+        {
+          "addedDate": "2026-10-18",
+          "startedDate": "2026-10-23",
+          "endedDate": "2026-10-24",
+          "state": "done"
+        }
+      ]
+    },
+    {
+      "id": "01a173fd-41ea-71cf-9060-382cd9a42c57",
+      "label": "Seuls Tome 7",
+      "priority": 0,
+      "tags": [
+        { "kind": "category", "value": "BD" },
+        { "kind": "author", "value": "Fabien Vehlmann" },
+        { "kind": "author", "value": "Bruno Gazzotti" },
+        { "kind": "source", "value": "Ma collection" },
+        { "kind": "buy-state", "value": "used" },
+        { "kind": "own-state", "value": "owned" }
+      ],
+      "creationDate": "2026-10-25",
+      "boughtDate": "2026-10-06",
+      "readingHistory": [
+        {
+          "addedDate": "2026-10-06",
+          "startedDate": "2026-10-15",
+          "endedDate": "2026-10-15",
+          "state": "done"
+        }
+      ]
+    },
+    {
+      "id": "01a173ff-fffd-77a7-a0c6-8b826d8b6090",
+      "label": "Les Désastreuses Aventures des Orphelins Baudelaire Tome 11",
+      "priority": 3,
+      "tags": [
+        { "kind": "category", "value": "roman" },
+        { "kind": "author", "value": "Lemony Snicket" },
+        { "kind": "source", "value": "Bibliothèque Trémentines" },
+        { "kind": "own-state", "value": "borrow" }
+      ],
+      "creationDate": "2026-10-25",
+      "boughtDate": "2026-10-18",
+      "readingHistory": [
+        {
+          "addedDate": "2026-10-18",
+          "state": "to-read"
+        }
+      ]
+    }
+  ]
+}

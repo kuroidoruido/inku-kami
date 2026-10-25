@@ -16,6 +16,7 @@
     "@types/node": "^26.6.5"
   },
   "dependencies": {
-    "@anthonypena/fp": "^1.0.2"
+    "@anthonypena/fp": "^1.0.2",
+    "date-fns": "^4.4.0"
   }
 }

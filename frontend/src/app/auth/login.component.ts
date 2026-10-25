@@ -280,10 +280,10 @@ export class LoginComponent {
     }
 
     try {
-      const { username } = await firstValueFrom(
+      const { username, accessToken } = await firstValueFrom(
         this.auth.login(this.loginForm.getRawValue()),
       );
-      this.auth.logIn(username);
+      this.auth.logIn(username, accessToken);
       await this.router.navigate(["/user", "read-stack"]);
     } catch {
       this.credentialsError.set(true);
