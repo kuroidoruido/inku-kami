@@ -1,6 +1,5 @@
-import { afterNextRender, Component, computed, inject, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Component, computed, inject, signal } from "@angular/core";
+import { FormField, FormRoot, form, required, schema } from "@angular/forms/signals";
 import { Router, RouterLink } from "@angular/router";
 import { firstValueFrom } from "rxjs";
 import { AuthService } from "../auth.service";
@@ -8,7 +7,7 @@ import { FeaturesService } from "../features.service";
 
 @Component({
   selector: "app-login",
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [FormField, FormRoot, RouterLink],
   styles: [
     `
       :host {
@@ -183,16 +182,14 @@ import { FeaturesService } from "../features.service";
         <p>Retrouve ta collection.<br />feuille après feuille.</p>
       </div>
 
-      @if (formReady()) {
-        <form class="auth-form" [formGroup]="loginForm" (ngSubmit)="onSubmit()" aria-label="login" novalidate>
+      <form class="auth-form" [formRoot]="loginForm" aria-label="login" novalidate>
         <div class="field">
           <label for="username">Pseudo</label>
           <input
             id="username"
-            name="username"
             type="text"
             autocomplete="username"
-            formControlName="username"
+            [formField]="loginForm.username"
             [attr.aria-invalid]="usernameInvalid() ? 'true' : null"
           />
         </div>
@@ -200,10 +197,9 @@ import { FeaturesService } from "../features.service";
           <label for="password">Mot de passe</label>
           <input
             id="password"
-            name="password"
             type="password"
             autocomplete="current-password"
-            formControlName="password"
+            [formField]="loginForm.password"
             [attr.aria-invalid]="passwordInvalid() ? 'true' : null"
           />
         </div>
@@ -217,7 +213,6 @@ import { FeaturesService } from "../features.service";
           </div>
         }
       </form>
-      }
 
       @if (features.signinEnabled()) {
         <p class="auth-alt">
@@ -231,62 +226,50 @@ import { FeaturesService } from "../features.service";
 export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly formBuilder = inject(FormBuilder);
 
   readonly features = inject(FeaturesService);
 
-  /**
-   * Passe a `true` apres le premier rendu du composant. Le formulaire n'est
-   * cree qu'alors, garantissant que ses liaisons (formGroup, formControlName)
-   * sont actives avant toute interaction.
-   */
-  readonly formReady = signal(false);
-
-  readonly loginForm = this.formBuilder.nonNullable.group({
-    username: ["", [Validators.required]],
-    password: ["", [Validators.required]],
+  /** Identifiants saisis, source de verite du formulaire. */
+  private readonly credentials = signal({
+    username: "",
+    password: "",
   });
 
-  private readonly revision = signal(0);
+  readonly loginForm = form(
+    this.credentials,
+    schema(({ username, password }) => {
+      required(username);
+      required(password);
+    }),
+    {
+      submission: {
+        action: async () => {
+          this.credentialsError.set(false);
+
+          try {
+            const { username, accessToken } = await firstValueFrom(
+              this.auth.login(this.credentials()),
+            );
+            this.auth.logIn(username, accessToken);
+            await this.router.navigate(["/user", "read-stack"]);
+          } catch {
+            this.credentialsError.set(true);
+          }
+          return null;
+        },
+      },
+    },
+  );
 
   readonly credentialsError = signal(false);
 
   readonly usernameInvalid = computed(() => {
-    this.revision();
-    const control = this.loginForm.controls.username;
-    return control.touched && control.invalid;
+    const state = this.loginForm.username();
+    return state.touched() && state.invalid();
   });
 
   readonly passwordInvalid = computed(() => {
-    this.revision();
-    const control = this.loginForm.controls.password;
-    return control.touched && control.invalid;
+    const state = this.loginForm.password();
+    return state.touched() && state.invalid();
   });
-
-  constructor() {
-    afterNextRender(() => this.formReady.set(true));
-    const revision = () => this.revision.update((value) => value + 1);
-    this.loginForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(revision);
-    this.loginForm.statusChanges.pipe(takeUntilDestroyed()).subscribe(revision);
-  }
-
-  async onSubmit(): Promise<void> {
-    this.loginForm.markAllAsTouched();
-    this.revision.update((value) => value + 1);
-    this.credentialsError.set(false);
-
-    if (this.loginForm.invalid) {
-      return;
-    }
-
-    try {
-      const { username, accessToken } = await firstValueFrom(
-        this.auth.login(this.loginForm.getRawValue()),
-      );
-      this.auth.logIn(username, accessToken);
-      await this.router.navigate(["/user", "read-stack"]);
-    } catch {
-      this.credentialsError.set(true);
-    }
-  }
 }

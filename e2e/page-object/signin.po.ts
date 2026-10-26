@@ -15,7 +15,7 @@ export class SigninPO {
     }
 
     username() {
-        return this.form().getByRole("textbox", { name: "Username" });
+        return this.form().getByRole("textbox", { name: "Pseudo" });
     }
 
     usernameError(id: string) {
@@ -50,5 +50,5 @@ export class SigninPO {
 }
 
 function errorLocator(inputId: string, errorId: string) {
-    return `.control:has(input[name="${inputId}"]) .error#${errorId}`;
+    return `.control:has(input#${inputId}) .error#${errorId}`;
 }

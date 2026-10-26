@@ -1,14 +1,15 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { afterNextRender, Component, computed, inject, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { Component, computed, inject, signal } from "@angular/core";
 import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from "@angular/forms";
+  form,
+  FormField,
+  FormRoot,
+  minLength,
+  pattern,
+  required,
+  schema,
+  validate,
+} from "@angular/forms/signals";
 import { Router, RouterLink } from "@angular/router";
 import { firstValueFrom } from "rxjs";
 import { AuthService } from "../auth.service";
@@ -113,19 +114,9 @@ const PASSWORD_ERRORS: Record<PasswordErrorKind, FieldError> = {
   },
 };
 
-function requiredPattern(key: string, regex: RegExp): ValidatorFn {
-  return (control: AbstractControl<string>): ValidationErrors | null =>
-    regex.test(control.value) ? null : { [key]: true };
-}
-
-const PASSWORD_LOWERCASE = requiredPattern("lowercase", /[a-z]/);
-const PASSWORD_UPPERCASE = requiredPattern("uppercase", /[A-Z]/);
-const PASSWORD_NUMBER = requiredPattern("number", /[0-9]/);
-const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
-
 @Component({
   selector: "app-signin",
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [FormField, FormRoot, RouterLink],
   styles: [
     `
       :host {
@@ -349,16 +340,14 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
         <p>Deux lignes à l'encre,<br /> et ta bibliothèque ouvre ses pages.</p>
       </div>
 
-      @if (formReady()) {
-      <form class="auth-form" [formGroup]="signinForm" (ngSubmit)="onSubmit()" aria-label="signin" novalidate>
+      <form class="auth-form" [formRoot]="signinForm" aria-label="signin" novalidate>
         <div class="field control">
-          <label for="username">Username</label>
+          <label for="username">Pseudo</label>
           <input
             id="username"
-            name="username"
             type="text"
             autocomplete="username"
-            formControlName="username"
+            [formField]="signinForm.username"
             [attr.aria-invalid]="usernameError() === null ? null : 'true'"
             [attr.aria-describedby]="usernameDescribedBy()"
           />
@@ -377,10 +366,9 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
           <label for="password">Mot de passe</label>
           <input
             id="password"
-            name="password"
             type="password"
             autocomplete="new-password"
-            formControlName="password"
+            [formField]="signinForm.password"
             [attr.aria-invalid]="passwordError() === null ? null : 'true'"
             [attr.aria-describedby]="passwordDescribedBy()"
           />
@@ -399,7 +387,6 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
 
         <button type="submit" class="btn verm">Créer mon compte</button>
       </form>
-      }
 
       <p class="auth-alt">Déjà inscrit·e ? <a routerLink="/login">Se connecter</a></p>
     </div>
@@ -407,68 +394,96 @@ const PASSWORD_SPECIAL = requiredPattern("special", /[^a-zA-Z0-9]/);
 })
 export class SigninComponent {
   private readonly auth = inject(AuthService);
-  private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
 
-  readonly signinForm = this.formBuilder.nonNullable.group({
-    username: [
-      "",
-      [
-        Validators.required,
-        Validators.minLength(5),
-        Validators.maxLength(30),
-        Validators.pattern(/^[a-zA-Z0-9]+$/),
-      ],
-    ],
-    password: [
-      "",
-      [
-        Validators.required,
-        Validators.minLength(8),
-        Validators.maxLength(150),
-        PASSWORD_LOWERCASE,
-        PASSWORD_UPPERCASE,
-        PASSWORD_NUMBER,
-        PASSWORD_SPECIAL,
-      ],
-    ],
+  /** Identifiants saisis, source de verite du formulaire. */
+  private readonly credentials = signal({
+    username: "",
+    password: "",
   });
 
-  private readonly revision = signal(0);
+  readonly signinForm = form(
+    this.credentials,
+    schema(({ username, password }) => {
+      required(username);
+      minLength(username, 5);
+      validate(
+        username,
+        ({ value }) => value().length > 30 ? { kind: "maxLength" } : null,
+      );
+      pattern(username, /^[a-zA-Z0-9]+$/);
+      required(password);
+      minLength(password, 8);
+      validate(
+        password,
+        ({ value }) => value().length > 150 ? { kind: "maxLength" } : null,
+      );
+      validate(
+        password,
+        ({ value }) => /[a-z]/.test(value()) ? null : { kind: "lowercase" },
+      );
+      validate(
+        password,
+        ({ value }) => /[A-Z]/.test(value()) ? null : { kind: "uppercase" },
+      );
+      validate(
+        password,
+        ({ value }) => /[0-9]/.test(value()) ? null : { kind: "number" },
+      );
+      validate(
+        password,
+        ({ value }) =>
+          /[^a-zA-Z0-9]/.test(value()) ? null : { kind: "special" },
+      );
+    }),
+    {
+      submission: {
+        action: async () => {
+          this.usernameServerError.set(null);
+          this.formError.set(null);
 
-  /**
-   * Passe a `true` apres le premier rendu du composant. Le formulaire n'est
-   * cree qu'alors, garantissant que ses liaisons (formGroup, formControlName)
-   * sont actives avant toute interaction.
-   */
-  readonly formReady = signal(false);
+          try {
+            await firstValueFrom(this.auth.signin(this.credentials()));
+            await this.router.navigate(["/signin/confirm"], {
+              queryParams: { username: this.credentials().username },
+            });
+          } catch (error) {
+            const status = error instanceof HttpErrorResponse
+              ? error.status
+              : 0;
+            if (status === 403) {
+              this.usernameServerError.set("used");
+            } else if (status === 429) {
+              this.formError.set("Wait 5min and try again");
+            }
+          }
+          return null;
+        },
+      },
+    },
+  );
 
   private readonly usernameServerError = signal<UsernameErrorKind | null>(null);
 
   readonly formError = signal<string | null>(null);
 
   readonly usernameError = computed<FieldError | null>(() => {
-    this.revision();
     const serverError = this.usernameServerError();
     if (serverError !== null) {
       return USERNAME_ERRORS[serverError];
     }
 
-    const control = this.signinForm.controls.username;
-    if (!control.touched) {
+    const state = this.signinForm.username();
+    if (!state.touched()) {
       return null;
     }
-    if (control.hasError("required")) {
-      return USERNAME_ERRORS.required;
-    }
-    if (control.hasError("minlength")) {
-      return USERNAME_ERRORS.minLength;
-    }
-    if (control.hasError("maxlength")) {
-      return USERNAME_ERRORS.maxLength;
-    }
-    if (control.hasError("pattern")) {
-      return USERNAME_ERRORS.pattern;
+    const kinds = new Set(state.errors().map((error) => error.kind));
+    for (
+      const kind of ["required", "minLength", "maxLength", "pattern"] as const
+    ) {
+      if (kinds.has(kind)) {
+        return USERNAME_ERRORS[kind];
+      }
     }
     return null;
   });
@@ -479,31 +494,25 @@ export class SigninComponent {
   });
 
   readonly passwordError = computed<FieldError | null>(() => {
-    this.revision();
-    const control = this.signinForm.controls.password;
-    if (!control.touched) {
+    const state = this.signinForm.password();
+    if (!state.touched()) {
       return null;
     }
-    if (control.hasError("required")) {
-      return PASSWORD_ERRORS.required;
-    }
-    if (control.hasError("minlength")) {
-      return PASSWORD_ERRORS.minLength;
-    }
-    if (control.hasError("maxlength")) {
-      return PASSWORD_ERRORS.maxLength;
-    }
-    if (control.hasError("lowercase")) {
-      return PASSWORD_ERRORS.lowercase;
-    }
-    if (control.hasError("uppercase")) {
-      return PASSWORD_ERRORS.uppercase;
-    }
-    if (control.hasError("number")) {
-      return PASSWORD_ERRORS.number;
-    }
-    if (control.hasError("special")) {
-      return PASSWORD_ERRORS.special;
+    const kinds = new Set(state.errors().map((error) => error.kind));
+    for (
+      const kind of [
+        "required",
+        "minLength",
+        "maxLength",
+        "lowercase",
+        "uppercase",
+        "number",
+        "special",
+      ] as const
+    ) {
+      if (kinds.has(kind)) {
+        return PASSWORD_ERRORS[kind];
+      }
     }
     return null;
   });
@@ -512,36 +521,4 @@ export class SigninComponent {
     const error = this.passwordError();
     return error === null ? "password-hint" : error.descriptionId;
   });
-
-  constructor() {
-    afterNextRender(() => this.formReady.set(true));
-    const revision = () => this.revision.update((value) => value + 1);
-    this.signinForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(revision);
-    this.signinForm.statusChanges.pipe(takeUntilDestroyed()).subscribe(revision);
-  }
-
-  async onSubmit(): Promise<void> {
-    this.signinForm.markAllAsTouched();
-    this.revision.update((value) => value + 1);
-    this.usernameServerError.set(null);
-    this.formError.set(null);
-
-    if (this.signinForm.invalid) {
-      return;
-    }
-
-    try {
-      await firstValueFrom(this.auth.signin(this.signinForm.getRawValue()));
-      await this.router.navigate(["/signin/confirm"], {
-        queryParams: { username: this.signinForm.controls.username.value },
-      });
-    } catch (error) {
-      const status = error instanceof HttpErrorResponse ? error.status : 0;
-      if (status === 403) {
-        this.usernameServerError.set("used");
-      } else if (status === 429) {
-        this.formError.set("Wait 5min and try again");
-      }
-    }
-  }
 }
