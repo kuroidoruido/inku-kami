@@ -78,44 +78,13 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   ],
   template: `
     <nav aria-label="Navigation principale" data-testid="main-menu">
-      <a
-        routerLink="/"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path
-            d="M12 3 2 12h3v9h6v-6h2v6h6v-9h3z"
-          />
-        </svg>
-        <span>Accueil</span>
-      </a>
-      <a
-        routerLink="/user/read-stack"
-        routerLinkActive="active"
-      >
+      <a routerLink="/user/read-stack" routerLinkActive="active">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path
             d="M4 3h5v18H4zM11 3h5v18h-5zM18 4l3 16-2 .5-3-16z"
           />
         </svg>
         <span>Ma pile</span>
-      </a>
-      <a routerLink="/about" routerLinkActive="active">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path
-            d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"
-          />
-        </svg>
-        <span>À Propos</span>
-      </a>
-      <a routerLink="/login" routerLinkActive="active">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path
-            d="M12 2a5 5 0 0 1 5 5v2h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1h2V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v2h6V7a3 3 0 0 0-3-3z"
-          />
-        </svg>
-        <span>Login</span>
       </a>
     </nav>
   `,

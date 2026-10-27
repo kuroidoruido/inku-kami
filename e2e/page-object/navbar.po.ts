@@ -10,4 +10,8 @@ export class NavbarPO {
     readingStackLink() {
         return this.self().getByRole("link", { name: "Ma pile" });
     }
+
+    settingsLink() {
+        return this.self().getByRole("link", { name: "Réglages" });
+    }
 }

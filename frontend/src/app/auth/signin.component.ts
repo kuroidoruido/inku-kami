@@ -137,30 +137,9 @@ const PASSWORD_ERRORS: Record<PasswordErrorKind, FieldError> = {
         padding: 14px 0 6px;
       }
 
-      .icon-btn {
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: transparent;
-        border: 1.5px solid var(--color-ink);
-        color: var(--color-ink);
-        font-family: var(--font-sans);
-        font-size: 13px;
-        cursor: pointer;
-        text-decoration: none;
-      }
-
       .app-title {
         font-size: 14px;
         letter-spacing: 1px;
-      }
-
-      .head-spacer {
-        width: 30px;
       }
 
       .auth-hero {
@@ -331,9 +310,7 @@ const PASSWORD_ERRORS: Record<PasswordErrorKind, FieldError> = {
   template: `
     <div class="page">
       <div class="app-head">
-        <a class="icon-btn" aria-label="Retour" routerLink="/login">‹</a>
         <div class="app-title">Créer un compte</div>
-        <div class="head-spacer"></div>
       </div>
 
       <div class="auth-hero">
