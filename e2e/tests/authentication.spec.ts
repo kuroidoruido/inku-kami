@@ -14,6 +14,7 @@ test(
       page,
       loginPO,
       navbarPO,
+      settingsPO,
       signinPO,
       signinConfirmPO,
       storageHelper,
@@ -91,6 +92,14 @@ test(
 
     // I see my home page
     await expect(userToReadStackPO.self()).toBeVisible();
+
+    // I can go to settings - account to logout
+    await navbarPO.settingsLink().click();
+    await expect(settingsPO.self()).toBeVisible();
+    await expect(settingsPO.accountTab()).toBeVisible();
+    await expect(settingsPO.accountTab()).toHaveClass(/active/);
+    await settingsPO.accountView().logoutBtn().click();
+    await expect(loginPO.self()).toBeVisible();
   },
 );
 

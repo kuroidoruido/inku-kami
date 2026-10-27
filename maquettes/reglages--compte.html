@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inku Kami — Réglages · Compte</title>
+
+    <!-- Polices open source (SIL OFL 1.1) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- ============================================================
+     STYLE GLOBAL — design system « Encore Papier »
+     ============================================================ -->
+    <style>
+      :root {
+        --bg: #f4ecdd;
+        --card: rgba(255, 255, 255, 0.55);
+        --ink: #2b2622;
+        --soft: #4a423a;
+        --line: rgba(43, 38, 34, 0.2);
+        --hair: rgba(43, 38, 34, 0.12);
+        --shad: rgba(43, 38, 34, 0.14);
+        --verm: #c1442e;
+        --on: #f4ecdd;
+        --serif: "Noto Serif JP", Georgia, "Times New Roman", serif;
+        --sans: "Inter", system-ui, sans-serif;
+        --r-btn: 8px;
+        --r-card: 10px;
+        --r-pill: 999px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 20px;
+        --s6: 24px;
+        --s8: 32px;
+      }
+      :root.theme-dark {
+        --bg: #221c16;
+        --card: rgba(255, 244, 224, 0.055);
+        --ink: #ece0cc;
+        --soft: #b3a58c;
+        --line: rgba(236, 224, 204, 0.22);
+        --hair: rgba(236, 224, 204, 0.12);
+        --shad: rgba(0, 0, 0, 0.55);
+        --verm: #d4643f;
+        --on: #221c16;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.theme-light) {
+          --bg: #221c16;
+          --card: rgba(255, 244, 224, 0.055);
+          --ink: #ece0cc;
+          --soft: #b3a58c;
+          --line: rgba(236, 224, 204, 0.22);
+          --hair: rgba(236, 224, 204, 0.12);
+          --shad: rgba(0, 0, 0, 0.55);
+          --verm: #d4643f;
+          --on: #221c16;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: var(--serif);
+        background: var(--bg);
+        color: var(--ink);
+        background-image: radial-gradient(
+          circle at 80% 0%,
+          rgba(255, 255, 255, 0.35),
+          transparent 50%
+        );
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        /* grain papier */
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.3;
+        z-index: 9999;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.16'/></svg>");
+        mix-blend-mode: multiply;
+      }
+
+      /* en-tête d'écran */
+      .app-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 14px 16px 6px;
+      }
+      .brand {
+        font-size: 15px;
+        letter-spacing: 1px;
+      }
+      .head-spacer {
+        width: 30px;
+      } /* contrepoids */
+
+      /* onglets — pilule, actif = encre pleine */
+      .tabs3 {
+        display: flex;
+        gap: 6px;
+        margin: 4px 16px 0;
+      }
+      .tabs3 a {
+        flex: 1;
+        text-align: center;
+        text-decoration: none;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        padding: 7px 0;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--soft);
+      }
+      .tabs3 a.on {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+
+      /* section réglages : titre vermillon + lignes hairline */
+      .set-sec {
+        margin: 14px 16px 0;
+      }
+      .set-sec h5 {
+        font-family: var(--sans);
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--verm);
+        margin-bottom: 7px;
+      }
+      .set-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--hair);
+      }
+      .set-row:last-child {
+        border-bottom: none;
+      }
+
+      /* ligne clé-valeur : label soft à gauche, valeur encre à droite */
+      .set-row.kv {
+        justify-content: space-between;
+      }
+      .set-row.kv > span {
+        color: var(--soft);
+      }
+      .set-row.kv > b {
+        font-weight: 600;
+        text-align: right;
+      }
+
+      /* boutons */
+      .btn {
+        display: block;
+        padding: 11px 16px;
+        border-radius: var(--r-btn);
+        border: none;
+        font-family: var(--sans);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        width: 100%;
+        background: var(--ink);
+        color: var(--bg);
+        box-shadow: 2px 3px 0 var(--shad);
+        transition:
+          transform 0.06s ease,
+          box-shadow 0.06s ease;
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--ink);
+        border: 1.5px solid var(--ink);
+        box-shadow: none;
+      }
+      .btn.danger {
+        background: transparent;
+        color: var(--verm);
+        border: 1.5px solid var(--verm);
+        box-shadow: 2px 3px 0 var(--shad);
+      }
+      .btn:active {
+        transform: translate(1px, 2px);
+        box-shadow: 1px 1px 0 var(--shad);
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE MOBILE / DESKTOP — breakpoint de l'app
+     ============================================================ -->
+    <style>
+      /* --- MOBILE (défaut) --- */
+      .page {
+        max-width: 480px;
+        margin: 0 auto;
+        padding-bottom: 24px;
+      }
+
+      /* --- DESKTOP --- */
+      @media (min-width: 768px) {
+        .page {
+          max-width: 640px;
+          padding: 0 18px 48px;
+        }
+        .app-head {
+          padding: 22px 0 10px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .tabs3 {
+          margin: 10px 0 0;
+        }
+        .tabs3 a {
+          font-size: 10.5px;
+          padding: 8px 0;
+        }
+        .set-sec {
+          margin: 18px 0 0;
+        }
+        .set-sec h5 {
+          font-size: 10px;
+        }
+        .set-row {
+          font-size: 11.5px;
+          padding: 9px 0;
+        }
+        .btn {
+          font-size: 13px;
+          padding: 13px 16px;
+        }
+        .logout {
+          max-width: 320px;
+        }
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE PAGE — Réglages · Compte
+     ============================================================ -->
+    <style>
+      .set-sec .set-row:last-child {
+        border-bottom: 1px solid var(--hair);
+      } /* la ligne pseudo garde son hairline, comme la maquette */
+      .logout {
+        margin: 22px 16px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="app-head">
+        <div class="brand">Réglages</div>
+        <div class="head-spacer"></div>
+      </div>
+
+      <nav class="tabs3">
+        <a class="on" href="#">Compte</a>
+        <a href="#">Personnalisation</a>
+        <a href="#">À propos</a>
+      </nav>
+
+      <div class="set-sec">
+        <h5>Mon compte</h5>
+        <div class="set-row kv">
+          <span>Pseudo</span>
+          <b>Anthony P.</b>
+        </div>
+      </div>
+
+      <button class="btn danger logout">SE DÉCONNECTER</button>
+    </div>
+  </body>
+</html>

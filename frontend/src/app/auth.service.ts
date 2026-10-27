@@ -51,6 +51,18 @@ export class AuthService {
     this.accessToken.set(accessToken);
   }
 
+  /** Ferme la session ouverte et efface sa persistance. */
+  logOut(): void {
+    try {
+      localStorage.removeItem(USERNAME_STORAGE_KEY);
+      localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+    } catch {
+      // Stockage indisponible : rien a effacer.
+    }
+    this.username.set(null);
+    this.accessToken.set(null);
+  }
+
   /** Cree un compte utilisateur. */
   signin(credentials: Credentials): Observable<AuthSuccess> {
     return this.http.post<AuthSuccess>("/api/users/signin", credentials);

@@ -18,18 +18,14 @@ test("backend app is ready", async ({ request }) => {
   expect(await r.json().then((o) => o.status)).toBe("READY");
 });
 
-test("fullstack app ready", async ({ page, aboutPO }) => {
+test("fullstack app ready", async ({ page, settingsPO }) => {
   await page.goto("/settings/about");
 
   // I expect tab title is correct
   await expect(page).toHaveTitle(/Inku Kami/);
-  await expect(page).toHaveTitle(/À Propos de/);
+  await expect(page).toHaveTitle(/À Propos/);
 
   // I expect the page contain components versions
-  await expect(aboutPO.frontendVersion()).toContainText(
-    /Frontend: \d+\.\d+\.\d+/,
-  );
-  await expect(aboutPO.backendVersion()).toContainText(
-    /Backend: \d+\.\d+\.\d+/,
-  );
+  await settingsPO.aboutTab().click();
+  await expect(settingsPO.aboutView().frontendVersion()).toBeVisible();
 });

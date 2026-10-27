@@ -1,8 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Routes } from '@angular/router';
 import { Router } from '@angular/router';
-import { AboutComponent } from './about/about.component';
-import { HomeComponent } from './home/home.component';
 import { AuthService } from './auth.service';
 
 /** Redirige `/` vers la pile de lecture ou le login selon l'etat de connexion. */
@@ -21,14 +19,8 @@ export const routes: Routes = [
     loadComponent: () => import('./home/home.component').then((m) => m.HomeComponent),
   },
   {
-    path: 'about',
-    component: AboutComponent,
-    title: 'Inku Kami - À Propos de',
-  },
-  {
-    path: 'settings/about',
-    component: AboutComponent,
-    title: 'Inku Kami - À Propos de',
+    path: 'settings',
+    loadChildren: () => import('./settings/settings.routes').then((m) => m.routes),
   },
   {
     path: 'theme',

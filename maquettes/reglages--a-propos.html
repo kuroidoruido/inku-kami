@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inku Kami — Réglages · À propos</title>
+
+    <!-- Polices open source (SIL OFL 1.1) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- ============================================================
+     STYLE GLOBAL — design system « Encore Papier »
+     ============================================================ -->
+    <style>
+      :root {
+        --bg: #f4ecdd;
+        --card: rgba(255, 255, 255, 0.55);
+        --ink: #2b2622;
+        --soft: #4a423a;
+        --line: rgba(43, 38, 34, 0.2);
+        --hair: rgba(43, 38, 34, 0.12);
+        --shad: rgba(43, 38, 34, 0.14);
+        --verm: #c1442e;
+        --on: #f4ecdd;
+        --serif: "Noto Serif JP", Georgia, "Times New Roman", serif;
+        --sans: "Inter", system-ui, sans-serif;
+        --r-btn: 8px;
+        --r-card: 10px;
+        --r-pill: 999px;
+      }
+      :root.theme-dark {
+        --bg: #221c16;
+        --card: rgba(255, 244, 224, 0.055);
+        --ink: #ece0cc;
+        --soft: #b3a58c;
+        --line: rgba(236, 224, 204, 0.22);
+        --hair: rgba(236, 224, 204, 0.12);
+        --shad: rgba(0, 0, 0, 0.55);
+        --verm: #d4643f;
+        --on: #221c16;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.theme-light) {
+          --bg: #221c16;
+          --card: rgba(255, 244, 224, 0.055);
+          --ink: #ece0cc;
+          --soft: #b3a58c;
+          --line: rgba(236, 224, 204, 0.22);
+          --hair: rgba(236, 224, 204, 0.12);
+          --shad: rgba(0, 0, 0, 0.55);
+          --verm: #d4643f;
+          --on: #221c16;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: var(--serif);
+        background: var(--bg);
+        color: var(--ink);
+        background-image: radial-gradient(
+          circle at 80% 0%,
+          rgba(255, 255, 255, 0.35),
+          transparent 50%
+        );
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        /* grain papier */
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.3;
+        z-index: 9999;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.16'/></svg>");
+        mix-blend-mode: multiply;
+      }
+
+      /* sceau hanko — logo de l'app */
+      .hanko {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 10px;
+        background: var(--verm);
+        color: var(--on);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        line-height: 1.25;
+        transform: rotate(-3deg);
+        box-shadow: 2px 3px 0 var(--shad);
+        text-align: center;
+      }
+
+      /* en-tête d'écran */
+      .app-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 14px 16px 6px;
+      }
+      .brand {
+        font-size: 15px;
+        letter-spacing: 1px;
+      }
+      .head-spacer {
+        width: 30px;
+      }
+
+      /* onglets */
+      .tabs3 {
+        display: flex;
+        gap: 6px;
+        margin: 4px 16px 0;
+      }
+      .tabs3 a {
+        flex: 1;
+        text-align: center;
+        text-decoration: none;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        padding: 7px 0;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--soft);
+      }
+      .tabs3 a.on {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+
+      /* section réglages */
+      .set-sec {
+        margin: 14px 16px 0;
+      }
+      .set-sec h5 {
+        font-family: var(--sans);
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--verm);
+        margin-bottom: 7px;
+      }
+
+      /* ligne outil — icône, nom, valeur à droite */
+      .tool-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--hair);
+      }
+      .tool-row:last-child {
+        border-bottom: none;
+      }
+      .tool-row .ti {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        flex-shrink: 0;
+        border: 1px solid var(--line);
+        color: var(--soft);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+      }
+      .tool-row small {
+        margin-left: auto;
+        color: var(--soft);
+        font-size: 9px;
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE MOBILE / DESKTOP — breakpoint de l'app
+     ============================================================ -->
+    <style>
+      /* --- MOBILE (défaut) --- */
+      .page {
+        max-width: 480px;
+        margin: 0 auto;
+        padding-bottom: 24px;
+      }
+
+      /* --- DESKTOP --- */
+      @media (min-width: 768px) {
+        .page {
+          max-width: 640px;
+          padding: 0 18px 48px;
+        }
+        .app-head {
+          padding: 22px 0 10px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .tabs3 {
+          margin: 10px 0 0;
+        }
+        .tabs3 a {
+          font-size: 10.5px;
+          padding: 8px 0;
+        }
+        .set-sec {
+          margin: 18px 0 0;
+        }
+        .set-sec h5 {
+          font-size: 10px;
+        }
+        .tool-row {
+          font-size: 11.5px;
+          padding: 8px 0;
+        }
+        .about-hero .hanko {
+          width: 60px;
+          height: 60px;
+          font-size: 14px;
+        }
+        .about-hero h1 {
+          font-size: 24px;
+        }
+        .about-hero p {
+          font-size: 11.5px;
+        }
+        .author-card {
+          margin-top: 20px;
+        }
+        .about-foot {
+          font-size: 10px;
+          margin-top: 28px;
+        }
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE PAGE — Réglages · À propos
+     ============================================================ -->
+    <style>
+      .about-hero {
+        text-align: center;
+        padding: 22px 16px 4px;
+      }
+      .about-hero .hanko {
+        margin-bottom: 12px;
+      }
+      .about-hero h1 {
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+      }
+      .about-hero p {
+        font-size: 10.5px;
+        color: var(--soft);
+        line-height: 1.7;
+        margin-top: 6px;
+      }
+      .about-hero em {
+        color: var(--ink);
+        font-style: italic;
+      }
+
+      /* carte auteur — légèrement inclinée, comme tamponnée */
+      .author-card {
+        margin: 16px 16px 0;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-card);
+        padding: 13px 14px;
+        text-align: center;
+        transform: rotate(-0.6deg);
+        box-shadow: 1px 2px 0 var(--shad);
+      }
+      .author-card b {
+        font-size: 13px;
+      }
+      .author-card p {
+        font-family: var(--sans);
+        font-size: 9.5px;
+        color: var(--soft);
+        margin-top: 4px;
+        line-height: 1.5;
+      }
+      .author-card a {
+        display: inline-block;
+        margin-top: 8px;
+        font-family: var(--sans);
+        font-size: 10px;
+        color: var(--verm);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .about-foot {
+        text-align: center;
+        font-family: var(--sans);
+        font-size: 9px;
+        letter-spacing: 1px;
+        color: var(--soft);
+        margin-top: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="app-head">
+        <div class="brand">Réglages</div>
+        <div class="head-spacer"></div>
+      </div>
+
+      <nav class="tabs3">
+        <a href="#">Compte</a>
+        <a href="#">Personnalisation</a>
+        <a class="on" href="#">À propos</a>
+      </nav>
+
+      <div class="about-hero">
+        <div class="hanko" aria-hidden="true">Inku<br />Kami</div>
+        <h1>Inku Kami</h1>
+        <p>
+          <em>Inku</em> pour l'encre, <em>Kami</em> pour le papier —<br />
+          une bibliothèque de poche pour les livres que l'on garde.
+        </p>
+      </div>
+
+      <div class="set-sec">
+        <h5>Versions</h5>
+        <div class="tool-row">
+          <span class="ti">▤</span>Front<small>v0.1.0</small>
+        </div>
+        <div class="tool-row">
+          <span class="ti">⚙</span>Back<small>v0.1.0</small>
+        </div>
+      </div>
+
+      <div class="author-card">
+        <b>Anthony PENA</b>
+        <p>
+          Auteur et développeur d'Inku Kami.<br />Papier, encre et lignes de
+          code.
+        </p>
+        <a href="https://anthonypena.fr" target="_blank" rel="noopener"
+          >anthonypena.fr ↗</a
+        >
+      </div>
+
+      <div class="set-sec">
+        <h5>Stack</h5>
+        <div class="tool-row">
+          <span class="ti">▲</span>Angular<small>front</small>
+        </div>
+        <div class="tool-row">
+          <span class="ti">⚙</span>Rust<small
+            >back · sans base de données</small
+          >
+        </div>
+        <div class="tool-row">
+          <span class="ti">⌂</span>Auto-hébergé<small>sur votre serveur</small>
+        </div>
+      </div>
+
+      <div class="about-foot">fait main · 2026</div>
+    </div>
+  </body>
+</html>
