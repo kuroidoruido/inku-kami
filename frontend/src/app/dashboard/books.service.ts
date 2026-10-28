@@ -1,4 +1,4 @@
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { inject, Service, signal } from "@angular/core";
 import { AuthService } from "../auth.service";
 
@@ -41,7 +41,17 @@ export class BooksService {
       })
       .subscribe({
         next: (response) => this.books.set(response.books),
-        error: () => this.books.set([]),
+        error: (error) => {
+          this.books.set([]);
+          if (
+            error instanceof HttpErrorResponse &&
+            error.status === 401
+          ) {
+            // Jeton expire ou invalide : la session est close, le
+            // dashboard redirige vers le login via son effect.
+            this.auth.logOut();
+          }
+        },
       });
   }
 }

@@ -2,7 +2,7 @@
 
 ## Priorité 1 — Fiabilité / comportement
 
-- [ ] **Expiration de session côté frontend**
+- [x] **Expiration de session côté frontend**
   - Aujourd'hui, `BooksService` masque les erreurs (`books.set([])` sur 401) : la pile s'affiche vide sans explication quand le jeton expire.
   - À faire : sur 401 → `AuthService.logOut()` (méthode à créer) → redirection vers `/login`.
   - Introduire la symétrie `logIn`/`logOut` (actuellement impossible de se déconnecter).
