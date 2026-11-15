@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inku Kami — Réglages · Config</title>
+
+    <!-- Polices open source (SIL OFL 1.1) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- ============================================================
+     STYLE GLOBAL — design system « Encore Papier »
+     ============================================================ -->
+    <style>
+      :root {
+        --bg: #f4ecdd;
+        --card: rgba(255, 255, 255, 0.55);
+        --ink: #2b2622;
+        --soft: #4a423a;
+        --line: rgba(43, 38, 34, 0.2);
+        --hair: rgba(43, 38, 34, 0.12);
+        --shad: rgba(43, 38, 34, 0.14);
+        --verm: #c1442e;
+        --gold: #b58a3c;
+        --the: #5c6e52;
+        --prune: #7a4a63;
+        --grey: #8a8378;
+        --on: #f4ecdd;
+        --serif: "Noto Serif JP", Georgia, "Times New Roman", serif;
+        --sans: "Inter", system-ui, sans-serif;
+        --r-btn: 8px;
+        --r-card: 10px;
+        --r-pill: 999px;
+      }
+      :root.theme-dark {
+        --bg: #221c16;
+        --card: rgba(255, 244, 224, 0.055);
+        --ink: #ece0cc;
+        --soft: #b3a58c;
+        --line: rgba(236, 224, 204, 0.22);
+        --hair: rgba(236, 224, 204, 0.12);
+        --shad: rgba(0, 0, 0, 0.55);
+        --verm: #d4643f;
+        --gold: #d4a55c;
+        --the: #93a67f;
+        --prune: #c08aa4;
+        --grey: #7c756b;
+        --on: #221c16;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.theme-light) {
+          --bg: #221c16;
+          --card: rgba(255, 244, 224, 0.055);
+          --ink: #ece0cc;
+          --soft: #b3a58c;
+          --line: rgba(236, 224, 204, 0.22);
+          --hair: rgba(236, 224, 204, 0.12);
+          --shad: rgba(0, 0, 0, 0.55);
+          --verm: #d4643f;
+          --gold: #d4a55c;
+          --the: #93a67f;
+          --prune: #c08aa4;
+          --grey: #7c756b;
+          --on: #221c16;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: var(--serif);
+        background: var(--bg);
+        color: var(--ink);
+        background-image: radial-gradient(
+          circle at 80% 0%,
+          rgba(255, 255, 255, 0.35),
+          transparent 50%
+        );
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        /* grain papier */
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.3;
+        z-index: 9999;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.16'/></svg>");
+        mix-blend-mode: multiply;
+      }
+
+      /* en-tête d'écran */
+      .app-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 14px 16px 6px;
+      }
+      .brand {
+        font-size: 15px;
+        letter-spacing: 1px;
+      }
+      .head-spacer {
+        width: 30px;
+      }
+
+      /* onglets */
+      .tabs3 {
+        display: flex;
+        gap: 6px;
+        margin: 4px 16px 0;
+      }
+      .tabs3 a {
+        flex: 1;
+        text-align: center;
+        text-decoration: none;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        padding: 7px 0;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--line);
+        color: var(--soft);
+      }
+      .tabs3 a.on {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+
+      /* section réglages */
+      .set-sec {
+        margin: 14px 16px 0;
+      }
+      .set-sec h5 {
+        font-family: var(--sans);
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--verm);
+        margin-bottom: 7px;
+      }
+
+      /* ligne de réglage */
+      .set-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-family: var(--sans);
+        font-size: 10.5px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--hair);
+      }
+      .set-row:last-child {
+        border-bottom: none;
+      }
+      .set-row small {
+        color: var(--soft);
+        font-size: 9px;
+      }
+      .set-row .tools {
+        margin-left: auto;
+        display: flex;
+        gap: 9px;
+      }
+      .set-row .tools span {
+        cursor: pointer;
+        color: var(--soft);
+      }
+      .set-row .tools .danger {
+        color: var(--verm);
+      }
+      .cat-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* segments (choix de thème) — pilules soudées */
+      .seg3 {
+        display: flex;
+        border: 1.5px solid var(--line);
+        border-radius: var(--r-pill);
+        overflow: hidden;
+      }
+      .seg3 span {
+        flex: 1;
+        text-align: center;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        padding: 6px 0;
+        color: var(--soft);
+      }
+      .seg3 span.on {
+        background: var(--ink);
+        color: var(--bg);
+      }
+
+      /* chips */
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        font-family: var(--sans);
+        font-size: 9px;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+        padding: 3px 9px;
+        border-radius: var(--r-pill);
+        border: 1px solid currentColor;
+        color: var(--soft);
+        background: transparent;
+        cursor: pointer;
+      }
+      .chip.new {
+        border-style: dashed;
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE MOBILE / DESKTOP — breakpoint de l'app
+     ============================================================ -->
+    <style>
+      /* --- MOBILE (défaut) --- */
+      .page {
+        max-width: 480px;
+        margin: 0 auto;
+        padding-bottom: 24px;
+      }
+
+      /* --- DESKTOP : deux colonnes, catégories | sources (comme la maquette) --- */
+      @media (min-width: 768px) {
+        .page {
+          max-width: 640px;
+          padding: 0 18px 48px;
+        }
+        .app-head {
+          padding: 22px 0 10px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .tabs3 {
+          margin: 10px 0 0;
+        }
+        .tabs3 a {
+          font-size: 10.5px;
+          padding: 8px 0;
+        }
+        .config-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0 18px;
+          margin-top: 18px;
+        }
+        .set-sec {
+          margin: 0;
+        }
+        .pane {
+          border: 1px solid var(--line);
+          border-radius: var(--r-card);
+          background: var(--card);
+          padding: 12px 14px;
+          box-shadow: 1px 2px 0 var(--shad);
+        }
+        .pane .set-sec {
+          margin: 0 0 14px;
+        }
+        .pane .set-sec:last-child {
+          margin-bottom: 0;
+        }
+        .set-row {
+          font-size: 11.5px;
+          padding: 9px 0;
+        }
+        .seg3 span {
+          font-size: 10.5px;
+          padding: 8px 0;
+        }
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE PAGE — Réglages · Config
+     ============================================================ -->
+    <style>
+      .pane {
+        display: contents;
+      } /* mobile : flux simple, pas de cartes */
+      @media (min-width: 768px) {
+        .pane {
+          display: block;
+        }
+      }
+
+      .add-line {
+        margin-top: 9px;
+      }
+
+      /* warnbox — suppression avec réassignation obligatoire */
+      .warnbox {
+        margin: 12px 0 0;
+        background: var(--card);
+        border: 1px solid var(--verm);
+        border-radius: var(--r-card);
+        padding: 12px 14px;
+        font-family: var(--sans);
+        font-size: 10px;
+        line-height: 1.6;
+        color: var(--soft);
+        box-shadow: 1px 2px 0 var(--shad);
+      }
+      .warnbox b {
+        color: var(--ink);
+      }
+      .warnbox .mini {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .warnbox .mini span {
+        font-size: 8.5px;
+        padding: 4px 10px;
+        border-radius: var(--r-pill);
+        border: 1.5px solid currentColor;
+        cursor: pointer;
+      }
+      .warnbox .mini .go {
+        color: var(--verm);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="app-head">
+        <div class="brand">Réglages</div>
+        <div class="head-spacer"></div>
+      </div>
+
+      <nav class="tabs3">
+        <a href="#">Compte</a>
+        <a class="on" href="#">Config</a>
+        <a href="#">À propos</a>
+      </nav>
+
+      <div class="config-grid">
+        <!-- colonne gauche : thème + catégories -->
+        <div class="pane">
+          <div class="set-sec">
+            <h5>Thème</h5>
+            <div class="seg3">
+              <span class="on" data-theme="light" role="button" tabindex="0"
+                >Clair</span
+              >
+              <span data-theme="dark" role="button" tabindex="0">Sombre</span>
+              <span data-theme="system" role="button" tabindex="0"
+                >Système</span
+              >
+            </div>
+          </div>
+
+          <div class="set-sec">
+            <h5>Catégories</h5>
+            <div class="set-row">
+              <i class="cat-dot" style="background: var(--verm)"></i>Roman<small
+                >13 livres</small
+              >
+              <div class="tools">
+                <span aria-label="Modifier">✎</span
+                ><span class="danger" aria-label="Supprimer">✕</span>
+              </div>
+            </div>
+            <div class="set-row">
+              <i class="cat-dot" style="background: var(--gold)"></i>Manga<small
+                >8 livres</small
+              >
+              <div class="tools">
+                <span aria-label="Modifier">✎</span
+                ><span class="danger" aria-label="Supprimer">✕</span>
+              </div>
+            </div>
+            <div class="set-row">
+              <i class="cat-dot" style="background: var(--the)"></i>BD<small
+                >5 livres</small
+              >
+              <div class="tools">
+                <span aria-label="Modifier">✎</span
+                ><span class="danger" aria-label="Supprimer">✕</span>
+              </div>
+            </div>
+            <div class="set-row">
+              <i class="cat-dot" style="background: var(--prune)"></i
+              >Essai<small>4 livres</small>
+              <div class="tools">
+                <span aria-label="Modifier">✎</span
+                ><span class="danger" aria-label="Supprimer">✕</span>
+              </div>
+            </div>
+            <div class="add-line">
+              <button class="chip new">＋ Nouvelle catégorie</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- colonne droite : sources -->
+        <div class="pane">
+          <div class="set-sec">
+            <h5>Sources</h5>
+            <div class="set-row">
+              Ma bibliothèque<small>11 livres</small>
+              <div class="tools">
+                <span aria-label="Modifier">✎</span
+                ><span class="danger" aria-label="Supprimer">✕</span>
+              </div>
+            </div>
+            <div class="set-row">
+              Bibliothèque Trémentines<small>7 livres</small>
+              <div class="tools">
+                <span aria-label="Modifier">✎</span
+                ><span class="danger" aria-label="Supprimer">✕</span>
+              </div>
+            </div>
+            <div class="set-row">
+              Bibliothèque Cholet<small>5 livres</small>
+              <div class="tools">
+                <span aria-label="Modifier">✎</span
+                ><span class="danger" aria-label="Supprimer">✕</span>
+              </div>
+            </div>
+            <div class="set-row">
+              Kindle Scribe<small>4 livres</small>
+              <div class="tools">
+                <span aria-label="Modifier">✎</span
+                ><span class="danger" aria-label="Supprimer">✕</span>
+              </div>
+            </div>
+
+            <!-- warnbox : la suppression se fait dans la vue dédiée (écran 10) -->
+            <div class="warnbox">
+              <b>Supprimer « Bibliothèque Cholet » ?</b><br />
+              5 livres à réassigner — la suppression se fait dans la vue dédiée
+              :
+              <div class="mini">
+                <span class="go">CONTINUER</span><span>Annuler</span>
+              </div>
+            </div>
+
+            <div class="add-line">
+              <button class="chip new">＋ Nouvelle source</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // démo : le segment de thème pilote les variables
+      const seg = document.querySelector(".seg3");
+      seg.addEventListener("click", (e) => {
+        const t = e.target.dataset.theme;
+        if (!t) return;
+        seg
+          .querySelectorAll("span")
+          .forEach((s) => s.classList.toggle("on", s === e.target));
+        const root = document.documentElement;
+        root.classList.remove("theme-dark", "theme-light");
+        if (t === "dark") root.classList.add("theme-dark");
+        if (t === "light") root.classList.add("theme-light");
+        // 'system' : on laisse @media prefers-color-scheme faire le travail
+      });
+    </script>
+  </body>
+</html>

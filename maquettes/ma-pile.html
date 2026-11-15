@@ -40,13 +40,6 @@
         --r-btn: 8px;
         --r-card: 10px;
         --r-pill: 999px;
-        --s1: 4px;
-        --s2: 8px;
-        --s3: 12px;
-        --s4: 16px;
-        --s5: 20px;
-        --s6: 24px;
-        --s8: 32px;
         --tabbar-h: 54px;
       }
       :root.theme-dark {
@@ -145,7 +138,7 @@
         border-color: var(--verm);
       }
 
-      /* chips — tags, filtres (pilule, contour hairline) */
+      /* chips */
       .chip {
         display: inline-flex;
         align-items: center;
@@ -172,9 +165,6 @@
         background: currentColor;
         margin-right: 5px;
       }
-      .chip.new {
-        border-style: dashed;
-      }
 
       /* badges d'état */
       .badge {
@@ -199,7 +189,7 @@
         background: var(--grey);
       }
 
-      /* couleurs de catégories (tags colorés t1-t10 → usage courant) */
+      /* couleurs de catégories */
       .c-roman {
         color: var(--verm);
       }
@@ -216,7 +206,7 @@
         color: var(--ind);
       }
 
-      /* FAB — tampon vermillon */
+      /* FAB — tampon vermillon (mobile) */
       .fab {
         position: fixed;
         right: 14px;
@@ -242,7 +232,7 @@
         transform: rotate(-2deg) translate(1px, 2px);
       }
 
-      /* tabbar mobile — 4 onglets égaux */
+      /* tabbar mobile */
       .tabbar {
         position: fixed;
         bottom: 0;
@@ -300,7 +290,8 @@
         margin: 0 auto;
         padding-bottom: calc(var(--tabbar-h) + 80px);
       }
-      .nav-desktop {
+      .nav-desktop,
+      .add-desktop {
         display: none;
       }
 
@@ -309,7 +300,7 @@
         .tabbar,
         .fab {
           display: none;
-        } /* le desktop navigue en haut */
+        } /* desktop : navigation en haut, ajout dans l'en-tête */
         .page {
           max-width: 640px;
           padding: 0 18px 48px;
@@ -321,7 +312,6 @@
           font-size: 19px;
         }
         .nav-desktop {
-          /* remplace la tabbar */
           display: flex;
           gap: 8px;
           justify-content: center;
@@ -347,18 +337,14 @@
         .book h4 {
           font-size: 14px;
         }
-        /* le bouton d'ajout desktop, à la place du FAB */
         .add-desktop {
-          display: inline-flex;
-        }
-      }
-      .add-desktop {
-        display: none;
+          display: flex;
+        } /* bouton ＋ vermillon dans l'en-tête */
       }
     </style>
 
     <!-- ============================================================
-     STYLE PAGE — « Ma pile » (dashboard)
+     STYLE PAGE — « Ma pile »
      ============================================================ -->
     <style>
       .hello {
@@ -372,7 +358,6 @@
         font-weight: 600;
       }
 
-      /* filtre par état */
       .status-filter {
         display: flex;
         gap: 6px;
@@ -380,7 +365,6 @@
         margin: 12px 14px 0;
       }
 
-      /* étagère */
       .shelf {
         padding: 10px 14px;
       }
@@ -416,9 +400,8 @@
       }
       .book.ended {
         opacity: 0.72;
-      } /* terminé / abandonné : encres plus pâles */
+      }
 
-      /* pile vide */
       .empty {
         text-align: center;
         padding: 48px 22px;
@@ -447,10 +430,18 @@
     <div class="page">
       <div class="app-head">
         <div class="brand">Inku Kami</div>
-        <a class="icon-btn" href="#" aria-label="Rechercher">⌕</a>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <a class="icon-btn" href="#" aria-label="Rechercher">⌕</a>
+          <!-- ajout — desktop -->
+          <a
+            class="icon-btn accent add-desktop"
+            href="/livres/nouveau"
+            aria-label="Ajouter un livre"
+            >＋</a
+          >
+        </div>
       </div>
 
-      <!-- navigation desktop -->
       <nav class="nav-desktop">
         <a class="active" href="#">PILE</a>
         <a href="#">BIBLI</a>
@@ -527,21 +518,12 @@
             </div>
           </div>
         </a>
-
-        <!-- état pile vide (décommenter pour prévisualiser) -->
-        <!--
-    <div class="empty">
-      <span class="seal">＋</span>
-      <p>Ta pile est encore vierge.<br>Tamponne ton premier livre pour l'empiler.</p>
-    </div>
-    -->
       </div>
     </div>
 
-    <!-- FAB mobile -->
-    <a class="fab" href="#" aria-label="Ajouter un livre">＋</a>
+    <!-- ajout — mobile : le tampon flottant -->
+    <a class="fab" href="/livres/nouveau" aria-label="Ajouter un livre">＋</a>
 
-    <!-- tabbar mobile -->
     <nav class="tabbar">
       <a class="tab active" href="#"><span class="ti">▤</span>Pile</a>
       <a class="tab" href="#"><span class="ti">☰</span>Bibli</a>

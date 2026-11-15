@@ -8,7 +8,7 @@
   - Introduire la symétrie `logIn`/`logOut` (actuellement impossible de se déconnecter).
   - Fichiers : `frontend/src/app/auth.service.ts`, `frontend/src/app/dashboard/books.service.ts`, `frontend/src/app/dashboard/user-dashboard.component.ts`.
 
-- [ ] **Purge des jetons expirés**
+- [x] **Purge des jetons expirés**
   - Les fichiers `.tokens/*.json` s'accumulent indéfiniment dans `DATA_ROOT`.
   - À faire : suppression opportuniste quand `validate_token` tombe sur un jeton expiré + un sweep au démarrage du backend.
   - Fichier : `backend/src/main.rs`.

@@ -246,9 +246,65 @@ fn validate_token(token: &str) -> Option<(String, i64)> {
     let expires_ms = iso8601_to_unix_ms(&stored.expires)?;
     let remaining_ms = expires_ms.saturating_sub(now_ms() as i64);
     if remaining_ms <= 0 {
+        debug!(token, "purge d'un jeton expire");
+        if let Err(error) = fs::remove_file(token_path(token)) {
+            warn!(%error, token, "impossible de supprimer le jeton expire");
+        }
         return None;
     }
     Some((stored.username, remaining_ms / 1_000))
+}
+
+/// Supprime au demarrage les jetons expires du dossier `.tokens`.
+/// Les jetons illisibles ou a date d'expiration invalide sont aussi purges :
+/// ils ne pourront plus jamais etre valides. Retourne le nombre de jetons supprimes.
+fn purge_expired_tokens() -> usize {
+    let entries = match fs::read_dir(tokens_dir()) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return 0;
+        }
+        Err(error) => {
+            warn!(%error, path = %tokens_dir().display(), "impossible de lire le dossier des jetons");
+            return 0;
+        }
+    };
+
+    let mut purged = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().is_none_or(|extension| extension != "json") {
+            continue;
+        }
+        let expired = match fs::read_to_string(&path) {
+            Ok(content) => match serde_json::from_str::<StoredToken>(&content) {
+                Ok(stored) => match iso8601_to_unix_ms(&stored.expires) {
+                    Some(expires_ms) => expires_ms <= now_ms() as i64,
+                    None => {
+                        warn!(path = %path.display(), "date d'expiration invalide : purge du jeton");
+                        true
+                    }
+                },
+                Err(error) => {
+                    warn!(%error, path = %path.display(), "jeton illisible : purge");
+                    true
+                }
+            },
+            Err(error) => {
+                warn!(%error, path = %path.display(), "jeton illisible : purge");
+                true
+            }
+        };
+        if expired {
+            match fs::remove_file(&path) {
+                Ok(()) => purged += 1,
+                Err(error) => {
+                    warn!(%error, path = %path.display(), "impossible de supprimer le jeton");
+                }
+            }
+        }
+    }
+    purged
 }
 
 /// Etat des fonctionnalites activables, persiste dans `features.json`.
@@ -812,6 +868,9 @@ async fn main() -> Result<(), std::io::Error> {
     }
     info!(version = VERSION, data_root = %store.display(), "magasin de donnees pret");
     info!(path = %store.display(), "chemin du data store");
+
+    let purged_tokens = purge_expired_tokens();
+    info!(purged = purged_tokens, "jetons expires purges");
 
     let api_service = OpenApiService::new(Api, "Inku Kami Backend", VERSION)
         .server("http://127.0.0.1:8000")
