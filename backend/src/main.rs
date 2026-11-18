@@ -418,10 +418,24 @@ fn record_failed_signin(username: &str) {
     write_failures(&failures);
 }
 
+/// Theme d'affichage par defaut d'un utilisateur.
+const DEFAULT_THEME: &str = "system";
+const THEMES: [&str; 3] = ["light", "dark", "system"];
+
+fn is_known_theme(theme: &str) -> bool {
+    THEMES.contains(&theme)
+}
+
 /// Contenu du fichier `infos.json` d'un utilisateur.
 #[derive(Serialize, Deserialize)]
 struct UserInfos {
     password: String,
+    /// Theme choisi (`light`, `dark` ou `system`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    theme: Option<String>,
+    /// Champs geres par d'autres fonctionnalites, conserves tels quels.
+    #[serde(flatten)]
+    extra: serde_json::Map<String, serde_json::Value>,
 }
 
 /// Tag d'un livre stocke dans `books.json` (auteur, source, categorie...).
@@ -558,6 +572,8 @@ fn store_user(username: &str, password: &str) -> poem::Result<()> {
 
     let content = serde_json::to_string(&UserInfos {
         password: password_hash,
+        theme: Some(DEFAULT_THEME.to_string()),
+        extra: serde_json::Map::new(),
     })
     .map_err(|error| {
         error!(%error, username, "impossible de serialiser les infos utilisateur");
@@ -580,26 +596,61 @@ fn store_user(username: &str, password: &str) -> poem::Result<()> {
     Ok(())
 }
 
-fn verify_user_password(username: &str, password: &str) -> bool {
+fn read_user_infos(username: &str) -> Option<UserInfos> {
     let path = user_infos_path(username);
     let content = match fs::read_to_string(&path) {
         Ok(content) => content,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             debug!(username, "utilisateur inconnu");
-            return false;
+            return None;
         }
         Err(error) => {
             error!(%error, path = %path.display(), username, "impossible de lire les infos utilisateur");
-            return false;
+            return None;
         }
     };
-    let infos = match serde_json::from_str::<UserInfos>(&content) {
-        Ok(infos) => infos,
+    match serde_json::from_str::<UserInfos>(&content) {
+        Ok(infos) => Some(infos),
         Err(error) => {
             error!(%error, path = %path.display(), username, "infos utilisateur corrompues");
-            return false;
+            None
         }
+    }
+}
+
+fn read_user_theme(username: &str) -> String {
+    read_user_infos(username)
+        .and_then(|infos| infos.theme)
+        .filter(|theme| is_known_theme(theme))
+        .unwrap_or_else(|| DEFAULT_THEME.to_string())
+}
+
+fn write_user_theme(username: &str, theme: &str) -> poem::Result<()> {
+    let mut infos = read_user_infos(username).ok_or_else(|| {
+        poem::Error::from_string("User not found.", poem::http::StatusCode::NOT_FOUND)
+    })?;
+    infos.theme = Some(theme.to_string());
+
+    let path = user_infos_path(username);
+    let content = serde_json::to_string(&infos).map_err(|error| {
+        error!(%error, username, "impossible de serialiser les infos utilisateur");
+        internal_error()
+    })?;
+
+    fs::write(&path, content).map_err(|error| {
+        error!(%error, path = %path.display(), username, "impossible d'ecrire les infos utilisateur");
+        internal_error()
+    })?;
+
+    debug!(username, theme, path = %path.display(), "theme utilisateur ecrit");
+    Ok(())
+}
+
+fn verify_user_password(username: &str, password: &str) -> bool {
+    let Some(infos) = read_user_infos(username) else {
+        return false;
     };
+    let path = user_infos_path(username);
     let parsed_hash = match PasswordHash::new(&infos.password) {
         Ok(parsed_hash) => parsed_hash,
         Err(error) => {
@@ -657,6 +708,18 @@ struct FeaturesResponse {
 }
 
 #[derive(Serialize, Object)]
+struct ThemeResponse {
+    /// Theme choisi (`light`, `dark` ou `system`).
+    theme: String,
+}
+
+#[derive(Deserialize, Object)]
+struct ThemeUpdate {
+    /// Theme choisi (`light`, `dark` ou `system`).
+    theme: String,
+}
+
+#[derive(Serialize, Object)]
 struct ErrorBody {
     error: String,
 }
@@ -693,6 +756,19 @@ enum UserBooksApiResponse {
     #[oai(status = 401)]
     Unauthorized,
     /// Les livres demandes ne correspondent pas a l'utilisateur connecte.
+    #[oai(status = 403)]
+    Forbidden,
+}
+
+#[derive(ApiResponse)]
+enum UserThemeApiResponse {
+    /// Theme de l'utilisateur.
+    #[oai(status = 200)]
+    Ok(Json<ThemeResponse>),
+    /// Non authentifie.
+    #[oai(status = 401)]
+    Unauthorized,
+    /// Le theme demande ne correspond pas a l'utilisateur connecte.
     #[oai(status = 403)]
     Forbidden,
 }
@@ -805,6 +881,71 @@ impl Api {
         }
 
         UserBooksApiResponse::Ok(Json(BooksResponse { books }))
+    }
+
+    /// Theme d'affichage de l'utilisateur
+    #[oai(path = "/api/users/:username/theme", method = "get")]
+    async fn user_theme(
+        &self,
+        req: &poem::Request,
+        #[oai(name = "username")] username: poem_openapi::param::Path<String>,
+    ) -> UserThemeApiResponse {
+        let username = username.0.trim().to_string();
+
+        let Some(token) = bearer_token(req) else {
+            warn!(username = %username, "acces au theme refuse : non authentifie");
+            return UserThemeApiResponse::Unauthorized;
+        };
+        let Some(session_user) = validate_token(&token).map(|(username, _)| username) else {
+            warn!(username = %username, "acces au theme refuse : jeton invalide ou expire");
+            return UserThemeApiResponse::Unauthorized;
+        };
+
+        if session_user != username {
+            warn!(username = %username, session = %session_user, "acces au theme refuse : session d'un autre utilisateur");
+            return UserThemeApiResponse::Forbidden;
+        }
+
+        UserThemeApiResponse::Ok(Json(ThemeResponse {
+            theme: read_user_theme(&username),
+        }))
+    }
+
+    /// Met a jour le theme d'affichage de l'utilisateur
+    #[oai(path = "/api/users/:username/theme", method = "put")]
+    async fn update_user_theme(
+        &self,
+        req: &poem::Request,
+        #[oai(name = "username")] username: poem_openapi::param::Path<String>,
+        body: Json<ThemeUpdate>,
+    ) -> Result<UserThemeApiResponse, poem::Error> {
+        let username = username.0.trim().to_string();
+
+        let Some(token) = bearer_token(req) else {
+            warn!(username = %username, "mise a jour du theme refusee : non authentifie");
+            return Ok(UserThemeApiResponse::Unauthorized);
+        };
+        let Some(session_user) = validate_token(&token).map(|(username, _)| username) else {
+            warn!(username = %username, "mise a jour du theme refusee : jeton invalide ou expire");
+            return Ok(UserThemeApiResponse::Unauthorized);
+        };
+
+        if session_user != username {
+            warn!(username = %username, session = %session_user, "mise a jour du theme refusee : session d'un autre utilisateur");
+            return Ok(UserThemeApiResponse::Forbidden);
+        }
+
+        let theme = body.0.theme.trim().to_lowercase();
+        if !is_known_theme(&theme) {
+            return Err(poem::Error::from_string(
+                "Unknown theme.",
+                poem::http::StatusCode::BAD_REQUEST,
+            ));
+        }
+
+        write_user_theme(&username, &theme)?;
+
+        Ok(UserThemeApiResponse::Ok(Json(ThemeResponse { theme })))
     }
 
     /// Creation d'un compte utilisateur (mot de passe hache en argon2id)

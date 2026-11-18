@@ -1,15 +1,15 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Component, inject, OnInit, signal } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
 
 interface HealthResponse {
   status: string;
   version: string;
 }
 
-const FRONTEND_VERSION = '0.0.0';
+const FRONTEND_VERSION = "0.0.0";
 
 @Component({
-  selector: 'app-settings-about',
+  selector: "app-settings-about",
   styles: [
     `
       :host {
@@ -234,18 +234,16 @@ const FRONTEND_VERSION = '0.0.0';
         <span class="ti">⌂</span>Auto-hébergé<small>sur votre serveur</small>
       </div>
     </div>
-
-    <div class="about-foot">fait main · 2026</div>
   `,
 })
 export class SettingsAboutComponent implements OnInit {
   private readonly http = inject(HttpClient);
 
   readonly frontendVersion = FRONTEND_VERSION;
-  readonly backendVersion = signal('0.1.0');
+  readonly backendVersion = signal("0.1.0");
 
   ngOnInit(): void {
-    this.http.get<HealthResponse>('/api/health').subscribe({
+    this.http.get<HealthResponse>("/api/health").subscribe({
       next: (health) => {
         if (health.version) {
           this.backendVersion.set(health.version);

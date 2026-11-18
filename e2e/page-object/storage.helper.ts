@@ -20,8 +20,12 @@ function writeJson<T>(path: string, x: T): Promise<void> {
     return fs.writeFile(path, JSON.stringify(x), "utf-8");
 }
 
+export type Theme = "dark" | "light" | "system";
+
 export interface UserInfos {
     password: string;
+    startOfYear: string;
+    theme: Theme;
 }
 
 export type ToggleFeature = "signin";
@@ -29,6 +33,13 @@ export type ToggleFeature = "signin";
 export class StorageHelper {
     getUser(username: string) {
         return readJson<UserInfos>(getPath(username, "infos.json"));
+    }
+
+    async setUserTheme(user: typeof Persona.users.John, theme: Theme) {
+        const username = user.username;
+        const userConfig = await this.getUser(username);
+        userConfig.theme = theme;
+        return writeJson(getPath(username, "infos.json"), userConfig);
     }
 
     async setToggleFeature(toggleFeature: ToggleFeature, state: boolean) {

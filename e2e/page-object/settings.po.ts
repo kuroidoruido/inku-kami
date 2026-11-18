@@ -15,6 +15,14 @@ export class SettingsPO {
         return new SettingsAccountPO(this.page);
     }
 
+    configTab() {
+        return this.page.locator(".tabs .tab", { hasText: "Config" });
+    }
+
+    configView() {
+        return new SettingsConfigPO(this.page);
+    }
+
     aboutTab() {
         return this.page.locator(".tabs .tab", { hasText: "À Propos" });
     }
@@ -29,6 +37,30 @@ export class SettingsAccountPO {
 
     logoutBtn() {
         return this.page.getByRole("button", { name: "Se déconnecter" });
+    }
+}
+
+export class SettingsConfigPO {
+    constructor(private page: Page) {}
+
+    self() {
+        return this.page.getByRole("heading", { name: "Thème", level: 5 });
+    }
+
+    themeSection() {
+        return this.page.getByRole("heading", { name: "Thème", level: 5 });
+    }
+
+    themeLightBtn() {
+        return this.page.getByRole("radio", { name: "Light" });
+    }
+
+    themeDarkBtn() {
+        return this.page.getByRole("radio", { name: "Dark" });
+    }
+
+    themeSystemBtn() {
+        return this.page.getByRole("radio", { name: "Système" });
     }
 }
 

@@ -16,6 +16,7 @@
   --color-prune: #7a4a63;
   --color-grey: #8a8378;
   --color-on: #f4ecdd;
+  --color-tab-active: #221c16;
 
   /* Mapping historique (à garder pour compatibilité) */
   --bg: var(--color-bg);
@@ -66,6 +67,7 @@
   --color-prune: #c08aa4;
   --color-grey: #7c756b;
   --color-on: #221c16;
+  --color-tab-active: #f4ecdd;
 
   /* Usages thématiques */
   --theme-primary: var(--color-vermillion);
@@ -91,6 +93,7 @@
     --color-prune: #c08aa4;
     --color-grey: #7c756b;
     --color-on: #221c16;
+    --color-tab-active: #f4ecdd;
 
     /* Usages thématiques */
     --theme-primary: var(--color-vermillion);
@@ -100,7 +103,8 @@
   }
 }
 
-[data-theme='light'] {
+[data-theme='light'],
+.theme-light {
   /* Couleurs atomiques - thème clair (washi) */
   --color-bg: #f4ecdd;
   --color-card: rgba(255, 255, 255, 0.55);
@@ -116,6 +120,7 @@
   --color-prune: #7a4a63;
   --color-grey: #8a8378;
   --color-on: #f4ecdd;
+  --color-tab-active: #221c16;
 
   /* Usages thématiques */
   --theme-primary: var(--color-vermillion);
@@ -140,6 +145,7 @@
   --color-prune: #c08aa4;
   --color-grey: #7c756b;
   --color-on: #221c16;
+  --color-tab-active: #f4ecdd;
 
   /* Usages thématiques */
   --theme-primary: var(--color-vermillion);

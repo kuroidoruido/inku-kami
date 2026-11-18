@@ -18,6 +18,16 @@ Ces répertoires appartiennent à l'utilisateur : **interdiction absolue** de cr
 
 En lecture seule, tu peux et dois les consulter pour comprendre les attentes. Toute modification de code se fait exclusivement dans `backend/` et/ou `frontend/` (et leurs fichiers de config directement nécessaires). Si un test ou une maquette semble incohérent, signale-le à l'utilisateur au lieu de le contourner.
 
+## Ordre de priorité des sources
+
+En cas de contradiction entre les E2E, le code et les maquettes, appliquer strictement cet ordre :
+
+1. **Tests E2E (`e2e/`)** — autorité par défaut : routes, libellés, classes, couleurs, comportements. Le code doit s'y conformer.
+2. **Code existant (`backend/`, `frontend/`)** — conventions, architecture, tokens de design, tant que les E2E ne disent pas le contraire.
+3. **Maquettes (`maquettes/`)** — références **uniquement visuelles** (mise en page, hiérarchie, style). Jamais pour les comportements, les libellés exacts, les routes ou les valeurs si le code ou les E2E diffèrent.
+
+Si un écart est trop incohérent pour être tranché (E2E contradictoire, contraste inaccessible, maquette et E2E incompatibles sur un point fonctionnel...), **ne pas contourner** : s'arrêter et demander à l'utilisateur quoi faire, en fournissant la preuve (ligne du test, extrait de maquette, comportement observé).
+
 ## Mode TDD (Test Driven Development)
 
 Ce projet fonctionne en **mode TDD** avec les règles suivantes (à respecter impérativement) :

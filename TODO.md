@@ -1,6 +1,16 @@
-# TODO — Refactoring & fiabilité
+# TODO
 
-## Priorité 1 — Fiabilité / comportement
+## Base app
+
+- [x] Can see about page
+- [x] Use system theme by default
+- [x] Can choose theme
+- [x] Can see "Ma Pile"
+- [ ] Can add a book to "Ma Pile"
+
+## Refactoring & fiabilité
+
+### Priorité 1 — Fiabilité / comportement
 
 - [x] **Expiration de session côté frontend**
   - Aujourd'hui, `BooksService` masque les erreurs (`books.set([])` sur 401) : la pile s'affiche vide sans explication quand le jeton expire.
@@ -13,7 +23,7 @@
   - À faire : suppression opportuniste quand `validate_token` tombe sur un jeton expiré + un sweep au démarrage du backend.
   - Fichier : `backend/src/main.rs`.
 
-## Priorité 2 — Cohérence / typage
+### Priorité 2 — Cohérence / typage
 
 - [ ] **États de lecture typés côté Rust**
   - `"reading"` / `"to-read"` / `"done"` / `"not-done"` sont des `String` éparpillées (backend et frontend).
@@ -24,7 +34,7 @@
   - Le test scaffold « should render title » échoue en permanence (attend un `h1` « Hello » inexistant) et pollue chaque `npm test`.
   - À faire : réécrire ou supprimer.
 
-## Priorité 3 — Structure
+### Priorité 3 — Structure
 
 - [ ] **Découper `backend/src/main.rs` (840 lignes)**
   - Modules naturels : `auth` (sessions/jetons), `users` (infos/signin), `books`, `features`.
@@ -38,7 +48,7 @@
   - `.field`, `.btn`, `.auth-hero`, `.auth-alt` sont copiés-collés entre les deux composants (~100 lignes chacun).
   - À faire : style partagé.
 
-## Divers (anecdotique)
+### Divers (anecdotique)
 
 - [ ] **Salutation selon l'heure**
   - « Bonsoir » est codé en dur dans le dashboard ; le PO accepte `Bonsoir|Bonjour`.

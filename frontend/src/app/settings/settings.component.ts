@@ -52,9 +52,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       }
 
       .tabs .tab.active {
-        background: var(--color-ink);
-        color: var(--color-bg);
+        background: var(--color-card);
+        color: var(--color-tab-active);
         border-color: var(--color-ink);
+        font-weight: 600;
       }
 
       @media (min-width: 768px) {
@@ -96,6 +97,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: true }"
         >Compte</a>
+        <a class="tab" routerLink="/settings/config" routerLinkActive="active">Config</a>
         <a class="tab" routerLink="/settings/about" routerLinkActive="active">À Propos</a>
       </div>
 

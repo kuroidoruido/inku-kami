@@ -16,6 +16,14 @@ export const routes: Routes = [
         title: 'Inku Kami - Réglages',
       },
       {
+        path: 'config',
+        loadComponent: () =>
+          import('./settings-config.component').then(
+            (m) => m.SettingsConfigComponent,
+          ),
+        title: 'Inku Kami - Config',
+      },
+      {
         path: 'about',
         loadComponent: () =>
           import('./settings-about.component').then(
