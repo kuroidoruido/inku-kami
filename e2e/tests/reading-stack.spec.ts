@@ -1,3 +1,4 @@
+import { formatDate } from "date-fns";
 import { expect, test } from "../fixture";
 import { Persona } from "../persona";
 
@@ -101,4 +102,204 @@ test("can change filter", async ({ loginPO, page, userToReadStackPO }) => {
   // I can show pending books
   await userToReadStackPO.stateFilterPendingButton().click();
   await expect(userToReadStackPO.books()).toHaveCount(3);
+});
+
+test("can add a book", async ({ bookAddPO, loginPO, page, userToReadStackPO }) => {
+  await page.goto("/");
+
+  // login as John
+  await loginPO.username().fill(Persona.users.John.username);
+  await loginPO.password().fill(Persona.users.John.password);
+  await loginPO.loginBtn().click();
+  await expect(userToReadStackPO.self()).toBeVisible();
+  // check book count
+  await userToReadStackPO.stateFilterPendingButton().click();
+  const initialCount = await userToReadStackPO.books().count();
+
+  // go to add a book
+  await bookAddPO.addBookFlottingButton().click();
+  await expect(bookAddPO.self()).toBeVisible();
+  await expect(page).toHaveURL("/user/book/add");
+
+  // fill the form
+  await bookAddPO.titleInput().fill("Frankenstein ou Le Prométhée moderne");
+  await bookAddPO.isbnInput().fill("9782070468089");
+  await bookAddPO.authorInput().fill("Mary Shelley");
+  await bookAddPO.authorAddBtn().click();
+  await expect(bookAddPO.authorInput()).toHaveValue("");
+  await expect(bookAddPO.authorTag("Mary Shelley")).toBeVisible();
+  await bookAddPO.categoryRadio("Roman").click();
+  await bookAddPO.sourceRadio("Ma bibliothèque").click();
+  await bookAddPO.stateRadio("À lire").click();
+  await bookAddPO.boughtStateRadio("Neuf").click();
+  await bookAddPO.ownStateRadio("Possédé").click();
+  await expect(bookAddPO.boughtOnDatePicker()).toHaveAttribute("type", "date");
+  await bookAddPO.boughtOnDatePicker().fill("2025-11-15");
+  await expect(bookAddPO.addedOnDatePicker()).toHaveAttribute("type", "date");
+  await expect(bookAddPO.addedOnDatePicker()).toHaveValue(
+    formatDate(new Date(), "yyyy-MM-dd"),
+  );
+  await bookAddPO.addBookToStack().click();
+
+  // redirect to "to read" list
+  await expect(page).toHaveURL("/user/read-stack?state=to-read");
+
+  // the new book should be visible
+  await expect(userToReadStackPO.stateFilterPendingButton()).toContainText(
+    " " + (initialCount + 1),
+  );
+  const newBook = () => userToReadStackPO.book(initialCount);
+  await expect(newBook().label()).toHaveText(
+    "Frankenstein ou Le Prométhée moderne",
+  );
+  await expect(newBook().self()).toHaveAttribute("data-priority", "4");
+  await expect(newBook().chip("À lire")).toHaveClass(/chip--state/);
+  await expect(newBook().chip("Mary Shelley")).toHaveClass(/chip--author/);
+  await expect(newBook().chip("Ma bibliothèque")).toHaveClass(/chip--source/);
+});
+
+test("can use author autocomplete", async ({ bookAddPO, loginPO, page, userToReadStackPO }) => {
+  await page.goto("/");
+
+  // login as John
+  await loginPO.username().fill(Persona.users.John.username);
+  await loginPO.password().fill(Persona.users.John.password);
+  await loginPO.loginBtn().click();
+  await expect(userToReadStackPO.self()).toBeVisible();
+
+  // go to add a book
+  await bookAddPO.addBookFlottingButton().click();
+  await expect(bookAddPO.self()).toBeVisible();
+
+  // use author autocomplete
+  // add author with add button
+  await bookAddPO.authorInput().fill("Mary Shelley");
+  await bookAddPO.authorAddBtn().click();
+  await expect(bookAddPO.authorInput()).toHaveValue("");
+  await expect(bookAddPO.authorTag("Mary Shelley")).toBeVisible();
+  // add author from autocomplete
+  await bookAddPO.authorInput().pressSequentially("Viviane");
+  await bookAddPO.authorAutocomplete("Viviane De Clairval").click();
+  await expect(bookAddPO.authorInput()).toHaveValue("Viviane De Clairval");
+  await bookAddPO.authorAddBtn().click();
+  await expect(bookAddPO.authorInput()).toHaveValue("");
+  await expect(bookAddPO.authorTag("Mary Shelley")).toBeVisible();
+  await expect(bookAddPO.authorTag("Viviane De Clairval")).toBeVisible();
+  // add author with "Enter"
+  await bookAddPO.authorInput().pressSequentially("Viviane");
+  await bookAddPO.authorInput().press("Enter");
+  await expect(bookAddPO.authorTag("Mary Shelley")).toBeVisible();
+  await expect(bookAddPO.authorTag("Viviane De Clairval")).toBeVisible();
+  await expect(bookAddPO.authorTag(/^Viviane$/)).toBeVisible();
+  // Delete one
+  await bookAddPO.authorTagDelete("Viviane De Clairval").click();
+  await expect(bookAddPO.authorTag("Mary Shelley")).toBeVisible();
+  await expect(bookAddPO.authorTag(/^Viviane$/)).toBeVisible();
+  await expect(bookAddPO.authorTag("Viviane De Clairval")).not.toBeVisible();
+  // Delete another
+  await bookAddPO.authorTagDelete(/^Viviane$/).click();
+  await expect(bookAddPO.authorTag("Mary Shelley")).toBeVisible();
+  await expect(bookAddPO.authorTag(/^Viviane$/)).not.toBeVisible();
+  await expect(bookAddPO.authorTag("Viviane De Clairval")).not.toBeVisible();
+});
+
+test("can select any state", async ({ bookAddPO, loginPO, page, userToReadStackPO }) => {
+  await page.goto("/");
+
+  // login as John
+  await loginPO.username().fill(Persona.users.John.username);
+  await loginPO.password().fill(Persona.users.John.password);
+  await loginPO.loginBtn().click();
+  await expect(userToReadStackPO.self()).toBeVisible();
+
+  // go to add a book
+  await bookAddPO.addBookFlottingButton().click();
+  await expect(bookAddPO.self()).toBeVisible();
+
+  // To Read is selected by default
+  await expect(bookAddPO.stateRadio("À lire")).toBeChecked();
+
+  // use state selector
+  await bookAddPO.stateRadio("En cours").click();
+  await expect(bookAddPO.stateRadio("À lire")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("En cours")).toBeChecked();
+  await expect(bookAddPO.stateRadio("Terminé")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("Abandonné")).not.toBeChecked();
+
+  await bookAddPO.stateRadio("Terminé").click();
+  await expect(bookAddPO.stateRadio("À lire")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("En cours")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("Terminé")).toBeChecked();
+  await expect(bookAddPO.stateRadio("Abandonné")).not.toBeChecked();
+
+  await bookAddPO.stateRadio("Abandonné").click();
+  await expect(bookAddPO.stateRadio("À lire")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("En cours")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("Terminé")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("Abandonné")).toBeChecked();
+
+  await bookAddPO.stateRadio("À lire").click();
+  await expect(bookAddPO.stateRadio("À lire")).toBeChecked();
+  await expect(bookAddPO.stateRadio("En cours")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("Terminé")).not.toBeChecked();
+  await expect(bookAddPO.stateRadio("Abandonné")).not.toBeChecked();
+});
+
+test("can select any bought state", async ({ bookAddPO, loginPO, page, userToReadStackPO }) => {
+  await page.goto("/");
+
+  // login as John
+  await loginPO.username().fill(Persona.users.John.username);
+  await loginPO.password().fill(Persona.users.John.password);
+  await loginPO.loginBtn().click();
+  await expect(userToReadStackPO.self()).toBeVisible();
+
+  // go to add a book
+  await bookAddPO.addBookFlottingButton().click();
+  await expect(bookAddPO.self()).toBeVisible();
+
+  // New is selected by default
+  await expect(bookAddPO.boughtStateRadio("Neuf")).toBeChecked();
+
+  // use state selector
+  await bookAddPO.boughtStateRadio("Occasion").click();
+  await expect(bookAddPO.boughtStateRadio("Neuf")).not.toBeChecked();
+  await expect(bookAddPO.boughtStateRadio("Occasion")).toBeChecked();
+
+  await bookAddPO.boughtStateRadio("Neuf").click();
+  await expect(bookAddPO.boughtStateRadio("Neuf")).toBeChecked();
+  await expect(bookAddPO.boughtStateRadio("Occasion")).not.toBeChecked();
+});
+
+test("can select any own state", async ({ bookAddPO, loginPO, page, userToReadStackPO }) => {
+  await page.goto("/");
+
+  // login as John
+  await loginPO.username().fill(Persona.users.John.username);
+  await loginPO.password().fill(Persona.users.John.password);
+  await loginPO.loginBtn().click();
+  await expect(userToReadStackPO.self()).toBeVisible();
+
+  // go to add a book
+  await bookAddPO.addBookFlottingButton().click();
+  await expect(bookAddPO.self()).toBeVisible();
+
+  // New is selected by default
+  await expect(bookAddPO.ownStateRadio("Possédé")).toBeChecked();
+
+  // use state selector
+  await bookAddPO.ownStateRadio("Vendu").click();
+  await expect(bookAddPO.ownStateRadio("Possédé")).not.toBeChecked();
+  await expect(bookAddPO.ownStateRadio("Vendu")).toBeChecked();
+  await expect(bookAddPO.ownStateRadio("Donné")).not.toBeChecked();
+
+  await bookAddPO.ownStateRadio("Donné").click();
+  await expect(bookAddPO.ownStateRadio("Possédé")).not.toBeChecked();
+  await expect(bookAddPO.ownStateRadio("Vendu")).not.toBeChecked();
+  await expect(bookAddPO.ownStateRadio("Donné")).toBeChecked();
+
+  await bookAddPO.ownStateRadio("Possédé").click();
+  await expect(bookAddPO.ownStateRadio("Possédé")).toBeChecked();
+  await expect(bookAddPO.ownStateRadio("Vendu")).not.toBeChecked();
+  await expect(bookAddPO.ownStateRadio("Donné")).not.toBeChecked();
 });

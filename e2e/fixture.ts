@@ -11,10 +11,12 @@ import { NotFoundPO } from "./page-object/not-found.po";
 import { BooksApi } from "./page-object/books.api";
 import { UsersAuthApi } from "./page-object/users-auth.api";
 import { SettingsPO } from "./page-object/settings.po";
+import { BookAddPO } from "./page-object/book-add.po";
 
 export { expect } from "@playwright/test";
 
 interface Fixture {
+    bookAddPO: BookAddPO;
     booksApi: BooksApi;
     homePO: HomePO;
     loginPO: LoginPO;
@@ -31,6 +33,7 @@ interface Fixture {
 
 // Extend basic test by providing a "todoPage" fixture.
 export const test = base.extend<Fixture>({
+    bookAddPO: async ({ page }, use) => use(new BookAddPO(page)),
     booksApi: async ({ request }, use) => use(new BooksApi(request)),
     homePO: async ({ page }, use) => use(new HomePO(page)),
     loginPO: async ({ page }, use) => use(new LoginPO(page)),

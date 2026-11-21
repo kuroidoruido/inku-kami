@@ -5,6 +5,7 @@
     "e2e"
   ],
   "scripts": {
+    "start:local": "DATA_ROOT=$PWD/store-example npm run start",
     "start": "npm-run-all --parallel start:backend start:frontend",
     "start:backend": "npm --workspace=backend run start",
     "start:frontend": "npm --workspace=frontend run start",

@@ -6,7 +6,10 @@
 - [x] Use system theme by default
 - [x] Can choose theme
 - [x] Can see "Ma Pile"
-- [ ] Can add a book to "Ma Pile"
+- [x] Can add a book to "Ma Pile"
+- [ ] Can set book state to reading
+- [ ] Can set book state to done
+- [ ] Can set book state to abandoned
 
 ## Refactoring & fiabilité
 

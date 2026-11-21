@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal } from "@angular/core";
-import { Router } from "@angular/router";
+import { NavigationEnd, Router, RouterLink } from "@angular/router";
 import { AuthService } from "../auth.service";
 import { Book, BooksService, ReadingState } from "./books.service";
 
@@ -22,6 +22,7 @@ const STATE_CLASSES: Record<ReadingState, string> = {
 
 @Component({
   selector: "app-user-dashboard",
+  imports: [RouterLink],
   host: { class: "self" },
   styles: [
     `
@@ -143,6 +144,27 @@ const STATE_CLASSES: Record<ReadingState, string> = {
         border-style: dashed;
       }
 
+      .fab {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 21;
+        padding: 9px 16px;
+        font-family: var(--font-sans);
+        font-size: 11px;
+        color: var(--color-on);
+        background: var(--color-ink);
+        border-radius: var(--radius-pill);
+        text-decoration: none;
+        box-shadow: 1px 2px 0 var(--color-shad);
+      }
+
+      @media (max-width: 767px) {
+        .fab {
+          bottom: 76px;
+        }
+      }
+
       @media (min-width: 768px) {
         :host {
           max-width: 640px;
@@ -204,6 +226,8 @@ const STATE_CLASSES: Record<ReadingState, string> = {
         </a>
       }
     </div>
+
+    <a class="fab" routerLink="/user/book/add">Ajouter un livre</a>
   `,
 })
 export class UserDashboardComponent {
@@ -243,6 +267,13 @@ export class UserDashboardComponent {
   });
 
   constructor() {
+    this.syncFromUrl(this.router.url);
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        this.syncFromUrl(event.urlAfterRedirects);
+      }
+    });
+
     effect(() => {
       const username = this.auth.username();
       if (username === null || this.auth.accessToken() === null) {
@@ -251,6 +282,22 @@ export class UserDashboardComponent {
       }
       this.booksService.load(username);
     });
+  }
+
+  private syncFromUrl(url: string): void {
+    switch (this.router.parseUrl(url).queryParams["state"]) {
+      case "to-read":
+      case "reading":
+        this.filter.set("pending");
+        break;
+      case "done":
+      case "not-done":
+        this.filter.set("done");
+        break;
+      case "all":
+        this.filter.set("all");
+        break;
+    }
   }
 
   stateLabel(state: ReadingState): string {

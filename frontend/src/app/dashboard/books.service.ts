@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { inject, Service, signal } from "@angular/core";
+import { Observable, map } from "rxjs";
 import { AuthService } from "../auth.service";
 
 /** Etat de lecture d'un livre. */
@@ -17,6 +18,20 @@ export interface Book {
 
 interface BooksResponse {
   books: Book[];
+}
+
+/** Donnees envoyees au backend pour ajouter un livre. */
+export interface NewBook {
+  label: string;
+  isbn: string | null;
+  authors: string[];
+  category: string | null;
+  source: string | null;
+  state: ReadingState;
+  buyingState: string | null;
+  ownership: string | null;
+  boughtDate: string | null;
+  addedDate: string;
 }
 
 @Service()
@@ -53,5 +68,26 @@ export class BooksService {
           }
         },
       });
+  }
+
+  /** Ajoute un livre pour l'utilisateur connecte et retourne la pile a jour. */
+  add(username: string, book: NewBook): Observable<Book[]> {
+    const accessToken = this.auth.accessToken();
+    if (accessToken === null) {
+      throw new Error("Utilisateur non connecte.");
+    }
+
+    return this.http
+      .post<BooksResponse>(
+        `/api/users/${encodeURIComponent(username)}/books`,
+        book,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      )
+      .pipe(
+        map((response) => {
+          this.books.set(response.books);
+          return response.books;
+        }),
+      );
   }
 }

@@ -439,25 +439,27 @@ struct UserInfos {
 }
 
 /// Tag d'un livre stocke dans `books.json` (auteur, source, categorie...).
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct StoredTag {
     kind: String,
     value: String,
 }
 
 /// Entree de l'historique de lecture d'un livre stocke dans `books.json`.
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[allow(dead_code)] // champs parses pour valider le format stocke
 struct StoredReadingHistoryEntry {
     added_date: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     started_date: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     ended_date: Option<String>,
     state: String,
 }
 
 /// Livre stocke dans `books.json`.
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[allow(dead_code)] // champs parses pour valider le format stocke
 struct StoredBook {
@@ -473,10 +475,43 @@ struct StoredBook {
 }
 
 /// Contenu du fichier `books.json` d'un utilisateur.
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct StoredBooks {
     #[serde(default)]
     books: Vec<StoredBook>,
+}
+
+/// Donnees du formulaire d'ajout d'un livre.
+#[derive(Deserialize, Object)]
+#[oai(rename_all = "camelCase")]
+struct NewBook {
+    /// Titre du livre.
+    label: String,
+    /// ISBN saisi, si renseigne.
+    #[oai(default)]
+    isbn: Option<String>,
+    /// Auteurs du livre, dans l'ordre saisi.
+    #[oai(default)]
+    authors: Vec<String>,
+    /// Categorie choisie.
+    #[oai(default)]
+    category: Option<String>,
+    /// Source choisie.
+    #[oai(default)]
+    source: Option<String>,
+    /// Etat de lecture initial (`to-read`, `reading`, `done`, `not-done`).
+    state: String,
+    /// Etat d'achat (`new` ou `used`).
+    #[oai(default)]
+    buying_state: Option<String>,
+    /// Possession (`possessed`, `sold` ou `given`).
+    #[oai(default)]
+    ownership: Option<String>,
+    /// Date d'achat saisie, si renseignee.
+    #[oai(default)]
+    bought_date: Option<String>,
+    /// Date d'ajout a la pile.
+    added_date: String,
 }
 
 /// Livre expose a l'application, avec son etat de lecture courant.
@@ -550,6 +585,125 @@ fn read_user_books(username: &str) -> Vec<BookResponse> {
                 .map(|tag| tag.value.clone()),
         })
         .collect()
+}
+
+/// Ajoute un livre a `books.json` en preservant les livres deja presents.
+fn add_user_book(username: &str, book: NewBook) -> poem::Result<()> {
+    let NewBook {
+        label,
+        isbn,
+        authors,
+        category,
+        source,
+        state,
+        buying_state,
+        ownership,
+        bought_date,
+        added_date,
+    } = book;
+
+    let path = user_books_path(username);
+    let mut stored = match fs::read_to_string(&path) {
+        Ok(content) => serde_json::from_str::<StoredBooks>(&content).unwrap_or_else(|error| {
+            warn!(%error, path = %path.display(), username, "livres illisibles, ajout sur une pile vide");
+            StoredBooks { books: Vec::new() }
+        }),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => StoredBooks {
+            books: Vec::new(),
+        },
+        Err(error) => {
+            error!(%error, path = %path.display(), username, "impossible de lire les livres");
+            return Err(internal_error());
+        }
+    };
+
+    let priority = stored
+        .books
+        .iter()
+        .map(|book| book.priority)
+        .max()
+        .unwrap_or(0)
+        + 1;
+
+    let mut tags = Vec::new();
+    if let Some(isbn) = isbn.map(|value| value.trim().to_string()).filter(|value| !value.is_empty()) {
+        tags.push(StoredTag {
+            kind: "isbn".to_string(),
+            value: isbn,
+        });
+    }
+    if let Some(category) = category
+        .map(|value| value.trim().to_lowercase())
+        .filter(|value| !value.is_empty())
+    {
+        tags.push(StoredTag {
+            kind: "category".to_string(),
+            value: category,
+        });
+    }
+    for author in authors
+        .into_iter()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+    {
+        tags.push(StoredTag {
+            kind: "author".to_string(),
+            value: author,
+        });
+    }
+    if let Some(source) = source.filter(|value| !value.trim().is_empty()) {
+        tags.push(StoredTag {
+            kind: "source".to_string(),
+            value: source,
+        });
+    }
+    for (field, value) in [("buying-state", buying_state), ("ownership", ownership)] {
+        if let Some(value) = value
+            .map(|value| value.trim().to_lowercase())
+            .filter(|value| !value.is_empty())
+        {
+            tags.push(StoredTag {
+                kind: field.to_string(),
+                value,
+            });
+        }
+    }
+
+    let reading_history = vec![StoredReadingHistoryEntry {
+        added_date: added_date.clone(),
+        started_date: (state == "reading").then(|| added_date.clone()),
+        ended_date: matches!(state.as_str(), "done" | "not-done").then(|| added_date.clone()),
+        state,
+    }];
+
+    stored.books.push(StoredBook {
+        id: uuid_v7(),
+        label,
+        priority,
+        tags,
+        creation_date: added_date,
+        bought_date: bought_date.unwrap_or_default(),
+        reading_history,
+    });
+
+    if let Some(parent) = path.parent() {
+        if let Err(error) = fs::create_dir_all(parent) {
+            error!(%error, path = %parent.display(), username, "impossible de creer le dossier utilisateur");
+            return Err(internal_error());
+        }
+    }
+
+    let content = serde_json::to_string_pretty(&stored).map_err(|error| {
+        error!(%error, username, "impossible de serialiser les livres");
+        internal_error()
+    })?;
+    fs::write(&path, content).map_err(|error| {
+        error!(%error, path = %path.display(), username, "impossible d'ecrire les livres");
+        internal_error()
+    })?;
+
+    info!(%username, priority, "livre ajoute a la pile");
+    Ok(())
 }
 
 fn store_user(username: &str, password: &str) -> poem::Result<()> {
@@ -761,6 +915,19 @@ enum UserBooksApiResponse {
 }
 
 #[derive(ApiResponse)]
+enum AddBookApiResponse {
+    /// Livre ajoute, liste complete a jour.
+    #[oai(status = 200)]
+    Ok(Json<BooksResponse>),
+    /// Non authentifie.
+    #[oai(status = 401)]
+    Unauthorized,
+    /// Les livres demandes ne correspondent pas a l'utilisateur connecte.
+    #[oai(status = 403)]
+    Forbidden,
+}
+
+#[derive(ApiResponse)]
 enum UserThemeApiResponse {
     /// Theme de l'utilisateur.
     #[oai(status = 200)]
@@ -881,6 +1048,60 @@ impl Api {
         }
 
         UserBooksApiResponse::Ok(Json(BooksResponse { books }))
+    }
+
+    /// Ajoute un livre a la pile d'un utilisateur
+    #[oai(path = "/api/users/:username/books", method = "post")]
+    async fn add_book(
+        &self,
+        req: &poem::Request,
+        #[oai(name = "username")] username: poem_openapi::param::Path<String>,
+        body: Json<NewBook>,
+    ) -> Result<AddBookApiResponse, poem::Error> {
+        let username = username.0.trim().to_string();
+
+        let Some(token) = bearer_token(req) else {
+            warn!(username = %username, "ajout refuse : non authentifie");
+            return Ok(AddBookApiResponse::Unauthorized);
+        };
+        let Some(session_user) = validate_token(&token).map(|(username, _)| username) else {
+            warn!(username = %username, "ajout refuse : jeton invalide ou expire");
+            return Ok(AddBookApiResponse::Unauthorized);
+        };
+        if session_user != username {
+            warn!(username = %username, session = %session_user, "ajout refuse : session d'un autre utilisateur");
+            return Ok(AddBookApiResponse::Forbidden);
+        }
+
+        let mut book = body.0;
+        book.label = book.label.trim().to_string();
+        book.added_date = book.added_date.trim().to_string();
+        book.state = book.state.trim().to_lowercase();
+
+        if book.label.is_empty() {
+            return Err(poem::Error::from_string(
+                "Label is required.",
+                poem::http::StatusCode::BAD_REQUEST,
+            ));
+        }
+        if !matches!(book.state.as_str(), "to-read" | "reading" | "done" | "not-done") {
+            return Err(poem::Error::from_string(
+                "Unknown reading state.",
+                poem::http::StatusCode::BAD_REQUEST,
+            ));
+        }
+        if book.added_date.is_empty() {
+            return Err(poem::Error::from_string(
+                "Added date is required.",
+                poem::http::StatusCode::BAD_REQUEST,
+            ));
+        }
+
+        add_user_book(&username, book)?;
+
+        Ok(AddBookApiResponse::Ok(Json(BooksResponse {
+            books: read_user_books(&username),
+        })))
     }
 
     /// Theme d'affichage de l'utilisateur

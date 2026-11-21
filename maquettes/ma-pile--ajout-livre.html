@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inku Kami — Ajouter un livre</title>
+
+    <!-- Polices open source (SIL OFL 1.1) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- ============================================================
+     STYLE GLOBAL — design system « Encore Papier »
+     ============================================================ -->
+    <style>
+      :root {
+        --bg: #f4ecdd;
+        --card: rgba(255, 255, 255, 0.55);
+        --ink: #2b2622;
+        --soft: #4a423a;
+        --line: rgba(43, 38, 34, 0.2);
+        --hair: rgba(43, 38, 34, 0.12);
+        --shad: rgba(43, 38, 34, 0.14);
+        --verm: #c1442e;
+        --gold: #b58a3c;
+        --the: #5c6e52;
+        --prune: #7a4a63;
+        --on: #f4ecdd;
+        --serif: "Noto Serif JP", Georgia, "Times New Roman", serif;
+        --sans: "Inter", system-ui, sans-serif;
+        --r-btn: 8px;
+        --r-card: 10px;
+        --r-pill: 999px;
+      }
+      :root.theme-dark {
+        --bg: #221c16;
+        --card: rgba(255, 244, 224, 0.055);
+        --ink: #ece0cc;
+        --soft: #b3a58c;
+        --line: rgba(236, 224, 204, 0.22);
+        --hair: rgba(236, 224, 204, 0.12);
+        --shad: rgba(0, 0, 0, 0.55);
+        --verm: #d4643f;
+        --gold: #d4a55c;
+        --the: #93a67f;
+        --prune: #c08aa4;
+        --on: #221c16;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.theme-light) {
+          --bg: #221c16;
+          --card: rgba(255, 244, 224, 0.055);
+          --ink: #ece0cc;
+          --soft: #b3a58c;
+          --line: rgba(236, 224, 204, 0.22);
+          --hair: rgba(236, 224, 204, 0.12);
+          --shad: rgba(0, 0, 0, 0.55);
+          --verm: #d4643f;
+          --gold: #d4a55c;
+          --the: #93a67f;
+          --prune: #c08aa4;
+          --on: #221c16;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: var(--serif);
+        background: var(--bg);
+        color: var(--ink);
+        background-image: radial-gradient(
+          circle at 80% 0%,
+          rgba(255, 255, 255, 0.35),
+          transparent 50%
+        );
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        /* grain papier */
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.3;
+        z-index: 9999;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.16'/></svg>");
+        mix-blend-mode: multiply;
+      }
+
+      /* en-tête d'écran */
+      .app-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 14px 16px 6px;
+      }
+      .app-title {
+        font-size: 14px;
+        letter-spacing: 1px;
+      }
+      .icon-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: 1.5px solid var(--ink);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 13px;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .icon-btn.accent {
+        color: var(--verm);
+        border-color: var(--verm);
+      }
+
+      /* champs à l'encre */
+      .field {
+        margin: 14px 18px 0;
+      }
+      .field label {
+        display: block;
+        font-family: var(--sans);
+        font-weight: 700;
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--verm);
+      }
+      .field label small {
+        font-weight: 500;
+        color: var(--soft);
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 8.5px;
+        margin-left: 5px;
+      }
+      .field input {
+        display: block;
+        width: 100%;
+        margin-top: 5px;
+        border: none;
+        border-bottom: 1.5px solid var(--line);
+        background: transparent;
+        font-family: var(--serif);
+        font-size: 13px;
+        padding: 5px 2px;
+        color: var(--ink);
+      }
+      .field input::placeholder {
+        color: var(--soft);
+        opacity: 0.55;
+      }
+      .field input:focus {
+        outline: none;
+        border-bottom-color: var(--verm);
+      }
+
+      /* picks — grappes de chips */
+      .pick-label {
+        font-family: var(--sans);
+        font-weight: 700;
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--verm);
+        margin: 13px 18px 0;
+      }
+      .pick-label small {
+        font-weight: 500;
+        color: var(--soft);
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 8.5px;
+        margin-left: 5px;
+      }
+      .pick {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin: 7px 18px 0;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        font-family: var(--sans);
+        font-size: 9px;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+        padding: 3px 9px;
+        border-radius: var(--r-pill);
+        border: 1px solid currentColor;
+        color: var(--soft);
+        background: transparent;
+        cursor: pointer;
+      }
+      .chip.sel {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .chip .cat-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: currentColor;
+        margin-right: 5px;
+      }
+      .chip.new {
+        border-style: dashed;
+      }
+      .c-roman {
+        color: var(--verm);
+      }
+      .c-manga {
+        color: var(--gold);
+      }
+      .c-bd {
+        color: var(--the);
+      }
+      .c-essai {
+        color: var(--prune);
+      }
+
+      /* autocomplete */
+      .ac-list {
+        margin: 6px 18px 0;
+        border: 1px solid var(--line);
+        border-radius: var(--r-btn);
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .ac-list div {
+        font-family: var(--sans);
+        font-size: 10.5px;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--hair);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .ac-list div:last-child {
+        border-bottom: none;
+      }
+      .ac-list b {
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      .ac-list .create {
+        color: var(--verm);
+      }
+
+      /* bouton */
+      .btn {
+        display: block;
+        padding: 11px 16px;
+        border-radius: var(--r-btn);
+        border: none;
+        font-family: var(--sans);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        background: var(--ink);
+        color: var(--bg);
+        width: calc(100% - 36px);
+        margin: 18px 18px 24px;
+        box-shadow: 2px 3px 0 var(--shad);
+        transition:
+          transform 0.06s ease,
+          box-shadow 0.06s ease;
+      }
+      .btn:active {
+        transform: translate(1px, 2px);
+        box-shadow: 1px 1px 0 var(--shad);
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE MOBILE / DESKTOP — breakpoint de l'app
+     ============================================================ -->
+    <style>
+      /* --- MOBILE (défaut) --- */
+      .page {
+        max-width: 480px;
+        margin: 0 auto;
+      }
+      .daterow {
+        display: flex;
+        gap: 10px;
+      }
+      .daterow .field {
+        flex: 1;
+      }
+      .form-grid {
+        display: block;
+      }
+
+      /* --- DESKTOP : deux colonnes (identité du livre | classement) --- */
+      @media (min-width: 768px) {
+        .page {
+          max-width: 640px;
+          padding: 0 18px 48px;
+        }
+        .app-head {
+          padding: 22px 0 10px;
+        }
+        .app-title {
+          font-size: 15px;
+        }
+        .field,
+        .pick,
+        .pick-label,
+        .ac-list {
+          margin-left: 0;
+          margin-right: 0;
+        }
+        .field {
+          margin-top: 12px;
+        }
+        .btn {
+          width: 100%;
+          margin: 22px 0 0;
+          max-width: 320px;
+        }
+        .form-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0 28px;
+          align-items: start;
+        }
+      }
+    </style>
+
+    <!-- ============================================================
+     STYLE PAGE — « Ajouter un livre »
+     ============================================================ -->
+    <style>
+      .daterow {
+        margin: 0;
+      } /* les .field internes portent la marge */
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="app-head">
+        <button class="icon-btn" aria-label="Retour" onclick="history.back()">
+          ‹
+        </button>
+        <div class="app-title">Ajouter un livre</div>
+        <button class="icon-btn accent" aria-label="Valider">✓</button>
+      </div>
+
+      <div class="form-grid">
+        <!-- colonne 1 : identité du livre -->
+        <div class="col-a">
+          <div class="field">
+            <label for="titre">Titre</label>
+            <input id="titre" type="text" value="Un sac de billes" />
+          </div>
+          <div class="field">
+            <label for="isbn">ISBN <small>optionnel · via scan</small></label>
+            <input id="isbn" type="text" placeholder="978-2-7096-4521-3" />
+          </div>
+
+          <!-- auteurs : chips + autocomplete -->
+          <div class="field">
+            <label>Auteur·e·s</label>
+            <div class="pick" style="margin-left: 0; margin-right: 0">
+              <span class="chip sel">Joseph Joffo ✕</span>
+              <button class="chip new">＋ Ajouter…</button>
+            </div>
+          </div>
+          <div class="ac-list">
+            <div><b>Jof</b>fo, Joseph — déjà 3 livres</div>
+            <div>Joffrin, Martine</div>
+            <div class="create">＋ Créer « Jof »</div>
+          </div>
+
+          <div class="pick-label">Prêté à <small>optionnel</small></div>
+          <div class="field" style="margin-top: 5px">
+            <input type="text" placeholder="Léa" />
+          </div>
+
+          <div class="field" style="margin-top: 12px">
+            <label for="note">Note libre <small>optionnel</small></label>
+            <input
+              id="note"
+              type="text"
+              placeholder="à rendre après les vacances…"
+            />
+          </div>
+        </div>
+
+        <!-- colonne 2 : classement -->
+        <div class="col-b">
+          <div class="pick-label">Catégorie</div>
+          <div class="pick" data-single>
+            <button class="chip c-roman">
+              <span class="cat-dot"></span>Roman
+            </button>
+            <button class="chip c-manga sel">
+              <span class="cat-dot"></span>Manga
+            </button>
+            <button class="chip c-bd"><span class="cat-dot"></span>BD</button>
+            <button class="chip c-essai">
+              <span class="cat-dot"></span>Essai
+            </button>
+            <button class="chip new">＋ Nouvelle…</button>
+          </div>
+
+          <div class="pick-label">Source</div>
+          <div class="pick" data-single>
+            <button class="chip sel">Ma bibliothèque</button>
+            <button class="chip">Bibliothèque Trémentines</button>
+            <button class="chip">Kindle Scribe</button>
+            <button class="chip new">＋ Nouvelle…</button>
+          </div>
+
+          <div class="pick-label">État</div>
+          <div class="pick" data-single>
+            <button class="chip sel">À lire</button>
+            <button class="chip">En cours</button>
+            <button class="chip">Terminé</button>
+            <button class="chip">Abandonné</button>
+          </div>
+
+          <div class="pick-label">Achat</div>
+          <div class="pick" data-single>
+            <button class="chip sel">Occasion</button>
+            <button class="chip">Neuf</button>
+          </div>
+
+          <div class="pick-label">Possession</div>
+          <div class="pick" data-single>
+            <button class="chip sel">Possédé</button>
+            <button class="chip">Vendu</button>
+            <button class="chip">Donné</button>
+          </div>
+
+          <div class="field" style="margin-top: 13px">
+            <label for="achete">Acheté le <small>optionnel</small></label>
+            <input id="achete" type="date" />
+          </div>
+          <div class="field">
+            <label>Ajouté le</label>
+            <input
+              type="text"
+              value="auto · aujourd'hui"
+              disabled
+              style="color: var(--soft); font-style: italic"
+            />
+          </div>
+          <div class="field">
+            <label for="commence">Commencé le <small>optionnel</small></label>
+            <input id="commence" type="date" />
+          </div>
+          <div class="field">
+            <label for="termine">Terminé le <small>optionnel</small></label>
+            <input id="termine" type="date" />
+          </div>
+          <div class="field">
+            <label for="derniere"
+              >Dernière lecture <small>optionnel</small></label
+            >
+            <input id="derniere" type="date" />
+          </div>
+        </div>
+      </div>
+
+      <button class="btn" type="submit" disabled>POSER SUR LA PILE</button>
+    </div>
+
+    <script>
+      // picks à choix unique (catégorie, source, état, achat, possession)
+      document.querySelectorAll("[data-single]").forEach((group) => {
+        group.addEventListener("click", (e) => {
+          const btn = e.target.closest(".chip");
+          if (!btn || btn.classList.contains("new")) return;
+          group
+            .querySelectorAll(".chip")
+            .forEach((c) => c.classList.toggle("sel", c === btn));
+        });
+      });
+    </script>
+  </body>
+</html>
