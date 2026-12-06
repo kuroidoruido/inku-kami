@@ -30,7 +30,7 @@ function toStats(info: Extract<Awaited<ReturnType<typeof LegacyFS.getInfoAsync>>
 }
 
 /** Minimal promises-style fs adapter over expo-file-system/legacy, as isomorphic-git wants. */
-export function expoFs() {
+function expoFs() {
   const enc = LegacyFS.EncodingType.UTF8;
   const toB64 = (data: string | Uint8Array) =>
     typeof data === 'string' ? data : Buffer.from(data).toString('base64');
