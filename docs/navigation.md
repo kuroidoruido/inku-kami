@@ -1,0 +1,155 @@
+# Inku Kami — Navigation & first-launch onboarding
+
+This document describes the user journey of the app, from first launch to the home
+screen. It is a design document: no code yet.
+
+Related specs: `archi.md` (stack, git sync, secrets), `file-format.md` (PAL file format,
+git sync flow).
+
+## 1. Screens and routes
+
+Navigation is `@angular/router` on a native stack (`provideNativeRouter` +
+`<native-stack-outlet />`, see `AGENTS.md`). The path-missing question is **not** a route:
+it is a native `<modal>` shown on top of the init screen.
+
+| Route / component | Purpose |
+| --- | --- |
+| `/init` | First-launch form: git repo to use. |
+| `/init/username` | Second step, only for a repo where Inku Kami is not initialized yet: ask the person's display name. |
+| `/home` | Home screen. For now only a greeting; PAL lists come later. |
+| `PathMissingModal` | Modal over `/init`: the configured root path does not exist in the repo — create it or go back. |
+
+Entry point: on startup, if a **connection entry exists in `expo-secure-store`**, go straight
+to `/home`; otherwise to `/init` (a router guard or a redirect in the root component).
+
+## 2. User journey
+
+### 2.1 First launch — `/init` form
+
+Fields:
+
+1. **Repository URL** — required. Must parse as a URL with scheme `https:` exactly
+   (HTTPS only, matching `file-format.md` §5 "Smart HTTP(S) only"; SSH is rejected).
+   Credentials in the URL are refused. Trailing `/` is stripped.
+2. **Repo username** — required. The login used for git auth (e.g. GitHub/GitLab username).
+   This is *not* the display name used in the greeting; the two are labelled distinctly.
+3. **Repo API token (PAT)** — required, password-style input. Never written to any file;
+   goes to `expo-secure-store` only.
+4. **Inku Kami root path in the repo** — optional. Normalised (no leading/trailing `/`).
+   Empty means the repo root (`/`).
+
+**Validate button.** On click:
+
+1. Validate the form client-side (HTTPS check, non-empty fields). Invalid → inline errors,
+   stay on `/init`.
+2. **Clone the repo** (isomorphic-git, custom Expo FileSystem backend, bare repo in the
+   sandbox, `singleBranch: true`, **full clone**, ref = the remote's default branch as
+   advertised by HEAD — not hardcoded `main`). Auth via username + token supplied through
+   `onPassword`/credentials, never embedded in the URL. This clone *is* the connection
+   check the user asked for.
+   - Failure → error banner on `/init`, mapped by cause: 401/403 → "authentication failed",
+     404 → "repository not found", DNS/network → "server unreachable", anything else →
+     generic message. The form keeps its values.
+3. If a root path was given, check it **exists in the cloned tree** (a path "exists" when
+   at least one tracked file sits under it — git does not track empty directories).
+   - Exists → continue.
+   - Does not exist → open `PathMissingModal` (see 2.2).
+   - No path given → root is `/`. The clone succeeding already proves the repo is reachable;
+     there is **no directory to create**, only the `config.json` file later. Continue.
+4. **Save the connection info in `expo-secure-store`** (see §4).
+5. Look at `<root>/config.json` in the cloned tree:
+   - exists and has a non-empty `username` → Inku Kami is initialized → go to `/home`.
+   - missing or no `username` → go to `/init/username`.
+
+### 2.2 `PathMissingModal` (over `/init`)
+
+Text: "The path `<root>` does not exist in `<repo>`." Two buttons:
+
+- **"Create the path"** → close modal, continue the flow with this root (the path is
+  created implicitly by the first commit that writes under it).
+- **"Edit repository config"** → close modal, back on `/init` with the form pre-filled.
+
+### 2.3 `/init/username` — new Inku Kami
+
+One field: **your display name** (used in the greeting, e.g. "Bonjour Camille !"). Required.
+
+On submit:
+
+1. Read `<root>/config.json` if present, merge, and set `username` (plus the `auth.tokenKey`
+   reference, see §4). Write `<root>/config.json`.
+2. Commit (e.g. `chore: init Inku Kami config`) then sync with the canonical flow from
+   `file-format.md` §5: **`commit` → `pull --rebase` → `push`** (the pull is a no-op right
+   after a fresh clone, but keeping one flow avoids special cases). Push rejected →
+   `pull --rebase` and retry once; still rejected → error on the screen, allow retry.
+3. Success → `/home`.
+
+### 2.4 `/home`
+
+For now a single line: **"Bonjour, {username} !"** or **"Bonsoir, {username} !"** —
+`username` comes from `<root>/config.json`. French convention: *Bonjour* before 18:00,
+*Bonsoir* from 18:00 local time (device clock). French typography: narrow no-break space
+before `!`.
+
+### 2.5 Subsequent launches
+
+Connection entry present in `expo-secure-store` → straight to `/home`, greeting from the repo
+config (re-read after each sync). Changing the repo later is a settings screen — out of scope
+here.
+
+## 3. State machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> Startup
+    Startup --> InitForm : no connection entry in secure-store (first launch)
+    Startup --> Home : connection entry present
+
+    InitForm --> Cloning : submit (HTTPS URL, username, token, path?)
+    Cloning --> InitForm : clone failed (error banner, form kept)
+    Cloning --> PathCheck : clone ok
+
+    PathCheck --> SavingSecrets : no root path (root = /, only config.json later)
+    PathCheck --> RootExists : root path given
+    RootExists --> SavingSecrets : path has tracked files
+    RootExists --> PathModal : path not found in tree
+
+    PathModal --> InitForm : "edit repository config"
+    PathModal --> SavingSecrets : "create the path"
+
+    SavingSecrets --> CheckingInit : connection info + token saved in secure-store
+    CheckingInit --> Home : <root>/config.json has username
+    CheckingInit --> AskUsername : empty repo or no username yet (new Inku Kami)
+
+    AskUsername --> Pushing : write config.json + commit
+    Pushing --> Home : pull --rebase + push ok
+    Pushing --> AskUsername : push failed (retry)
+```
+
+## 4. Persistence model
+
+Only **one** `config.json` exists: the versioned one inside the repo. Everything needed
+before the first clone lives in `expo-secure-store`:
+
+| Store | Contents |
+| --- | --- |
+| `expo-secure-store`, key `inku-kami.connection` | JSON: `remoteUrl`, `branch` (default branch discovered from remote HEAD at clone time), `rootPath`, `repoUsername` |
+| `expo-secure-store`, key `inku-kami.<host>.pat` (the `tokenKey`) | the PAT token — referenced, never copied into any file |
+| Repo `<root>/config.json` (versioned) | `username` (display name), `auth: { tokenKey }` reference (never the token, per `file-format.md` §5), display prefs later |
+
+## 5. Decisions taken (resolved against the existing docs)
+
+1. **Connection info in `expo-secure-store`**, not in any local file and not in the repo:
+   `archi.md` §4 now says so. Only the versioned `<root>/config.json` lives in the repo.
+2. **One `config.json` only** — the versioned one in the repo. First-launch detection reads
+   the secure-store connection entry, not a local file.
+3. **"Default branch" everywhere** (remote HEAD), replacing "main branch" in `archi.md`.
+4. **Empty repo = not initialized**: the clone succeeds with an empty tree; with no root
+   path there is no directory to create, only `config.json` to write at the root. A root
+   path "exists" only if it has tracked files under it (git does not track empty dirs).
+5. **Sync flow**: the new-repo write uses the single canonical flow from `file-format.md` §5
+   (`commit` → `pull --rebase` → `push`), no special case for the first push.
+6. **Implementation order**: `archi.md` §7 now puts onboarding + git layer first, then the
+   PAL parser, then the PAL UI.
+7. **Two usernames, distinct labels**: `repoUsername` (forge login, for git auth, in
+   secure-store) vs `username` (display name for the greeting, in repo `config.json`).
+8. **Greeting cutoff**: 18:00 local time — Bonjour before, Bonsoir from 18:00.

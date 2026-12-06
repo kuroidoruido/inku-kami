@@ -32,7 +32,7 @@ Accepted risks: ng-native is a young project (recently maintained by Coralogix);
 ### Local storage
 
 - Bare isomorphic-git repository in the Expo FileSystem sandbox, custom FS backend.
-- Clone with `singleBranch: true` on the main branch (full branch clone, not shallow: shallow complicates push).
+- Clone with `singleBranch: true` on the **default branch** (the remote HEAD's branch, e.g. `main`, `master`, `trunk`; full branch clone, not shallow: shallow complicates push).
 
 ### Sync flow ("Sync" button)
 
@@ -53,8 +53,15 @@ flowchart TD
 
 ## 4. Configuration
 
-- A **versioned `config.json`** (or local, unversioned) contains: remote URL, branch, PAL folder in the repo, display preferences.
-- It **references** the token but never contains it: the token lives in `expo-secure-store`.
+Two stores, one rule — the token is never in a file:
+
+- **Connection info** (remote URL, default branch, Inku Kami root path in the repo, repo
+  username, token) lives in **`expo-secure-store`**, saved at onboarding (see
+  `navigation.md`). Nothing repo-related is stored in a local file before the first clone.
+- A single **versioned `config.json` at the Inku Kami root inside the repo** contains:
+  `username` (display name for the greeting), `auth.tokenKey` (a *reference* to the
+  secure-store key — never the token itself), display preferences, PAL folder if not the
+  root.
 
 ## 5. Placement in an AI agent's second brain
 
@@ -75,9 +82,11 @@ The app can be just a **specialized view over a folder of an agent's git + markd
 
 ## 7. Proposed implementation order
 
-1. PAL format parser (existing spec) + tests.
-2. Local storage service (Expo FileSystem) + reads/writes.
-3. isomorphic-git sync: clone, pull, commit, push, rebase flow.
+1. Onboarding + git layer first (see `navigation.md`): expo-secure-store connection info,
+   isomorphic-git clone/verify, `commit` → `pull --rebase` → `push` flow, `/init` screens,
+   `/home` greeting.
+2. PAL format parser (existing spec) + tests.
+3. Local storage service (Expo FileSystem) + reads/writes of PAL files.
 4. Basic UI: lists by section, item moving, metadata editing.
 5. Stats and autocomplete (authors, sources, types).
 6. `AGENTS.md` and second brain integration.

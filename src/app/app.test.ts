@@ -1,18 +1,202 @@
-import { render, screen, userEvent } from '@ng-native/testing';
-import { expect, test } from 'vitest';
-import { App } from './app.ts';
+import { render, screen, userEvent, waitFor } from '@ng-native/testing';
+import { Router } from '@angular/router';
+import { expect, test, vi } from 'vitest';
+import { HomeComponent } from './home/home.ts';
+import { InitComponent, normalizeHttpsUrl, normalizeRootPath } from './init/init.ts';
+import { UsernameComponent } from './username/username.ts';
+import { ConnectionService } from './services/connection.service.ts';
+import { GitService } from './services/git.service.ts';
+import { greetingAt } from './services/greeting.ts';
 
-test('counts taps', async () => {
-  await render(App);
-
-  await userEvent.setup().press(screen.getByRole('button', { name: 'Tapped 0 times' }));
-
-  expect(screen.getByText('Tapped 1 times')).toBeTruthy();
+test('greeting follows the French 18:00 convention', () => {
+  expect(greetingAt(new Date(2026, 5, 10, 9))).toBe('Bonjour');
+  expect(greetingAt(new Date(2026, 5, 10, 17, 59))).toBe('Bonjour');
+  expect(greetingAt(new Date(2026, 5, 10, 18))).toBe('Bonsoir');
+  expect(greetingAt(new Date(2026, 5, 10, 23))).toBe('Bonsoir');
 });
 
-test('shows the logo', async () => {
-  await render(App);
+test('normalizeHttpsUrl accepts https only and strips trailing slashes', () => {
+  expect(normalizeHttpsUrl('https://github.com/a/b.git/')).toBe('https://github.com/a/b.git');
+  expect(normalizeHttpsUrl('http://github.com/a/b')).toBeNull();
+  expect(normalizeHttpsUrl('git@github.com:a/b.git')).toBeNull();
+  expect(normalizeHttpsUrl('not a url')).toBeNull();
+});
 
-  // The light/dark variant is chosen by CSS media query; one logo is visible per scheme.
-  expect(screen.getByLabelText('Inku Kami logo')).toBeTruthy();
+test('normalizeRootPath strips slashes, empty means repo root', () => {
+  expect(normalizeRootPath('/inku-kami/')).toBe('inku-kami');
+  expect(normalizeRootPath('  ')).toBe('');
+});
+
+function mocks(overrides?: { username?: string | null }) {
+  const git = {
+    clone: vi.fn().mockResolvedValue({ ok: true, branch: 'main' }),
+    rootPathExists: vi.fn().mockResolvedValue(true),
+    readUsername: vi.fn().mockResolvedValue(overrides?.username ?? null),
+    pullRebase: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
+    initUsername: vi.fn().mockResolvedValue({ ok: true }),
+  };
+  const connection = {
+    hasConnection: vi.fn().mockResolvedValue(false),
+    save: vi.fn().mockResolvedValue(undefined),
+    get: vi.fn().mockResolvedValue(null),
+    getToken: vi.fn().mockResolvedValue(null),
+  };
+  const navigate = vi.fn();
+  const providers = [
+    { provide: GitService, useValue: git },
+    { provide: ConnectionService, useValue: connection },
+    { provide: Router, useValue: { navigate } },
+  ];
+  return { git, connection, navigate, providers };
+}
+
+async function fillAndSubmit() {
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git'), 'https://github.com/a/b.git');
+  await user.type(screen.getByPlaceholderText('ex. camille-dev'), 'camille-dev');
+  await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
+  await user.type(screen.getByPlaceholderText('ex. inku-kami'), '');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+}
+
+test('init: http URL is rejected client-side, no clone', async () => {
+  const { git, providers } = mocks();
+  await render(InitComponent, { providers });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git'), 'http://github.com/a/b');
+  await user.type(screen.getByPlaceholderText('ex. camille-dev'), 'camille-dev');
+  await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+
+  expect(git.clone).not.toHaveBeenCalled();
+  expect(screen.getByText('HTTPS uniquement')).toBeTruthy();
+});
+
+test('init: valid form clones, saves the connection, goes to /init/username when uninitialized', async () => {
+  const { git, connection, navigate, providers } = mocks({ username: null });
+  await render(InitComponent, { providers });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git'), 'https://github.com/a/b.git');
+  await user.type(screen.getByPlaceholderText('ex. camille-dev'), 'camille-dev');
+  await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith(['/init/username']));
+  expect(git.clone).toHaveBeenCalledWith({
+    remoteUrl: 'https://github.com/a/b.git',
+    repoUsername: 'camille-dev',
+    token: 'tok',
+  });
+  expect(connection.save).toHaveBeenCalledWith(
+    expect.objectContaining({ remoteUrl: 'https://github.com/a/b.git', branch: 'main', rootPath: '' }),
+    'tok',
+  );
+});
+
+test('init: initialized repo goes straight to /home', async () => {
+  const { navigate, providers } = mocks({ username: 'Camille' });
+  await render(InitComponent, { providers });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git'), 'https://github.com/a/b.git');
+  await user.type(screen.getByPlaceholderText('ex. camille-dev'), 'camille-dev');
+  await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith(['/home']));
+});
+
+test('init: clone failure shows the mapped error and stays', async () => {
+  const { git, navigate, providers } = mocks();
+  git.clone.mockResolvedValue({ ok: false, error: 'auth' });
+  await render(InitComponent, { providers });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git'), 'https://github.com/a/b.git');
+  await user.type(screen.getByPlaceholderText('ex. camille-dev'), 'camille-dev');
+  await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+
+  await waitFor(() => expect(screen.getByText(/Authentification échouée/)).toBeTruthy());
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+test('init: internal error shows the underlying detail', async () => {
+  const { git, navigate, providers } = mocks();
+  git.clone.mockResolvedValue({ ok: false, error: 'internal', detail: "Cannot read property 'valueOf' of undefined" });
+  await render(InitComponent, { providers });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git'), 'https://github.com/a/b.git');
+  await user.type(screen.getByPlaceholderText('ex. camille-dev'), 'camille-dev');
+  await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+
+  await waitFor(() => expect(screen.getByText(/Erreur interne : Cannot read property/)).toBeTruthy());
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+test('init: unknown root path opens the modal, create continues the flow', async () => {
+  const { git, navigate, providers } = mocks({ username: 'Camille' });
+  git.rootPathExists.mockResolvedValue(false);
+  await render(InitComponent, { providers });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git'), 'https://github.com/a/b.git');
+  await user.type(screen.getByPlaceholderText('ex. camille-dev'), 'camille-dev');
+  await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
+  await user.type(screen.getByPlaceholderText('ex. inku-kami'), 'inku-kami');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+
+  await waitFor(() => expect(screen.getByText('Chemin introuvable')).toBeTruthy());
+  await user.press(screen.getByRole('button', { name: 'Créer le chemin' }));
+
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith(['/home']));
+});
+
+test('init: fields carry autofill hints for password managers', async () => {
+  const { providers } = mocks();
+  await render(InitComponent, { providers });
+
+  expect((screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git') as any).props.autoComplete).toBe('url');
+  expect((screen.getByPlaceholderText('ex. camille-dev') as any).props.autoComplete).toBe('username');
+  expect((screen.getByPlaceholderText('ghp_…') as any).props.autoComplete).toBe('password');
+  // no dedicated hint: generic text field, eligible for custom-field autofill
+  expect((screen.getByPlaceholderText('ex. inku-kami') as any).props.autoComplete).toBeUndefined();
+  expect((screen.getByPlaceholderText('ex. inku-kami') as any).props.importantForAutofill).toBe('yes');
+});
+
+test('home: greets the stored username', async () => {
+  const { git, providers } = mocks({ username: 'Camille' });
+  await render(HomeComponent, { providers });
+
+  await waitFor(() => expect(screen.getByText(/^(Bonjour|Bonsoir), Camille/)).toBeTruthy());
+  expect(git.readUsername).toHaveBeenCalled();
+});
+
+test('username: submits, writes config and goes to /home', async () => {
+  const { git, navigate, providers } = mocks();
+  await render(UsernameComponent, { providers });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('ex. Camille'), 'Camille');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith(['/home']));
+  expect(git.initUsername).toHaveBeenCalledWith('Camille');
+});
+
+test('username: conflict is reported distinctly', async () => {
+  const { git, navigate, providers } = mocks();
+  git.initUsername.mockResolvedValue({ ok: false, error: 'conflict' });
+  await render(UsernameComponent, { providers });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('ex. Camille'), 'Camille');
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+
+  await waitFor(() => expect(screen.getByText(/Conflit avec le dépôt distant/)).toBeTruthy());
+  expect(navigate).not.toHaveBeenCalled();
 });

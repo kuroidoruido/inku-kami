@@ -7,4 +7,20 @@ const { withDeviceTests } = require('@ng-native/testing/device/metro');
 // is first evaluated. No options: the framework packages are ordinary dependencies here.
 // `withDeviceTests` does nothing until Metro starts with EXPO_PUBLIC_DEVICE_TESTS set, for the
 // tests that run inside the app.
-module.exports = withDeviceTests(withAngularNative(getDefaultConfig(__dirname)));
+const config = withDeviceTests(withAngularNative(getDefaultConfig(__dirname)));
+
+// isomorphic-git (via safe-buffer) requires the Node builtins 'buffer' and 'path', which the
+// native runtime does not have: alias them to their browser builds.
+const defaultResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === 'buffer' || moduleName === 'path') {
+    return context.resolveRequest(
+      context,
+      require.resolve(moduleName === 'buffer' ? 'buffer' : 'path-browserify'),
+      platform,
+    );
+  }
+  return (defaultResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+};
+
+module.exports = config;
