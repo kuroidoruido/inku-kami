@@ -9,6 +9,7 @@ import {
   InitOutcome,
   PullRebaseOutcome,
 } from './git.service.ts';
+import { cloneError } from './git/errors.ts';
 import { expoFs } from './git/expo-fs.ts';
 import { httpTraced } from './git/http-traced.ts';
 import { GIT_DIR, REPO_DIR, toUri, WORK_DIR } from './git/paths.ts';
@@ -18,21 +19,6 @@ import { logError, logInfo } from './logger.ts';
  * isomorphic-git over the Expo FileSystem sandbox. The bare repo lives in a fixed directory
  * (`<documents>/inku-kami/repo.git`); the working tree is checked out beside it.
  */
-
-/** Map an isomorphic-git failure to a user-facing error kind. HTTP status lives in data.statusCode. */
-export function cloneError(err: unknown): 'auth' | 'not-found' | 'network' | 'internal' {
-  const e = err as { code?: unknown; data?: { statusCode?: number } };
-  const status = e?.data?.statusCode ?? e?.code;
-  if (status === 401 || status === 403) return 'auth';
-  if (status === 404) return 'not-found';
-  if (typeof status === 'number') return 'network'; // other HTTP errors carry a status
-  // No HTTP status: fetch-level failure (DNS, TLS, blocked) or an internal/adapter error.
-  const message = (err as Error)?.message ?? '';
-  if (/network request failed|failed to fetch|networkerror|ECONN|ENOTFOUND|EAI_AGAIN/i.test(message)) {
-    return 'network';
-  }
-  return 'internal';
-}
 
 @Injectable()
 export class IsomorphicGitService extends GitService {
