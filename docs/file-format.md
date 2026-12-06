@@ -1,6 +1,6 @@
 # PAL (Pile À Lire / To-Read Stack) Format Specification
 
-Versioned markdown format backed by git, backend of the Android app (ng-native + Expo).
+Versioned markdown format backed by git, backend of the Inku Kami app (ng-native + Expo, Android).
 
 ## 1. File
 
@@ -143,7 +143,7 @@ interface PalItem {
 - Bare local repository in the Expo FileSystem sandbox, manipulated by `isomorphic-git`.
 - Transport **Smart HTTP(S)** only (compatible with GitHub, GitLab, Gitea, Forgejo, any `git http-backend`).
 - Auth: PAT token per server, stored in `expo-secure-store`, referenced from the repository's `config.json` (never the token itself).
-- Sync flow: `pull` → rebase local work → `commit` → `push`; if push is rejected, `pull --rebase` and retry once; real conflict = user alert.
+- Sync flow: `commit` → `pull --rebase` → `push`; if push is rejected, `pull --rebase` and retry once; real conflict = user alert.
 - One file per year = isolated annual diffs, conflicts across years virtually impossible.
 
 ## 6. Settled decisions

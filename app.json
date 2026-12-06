@@ -4,15 +4,11 @@
     "slug": "inku-kami",
     "version": "1.0.0",
     "platforms": [
-      "ios",
       "android"
     ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "supportsTablet": true
-    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",

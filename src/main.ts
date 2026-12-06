@@ -25,7 +25,7 @@ const mountOptions = () => ({
 });
 
 if (process.env.EXPO_PUBLIC_DEVICE_TESTS) {
-  // Metro was started for `vitest --project ios` or `android`: the test host, not the app.
+  // Metro was started for `vitest --project android`: the test host, not the app.
   const { startDeviceTests } =
     require('@ng-native/testing/device/host') as typeof import('@ng-native/testing/device/host');
   startDeviceTests({

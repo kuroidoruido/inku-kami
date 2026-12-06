@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This is an Angular app rendering real native iOS and Android views with
+This is an Angular app rendering real native Android views with
 [Angular Native](https://ng-native.com): Angular components on React Native's Fabric renderer,
 inside an Expo app. It is not a web app and not React: there is no DOM and no JSX.
 
@@ -14,13 +14,11 @@ browser-only parts do not: there is no `NgOptimizedImage` (use `<image>`), and n
 ## Commands
 
 ```sh
-npm start           # Metro; press i or a for a simulator, or scan the QR code with Expo Go
-npm run ios         # the iOS simulator
+npm start           # Metro; press a for the Android emulator, or scan the QR code with Expo Go
 npm run android     # the Android emulator
-npm test            # Vitest, in Node against a fake native layer: no simulator needed
-npx vitest --project ios       # tests in src/**/*.device.ts, inside the running app on a
-                               # simulator, which it builds and starts, with its own Metro
-npx vitest --project android   # the same on an Android emulator
+npm test            # Vitest, in Node against a fake native layer: no emulator needed
+npx vitest --project android   # tests in src/**/*.device.ts, inside the running app on an
+                               # emulator, which it builds and starts, with its own Metro
 npm run typecheck
 ```
 
@@ -89,9 +87,8 @@ change; both are fast.
 with no simulator, so write one alongside a change.
 
 A file under `src` ending in `.device.ts` runs inside the running app instead, on real native views, from
-`@ng-native/testing/device`: `npx vitest --project` with an OS the app's `vitest.config.mts` has a
-project for (`ios`, `android` or `macos`), from the app's directory. The first run builds the app,
-which needs Xcode or the Android SDK, and takes some minutes; later runs take seconds.
+`@ng-native/testing/device`: `npx vitest --project android`, from the app's directory. The first run
+builds the app, which needs the Android SDK, and takes some minutes; later runs take seconds.
 
 A service that depends on the platform injects `OS` and `OS_VERSION` from `@ng-native/device`
 rather than importing `Platform` from `react-native`, which a test cannot load. A test provides
