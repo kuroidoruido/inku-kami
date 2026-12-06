@@ -147,7 +147,7 @@ export class InitComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly pathModal = signal(false);
   protected readonly pendingRootPath = signal('');
-  private pendingBranch = '';
+  private readonly pendingBranch = signal('');
 
   protected showFieldError(field: unknown): boolean {
     return shouldShowFieldError(field, this.attempted());
@@ -182,7 +182,7 @@ export class InitComponent {
       );
       return;
     }
-    this.pendingBranch = outcome.branch;
+    this.pendingBranch.set(outcome.branch);
 
     this.stage.set('Vérification du chemin…');
     const pathExists = root ? await this.git.rootPathExists(root) : true;
@@ -212,7 +212,7 @@ export class InitComponent {
     this.stage.set('Enregistrement de la configuration…');
     const info: ConnectionInfo = {
       remoteUrl: url,
-      branch: this.pendingBranch,
+      branch: this.pendingBranch(),
       rootPath,
       repoUsername,
       tokenKey: tokenKeyFor(url),
