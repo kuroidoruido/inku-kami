@@ -9,3 +9,10 @@ test('counts taps', async () => {
 
   expect(screen.getByText('Tapped 1 times')).toBeTruthy();
 });
+
+test('shows the logo', async () => {
+  await render(App);
+
+  // The light/dark variant is chosen by CSS media query; one logo is visible per scheme.
+  expect(screen.getByLabelText('Inku Kami logo')).toBeTruthy();
+});

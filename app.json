@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "inku-kami",
+    "name": "Inku Kami",
     "slug": "inku-kami",
     "version": "1.0.0",
     "platforms": [
@@ -9,6 +9,15 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff",
+      "dark": {
+        "image": "./assets/splash-icon-white.png",
+        "backgroundColor": "#101014"
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",

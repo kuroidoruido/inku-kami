@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { Pressable, SafeAreaProvider, SafeAreaView, Text, View } from '@ng-native/components';
+import { Image, Pressable, SafeAreaProvider, SafeAreaView, Text, View } from '@ng-native/components';
 import { StatusBar } from '@ng-native/device';
 
 /**
@@ -7,12 +7,14 @@ import { StatusBar } from '@ng-native/device';
  * as <View> matches no component's selector, and the Metro transform fails the build on it.
  */
 @Component({
-  imports: [Pressable, SafeAreaProvider, SafeAreaView, Text, View],
+  imports: [Image, Pressable, SafeAreaProvider, SafeAreaView, Text, View],
   selector: 'app-root',
   template: `
     <safe-area-provider>
       <safe-area-view class="screen">
         <view class="body">
+          <image class="logo logo-light" [source]="logoBlack" alt="Inku Kami logo" resizeMode="contain" />
+          <image class="logo logo-dark" [source]="logoWhite" alt="Inku Kami logo" resizeMode="contain" />
           <text class="title">Angular, natively</text>
           <text class="hint">Real native views. React is never in the render path.</text>
 
@@ -37,10 +39,19 @@ import { StatusBar } from '@ng-native/device';
       gap: 12px;
       padding: 24px;
     }
+    .logo {
+      width: 180px;
+      height: 130px;
+      align-self: center;
+    }
+    .logo-dark {
+      display: none;
+    }
     .title {
       color: #101014;
       font-size: 28px;
       font-weight: 700;
+      text-align: center;
     }
     .hint {
       color: #5f5f6b;
@@ -62,6 +73,12 @@ import { StatusBar } from '@ng-native/device';
       .screen {
         background-color: #101014;
       }
+      .logo-light {
+        display: none;
+      }
+      .logo-dark {
+        display: flex;
+      }
       .title {
         color: #ffffff;
       }
@@ -73,6 +90,8 @@ import { StatusBar } from '@ng-native/device';
 })
 export class App {
   protected readonly count = signal(0);
+  protected readonly logoBlack = require('../../assets/logo_black.png');
+  protected readonly logoWhite = require('../../assets/logo_white.png');
 
   constructor() {
     // Dark status bar icons in light mode and light ones in dark mode. Unclaimed, Android keeps
