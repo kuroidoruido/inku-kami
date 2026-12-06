@@ -11,6 +11,11 @@ Angular's own rules apply as well: https://angular.dev/assets/context/best-pract
 browser-only parts do not: there is no `NgOptimizedImage` (use `<image>`), and no AXE
 (accessibility is the props below). Where the two disagree, this file wins.
 
+Project docs in `docs/`: `archi.md` (architecture), `navigation.md` (user journey),
+`file-format.md` (PAL format), and `codebase.md` — the code layout, logging convention,
+error taxonomy, Angular 22 house style and commit style. Read `codebase.md` before
+changing code structure.
+
 ## Commands
 
 ```sh

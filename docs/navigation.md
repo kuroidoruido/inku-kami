@@ -1,7 +1,8 @@
 # Inku Kami — Navigation & first-launch onboarding
 
 This document describes the user journey of the app, from first launch to the home
-screen. It is a design document: no code yet.
+screen. The onboarding flow described here is implemented — see `codebase.md` for the
+code layout and conventions.
 
 Related specs: `archi.md` (stack, git sync, secrets), `file-format.md` (PAL file format,
 git sync flow).
@@ -17,7 +18,9 @@ it is a native `<modal>` shown on top of the init screen.
 | `/init` | First-launch form: git repo to use. |
 | `/init/username` | Second step, only for a repo where Inku Kami is not initialized yet: ask the person's display name. |
 | `/home` | Home screen. For now only a greeting; PAL lists come later. |
-| `PathMissingModal` | Modal over `/init`: the configured root path does not exist in the repo — create it or go back. |
+
+The path-missing question is **not** a route: it is a native `<modal>` inside the
+`/init` component (see §2.2).
 
 Entry point: on startup, if a **connection entry exists in `expo-secure-store`**, go straight
 to `/home`; otherwise to `/init` (a router guard or a redirect in the root component).
@@ -42,14 +45,24 @@ Fields:
 
 1. Validate the form client-side (HTTPS check, non-empty fields). Invalid → inline errors,
    stay on `/init`.
-2. **Clone the repo** (isomorphic-git, custom Expo FileSystem backend, bare repo in the
-   sandbox, `singleBranch: true`, **full clone**, ref = the remote's default branch as
-   advertised by HEAD — not hardcoded `main`). Auth via username + token supplied through
-   `onPassword`/credentials, never embedded in the URL. This clone *is* the connection
-   check the user asked for.
+2. **Clone the repo** (isomorphic-git over a custom Expo FileSystem backend, bare repo in
+   the sandbox, `singleBranch: true`, **full clone**). The remote's default branch is
+   discovered first with `listServerRefs` over **git protocol v1** (matching the fetch;
+   `getRemoteInfo2`'s default v2 returns no refs against some servers with
+   isomorphic-git 1.45.x) by matching the `HEAD` oid against the advertised branches —
+   never hardcoded `main`. The clone itself is done manually as
+   `init → addRemote → fetch → writeRef(refs/heads/<branch> + symbolic HEAD) → checkout`,
+   because `git.clone`'s internal checkout mis-resolves the remote-tracking ref under
+   Expo Go. Auth via username + token through `onAuth`, never embedded in the URL. This
+   clone *is* the connection check the user asked for.
    - Failure → error banner on `/init`, mapped by cause: 401/403 → "authentication failed",
-     404 → "repository not found", DNS/network → "server unreachable", anything else →
-     generic message. The form keeps its values.
+     404 → "repository not found", DNS/network → "server unreachable", invalid URL →
+     dedicated message, anything else → "internal error" with the underlying message as
+     detail (full detail in the `[inku-kami:git.*]` logs). A repo with **no advertised
+     branch** (empty repo) is rejected up front with an explicit "no branch received"
+     detail. The button label shows the current stage ("Connexion au serveur…",
+     "Vérification du chemin…", "Enregistrement de la configuration…"). The form keeps its
+     values.
 3. If a root path was given, check it **exists in the cloned tree** (a path "exists" when
    at least one tracked file sits under it — git does not track empty directories).
    - Exists → continue.
@@ -86,7 +99,9 @@ On submit:
 ### 2.4 `/home`
 
 For now a single line: **"Bonjour, {username} !"** or **"Bonsoir, {username} !"** —
-`username` comes from `<root>/config.json`. French convention: *Bonjour* before 18:00,
+`username` is resolved by a route resolver on `/home` (delivered to the component as an
+`input()`): `<root>/config.json`'s `username` first, falling back to the connection's
+`repoUsername` from `expo-secure-store`. French convention: *Bonjour* before 18:00,
 *Bonsoir* from 18:00 local time (device clock). French typography: narrow no-break space
 before `!`.
 
@@ -143,9 +158,10 @@ before the first clone lives in `expo-secure-store`:
 2. **One `config.json` only** — the versioned one in the repo. First-launch detection reads
    the secure-store connection entry, not a local file.
 3. **"Default branch" everywhere** (remote HEAD), replacing "main branch" in `archi.md`.
-4. **Empty repo = not initialized**: the clone succeeds with an empty tree; with no root
-   path there is no directory to create, only `config.json` to write at the root. A root
-   path "exists" only if it has tracked files under it (git does not track empty dirs).
+4. **Empty repo = rejected at clone**: a remote with no advertised branch cannot be
+   cloned by isomorphic-git, so the init form rejects it up front with an explicit
+   "no branch received from the server (empty repo?)" error. A root path "exists" only if
+   it has tracked files under it (git does not track empty dirs).
 5. **Sync flow**: the new-repo write uses the single canonical flow from `file-format.md` §5
    (`commit` → `pull --rebase` → `push`), no special case for the first push.
 6. **Implementation order**: `archi.md` §7 now puts onboarding + git layer first, then the

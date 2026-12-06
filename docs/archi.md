@@ -56,8 +56,11 @@ flowchart TD
 Two stores, one rule — the token is never in a file:
 
 - **Connection info** (remote URL, default branch, Inku Kami root path in the repo, repo
-  username, token) lives in **`expo-secure-store`**, saved at onboarding (see
-  `navigation.md`). Nothing repo-related is stored in a local file before the first clone.
+  username) lives in **`expo-secure-store`** under the key `inku-kami.connection`, saved
+  at onboarding (see `navigation.md`). The **PAT token is stored separately**, under its
+  own key `inku-kami.<host>.pat` (the `tokenKey` referenced by the repo's `config.json`) —
+  never inside the connection entry, never in any file. Nothing repo-related is stored in
+  a local file before the first clone.
 - A single **versioned `config.json` at the Inku Kami root inside the repo** contains:
   `username` (display name for the greeting), `auth.tokenKey` (a *reference* to the
   secure-store key — never the token itself), display preferences, PAL folder if not the
