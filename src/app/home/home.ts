@@ -1,7 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { SafeAreaView, Text, View } from '@ng-native/components';
-import { ConnectionService } from '../services/connection.service.ts';
-import { GitService } from '../services/git.service.ts';
 import { greetingAt } from '../services/greeting.ts';
 
 /** Home screen: for now only the greeting; PAL lists come later (docs/navigation.md §2.4). */
@@ -27,18 +25,12 @@ import { greetingAt } from '../services/greeting.ts';
   `,
 })
 export class HomeComponent {
-  private readonly git = inject(GitService);
-  private readonly connection = inject(ConnectionService);
-
-  private readonly username = signal('');
+  /** Resolved by `usernameResolver` on the /home route (routes.ts). */
+  protected readonly username = input.required<string>();
 
   /** French typography: narrow no-break space before "!". */
   protected readonly line = computed(() => {
     const name = this.username();
     return `${greetingAt(new Date())}, ${name} !`;
   });
-
-  async ngOnInit(): Promise<void> {
-    this.username.set((await this.git.readUsername()) ?? (await this.connection.get())?.repoUsername ?? '');
-  }
 }

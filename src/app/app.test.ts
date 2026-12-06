@@ -1,7 +1,9 @@
 import { render, screen, userEvent, waitFor } from '@ng-native/testing';
+import { Injector, runInInjectionContext } from '@angular/core';
 import { Router } from '@angular/router';
 import { expect, test, vi } from 'vitest';
 import { HomeComponent } from './home/home.ts';
+import { usernameResolver } from './routes.ts';
 import { InitComponent, normalizeHttpsUrl, normalizeRootPath } from './init/init.ts';
 import { UsernameComponent } from './username/username.ts';
 import { ConnectionService } from './services/connection.service.ts';
@@ -168,12 +170,27 @@ test('init: fields carry autofill hints for password managers', async () => {
   expect((screen.getByPlaceholderText('ex. inku-kami') as any).props.importantForAutofill).toBe('yes');
 });
 
-test('home: greets the stored username', async () => {
-  const { git, providers } = mocks({ username: 'Camille' });
-  await render(HomeComponent, { providers });
+test('home: greets the username resolved on the route', async () => {
+  const { providers } = mocks({ username: 'Camille' });
+  await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
 
   await waitFor(() => expect(screen.getByText(/^(Bonjour|Bonsoir), Camille/)).toBeTruthy());
+});
+
+test('usernameResolver: git username wins, connection repoUsername is the fallback, empty otherwise', async () => {
+  const run = (providers: unknown[]) =>
+    runInInjectionContext(Injector.create({ providers: providers as never }), () => usernameResolver({} as never, {} as never));
+
+  const { git, connection, providers } = mocks({ username: 'Camille' });
+  await expect(run(providers)).resolves.toBe('Camille');
   expect(git.readUsername).toHaveBeenCalled();
+
+  const fallback = mocks({ username: null });
+  fallback.connection.get.mockResolvedValue({ repoUsername: 'camille-dev' } as never);
+  await expect(run(fallback.providers)).resolves.toBe('camille-dev');
+
+  const empty = mocks({ username: null });
+  await expect(run(empty.providers)).resolves.toBe('');
 });
 
 test('username: submits, writes config and goes to /home', async () => {
