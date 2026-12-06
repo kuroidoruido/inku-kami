@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { SafeAreaView, Text, View } from '@ng-native/components';
+import { ConnectionService } from '../services/connection.service.ts';
 import { GitService } from '../services/git.service.ts';
 import { greetingAt } from '../services/greeting.ts';
 
@@ -27,6 +28,7 @@ import { greetingAt } from '../services/greeting.ts';
 })
 export class HomeComponent {
   private readonly git = inject(GitService);
+  private readonly connection = inject(ConnectionService);
 
   private readonly username = signal('');
 
@@ -37,6 +39,6 @@ export class HomeComponent {
   });
 
   async ngOnInit(): Promise<void> {
-    this.username.set((await this.git.readUsername()) ?? '');
+    this.username.set((await this.git.readUsername()) ?? (await this.connection.get())?.repoUsername ?? '');
   }
 }
