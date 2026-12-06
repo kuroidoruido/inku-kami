@@ -9,7 +9,7 @@ import {
   InitOutcome,
   PullRebaseOutcome,
 } from './git.service.ts';
-import { cloneError } from './git/errors.ts';
+import { cloneError, pullError } from './git/errors.ts';
 import { expoFsClient } from './git/expo-fs.ts';
 import { httpTraced } from './git/http-traced.ts';
 import { GIT_DIR, REPO_DIR, toUri, WORK_DIR } from './git/paths.ts';
@@ -193,10 +193,7 @@ export class IsomorphicGitService extends GitService {
       return { ok: true, result: 'rebased' };
     } catch (err) {
       logError('git.pullRebase', err, { branch: info.branch });
-      const message = (err as Error)?.message ?? '';
-      if (/conflict/i.test(message)) return { ok: false, error: 'conflict' };
-      const mapped = cloneError(err);
-      return { ok: false, error: mapped === 'auth' ? 'auth' : 'network' };
+      return { ok: false, error: pullError(err) };
     }
   }
 

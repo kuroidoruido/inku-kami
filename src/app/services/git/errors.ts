@@ -15,3 +15,15 @@ export function cloneError(err: unknown): 'auth' | 'not-found' | 'network' | 'in
   }
   return 'internal';
 }
+
+/**
+ * Map a pull --rebase failure to a user-facing error kind. A merge conflict (reported by
+ * cherry-pick as a message matching /conflict/i) wins over any status-based mapping; otherwise
+ * the cloneError mapping applies, with only 'auth' kept and everything else as 'network'.
+ */
+export function pullError(err: unknown): 'conflict' | 'auth' | 'network' {
+  const message = (err as Error)?.message ?? '';
+  if (/conflict/i.test(message)) return 'conflict';
+  const mapped = cloneError(err);
+  return mapped === 'auth' ? 'auth' : 'network';
+}

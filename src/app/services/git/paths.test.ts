@@ -8,7 +8,7 @@ vi.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///data/user/0/com.foo%40bar/files/Documents/',
 }));
 
-import { cloneError } from './errors.ts';
+import { cloneError, pullError } from './errors.ts';
 import {
   decodeUriPath,
   DOCUMENT_PATH,
@@ -96,6 +96,24 @@ test('cloneError maps everything else (incl. NotFoundError without status) to in
   expect(cloneError(null)).toBe('internal');
   expect(cloneError(undefined)).toBe('internal');
   expect(cloneError({ code: 'NotFoundError' })).toBe('internal'); // string code, no status
+});
+
+test('pullError maps conflict messages to conflict, before any status mapping', () => {
+  expect(pullError(new Error('Merge conflict in config.json'))).toBe('conflict');
+  expect(pullError(new Error('CONFLICT (content): automatic merge failed'))).toBe('conflict');
+  // conflict wins even when the error also carries an auth status
+  expect(pullError({ data: { statusCode: 401 }, message: 'conflict while rebasing' })).toBe('conflict');
+});
+
+test('pullError keeps auth and maps everything else to network', () => {
+  expect(pullError({ data: { statusCode: 401 } })).toBe('auth');
+  expect(pullError({ data: { statusCode: 403 } })).toBe('auth');
+  expect(pullError({ code: 401 })).toBe('auth');
+  expect(pullError({ data: { statusCode: 404 } })).toBe('network'); // not-found collapses to network
+  expect(pullError({ data: { statusCode: 500 } })).toBe('network');
+  expect(pullError(new Error('Network request failed'))).toBe('network');
+  expect(pullError(new Error('NotFoundError: could not find ref'))).toBe('network'); // internal collapses too
+  expect(pullError(null)).toBe('network');
 });
 
 test('toUri still percent-encodes when documentDirectory is undefined', async () => {
