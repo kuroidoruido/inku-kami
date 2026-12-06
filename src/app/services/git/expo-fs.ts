@@ -138,3 +138,6 @@ export function expoFs() {
   }
   return { promises: logged };
 }
+
+/** Shared client: one adapter instance for the whole app, instead of rebuilding it per call. */
+export const expoFsClient = expoFs();

@@ -10,7 +10,7 @@ import {
   PullRebaseOutcome,
 } from './git.service.ts';
 import { cloneError } from './git/errors.ts';
-import { expoFs } from './git/expo-fs.ts';
+import { expoFsClient } from './git/expo-fs.ts';
 import { httpTraced } from './git/http-traced.ts';
 import { GIT_DIR, REPO_DIR, toUri, WORK_DIR } from './git/paths.ts';
 import { logError, logInfo } from './logger.ts';
@@ -19,6 +19,9 @@ import { logError, logInfo } from './logger.ts';
  * isomorphic-git over the Expo FileSystem sandbox. The bare repo lives in a fixed directory
  * (`<documents>/inku-kami/repo.git`); the working tree is checked out beside it.
  */
+
+/** The one remote this service talks to. */
+const ORIGIN = 'origin';
 
 @Injectable()
 export class IsomorphicGitService extends GitService {
@@ -81,16 +84,16 @@ export class IsomorphicGitService extends GitService {
       // ourselves. git.clone's internal checkout resolves refs/remotes/origin/<branch>,
       // which the fetch did not write under Expo Go; explicit steps keep every stage in
       // the logs. Full depth: shallow complicates push (docs/archi.md §3).
-      const fs2 = expoFs() as never;
+      const fs2 = expoFsClient as never;
       const onAuth = () => ({ username: req.repoUsername, password: req.token });
       await git.init({ fs: fs2, dir: WORK_DIR, gitdir: GIT_DIR, defaultBranch: defaultBranch });
-      await git.addRemote({ fs: fs2, dir: WORK_DIR, gitdir: GIT_DIR, remote: 'origin', url: req.remoteUrl });
+      await git.addRemote({ fs: fs2, dir: WORK_DIR, gitdir: GIT_DIR, remote: ORIGIN, url: req.remoteUrl });
       await git.fetch({
         fs: fs2,
         http: httpTraced,
         dir: WORK_DIR,
         gitdir: GIT_DIR,
-        remote: 'origin',
+        remote: ORIGIN,
         ref: defaultBranch,
         singleBranch: true,
         tags: false,
@@ -100,7 +103,7 @@ export class IsomorphicGitService extends GitService {
         refs: await git.listRefs({ fs: fs2, dir: WORK_DIR, gitdir: GIT_DIR, filepath: 'refs' }),
       });
       const remoteOid = await git.resolveRef({
-        fs: fs2, gitdir: GIT_DIR, ref: `refs/remotes/origin/${defaultBranch}`,
+        fs: fs2, gitdir: GIT_DIR, ref: `refs/remotes/${ORIGIN}/${defaultBranch}`,
       });
       await git.writeRef({ fs: fs2, gitdir: GIT_DIR, ref: `refs/heads/${defaultBranch}`, value: remoteOid, force: true });
       await git.writeRef({ fs: fs2, gitdir: GIT_DIR, ref: 'HEAD', value: `ref: refs/heads/${defaultBranch}`, symbolic: true, force: true });
@@ -117,7 +120,7 @@ export class IsomorphicGitService extends GitService {
 
   override async rootPathExists(rootPath: string): Promise<boolean> {
     if (!rootPath) return true;
-    const fs = expoFs() as never;
+    const fs = expoFsClient as never;
     try {
       const files = await git.listFiles({ fs, dir: WORK_DIR, gitdir: GIT_DIR });
       return files.some((f) => f === rootPath || f.startsWith(`${rootPath}/`));
@@ -143,15 +146,15 @@ export class IsomorphicGitService extends GitService {
     const info = await this.connection.get();
     const token = await this.connection.getToken();
     if (!info || !token) return { ok: false, error: 'network' };
-    const fs = expoFs() as never;
+    const fs = expoFsClient as never;
     const onAuth = () => ({ username: info.repoUsername, password: token });
     const branchRef = `refs/heads/${info.branch}`;
-    const remoteRef = `refs/remotes/origin/${info.branch}`;
+    const remoteRef = `refs/remotes/${ORIGIN}/${info.branch}`;
     logInfo('git.pullRebase', 'start', { branch: info.branch, branchRef, remoteRef });
     try {
       await git.fetch({
         fs, http: httpTraced, dir: WORK_DIR, gitdir: GIT_DIR,
-        remote: 'origin', ref: info.branch, singleBranch: true, onAuth,
+        remote: ORIGIN, ref: info.branch, singleBranch: true, onAuth,
       });
       logInfo('git.pullRebase', 'fetch ok');
       const localOid = await git.resolveRef({ fs, dir: WORK_DIR, gitdir: GIT_DIR, ref: branchRef });
@@ -201,7 +204,7 @@ export class IsomorphicGitService extends GitService {
     const info = await this.connection.get();
     const token = await this.connection.getToken();
     if (!info || !token) return { ok: false, error: 'io' };
-    const fs = expoFs() as never;
+    const fs = expoFsClient as never;
     try {
       logInfo('git.initUsername', 'writing config', { rootPath: info.rootPath, branch: info.branch });
       const configPath = info.rootPath
@@ -242,7 +245,7 @@ export class IsomorphicGitService extends GitService {
           http: httpTraced,
           dir: WORK_DIR,
           gitdir: GIT_DIR,
-          remote: 'origin',
+          remote: ORIGIN,
           ref: info.branch,
           onAuth: () => ({ username: info.repoUsername, password: token }),
         });
