@@ -22,6 +22,8 @@ import { showInvalid as isInvalid } from '../form-state.ts';
         }
         @if (error() === 'conflict') {
           <text class="error">Conflit avec le dépôt distant : résolvez-le puis réessayez.</text>
+        } @else if (error() === 'io') {
+          <text class="error">Erreur locale lors de l'écriture des fichiers. Réessayez.</text>
         } @else if (error()) {
           <text class="error">Échec de l'envoi (push). Réessayez.</text>
         }
