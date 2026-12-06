@@ -12,6 +12,23 @@ export function toFsError(err: unknown, path: string): Error {
   return e as Error;
 }
 
+/** Build the Node-style Stats object isomorphic-git's normalizeStats reads (mtimeMs/atimeMs/… as numbers). */
+function toStats(info: Extract<Awaited<ReturnType<typeof LegacyFS.getInfoAsync>>, { exists: true }>) {
+  const mtimeMs = (info.modificationTime ?? 0) * 1000;
+  return {
+    isFile: () => !info.isDirectory,
+    isDirectory: () => !!info.isDirectory,
+    isSymbolicLink: () => false,
+    size: info.size ?? 0,
+    mode: info.isDirectory ? 0o40755 : 0o100644,
+    mtime: new Date(mtimeMs),
+    mtimeMs,
+    atimeMs: mtimeMs,
+    ctimeMs: mtimeMs,
+    birthtimeMs: mtimeMs,
+  };
+}
+
 /** Minimal promises-style fs adapter over expo-file-system/legacy, as isomorphic-git wants. */
 export function expoFs() {
   const enc = LegacyFS.EncodingType.UTF8;
@@ -87,39 +104,14 @@ export function expoFs() {
         const path = resolvePath(rawPath);
         const info = await LegacyFS.getInfoAsync(toUri(path));
         if (!info.exists) throw Object.assign(new Error(`ENOENT: stat '${path}'`), { code: 'ENOENT' });
-        // Node-style Stats: isomorphic-git's normalizeStats reads mtimeMs/atimeMs/… as numbers.
-        const mtimeMs = (info.modificationTime ?? 0) * 1000;
-        return {
-          isFile: () => !info.isDirectory,
-          isDirectory: () => !!info.isDirectory,
-          isSymbolicLink: () => false,
-          size: info.size ?? 0,
-          mode: info.isDirectory ? 0o40755 : 0o100644,
-          mtime: new Date(mtimeMs),
-          mtimeMs,
-          atimeMs: mtimeMs,
-          ctimeMs: mtimeMs,
-          birthtimeMs: mtimeMs,
-        };
+        return toStats(info);
       },
       lstat: async (rawPath: string) => {
         if (typeof rawPath !== 'string') throw argTypeError();
         const path = resolvePath(rawPath);
         const info = await LegacyFS.getInfoAsync(toUri(path));
         if (!info.exists) throw Object.assign(new Error(`ENOENT: lstat '${path}'`), { code: 'ENOENT' });
-        const mtimeMs = (info.modificationTime ?? 0) * 1000;
-        return {
-          isFile: () => !info.isDirectory,
-          isDirectory: () => !!info.isDirectory,
-          isSymbolicLink: () => false,
-          size: info.size ?? 0,
-          mode: info.isDirectory ? 0o40755 : 0o100644,
-          mtime: new Date(mtimeMs),
-          mtimeMs,
-          atimeMs: mtimeMs,
-          ctimeMs: mtimeMs,
-          birthtimeMs: mtimeMs,
-        };
+        return toStats(info);
       },
       readlink: async () => {
         throw new Error('symlinks not supported');
