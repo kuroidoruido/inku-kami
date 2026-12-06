@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Pressable, SafeAreaView, Text, TextInput, View } from '@ng-native/components';
 import { GitService } from '../services/git.service.ts';
+import { showInvalid as isInvalid } from '../form-state.ts';
 
 /** Second onboarding step for a repo where Inku Kami is not initialized yet. */
 @Component({
@@ -64,9 +65,7 @@ export class UsernameComponent {
   protected readonly error = signal<null | 'push-failed' | 'conflict' | 'io'>(null);
 
   protected showInvalid(field: unknown): boolean {
-    const read = (s: unknown) => (typeof s === 'function' ? (s as () => unknown)() : s);
-    const st: any = typeof field === 'function' ? (field as () => unknown)() : field;
-    return !!read(st?.invalid);
+    return isInvalid(field);
   }
 
   protected async onSubmit(): Promise<void> {

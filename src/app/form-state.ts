@@ -1,0 +1,56 @@
+/**
+ * Typed helpers for reading Signal Forms (`@angular/forms/signals`) field state.
+ *
+ * Each helper accepts either the field signal itself (as handed over by the
+ * template, e.g. `f.remoteUrl`) or an already-unwrapped field state, unwrapping
+ * signal-like values tolerantly along the way.
+ */
+
+/** Normalised view of a field state. */
+export interface FieldState {
+  touched: boolean;
+  invalid: boolean;
+  message?: string;
+}
+
+/** Shape of the raw state read off a field, before normalisation. */
+interface RawFieldState {
+  touched?: unknown;
+  invalid?: unknown;
+  errors?: unknown;
+}
+
+/** Read a value that may be a signal (callable) or a plain value. */
+function read(s: unknown): unknown {
+  return typeof s === 'function' ? (s as () => unknown)() : s;
+}
+
+/**
+ * Field state, whether the caller hands over the field or an already-unwrapped
+ * state. `message` is the first validation error's message, if any.
+ */
+export function fieldState(field: unknown): FieldState {
+  const st = read(field) as RawFieldState | null | undefined;
+  const errors = read(st?.errors) as { message?: string }[] | undefined;
+  return {
+    touched: !!read(st?.touched),
+    invalid: !!read(st?.invalid),
+    message: errors?.[0]?.message,
+  };
+}
+
+/** An error shows once the submit was attempted or the field was touched, and it is invalid. */
+export function showFieldError(field: unknown, attempted: boolean): boolean {
+  const st = fieldState(field);
+  return (attempted || st.touched) && st.invalid;
+}
+
+/** First validation message of the field, or the fallback when there is none. */
+export function fieldErrorMessage(field: unknown, fallback: string): string {
+  return fieldState(field).message ?? fallback;
+}
+
+/** Whether the field is invalid, regardless of touched or attempted. */
+export function showInvalid(field: unknown): boolean {
+  return fieldState(field).invalid;
+}

@@ -15,6 +15,10 @@ import {
   tokenKeyFor,
 } from '../services/connection.service.ts';
 import { CloneError, GitService } from '../services/git.service.ts';
+import {
+  fieldErrorMessage as fieldErrorMessageOf,
+  showFieldError as shouldShowFieldError,
+} from '../form-state.ts';
 
 const CLONE_ERRORS: Record<Exclude<CloneError, 'internal'>, string> = {
   auth: "Authentification échouée (vérifiez l'identifiant et le token).",
@@ -145,21 +149,12 @@ export class InitComponent {
   protected readonly pendingRootPath = signal('');
   private pendingBranch = '';
 
-  /** Field state, whether the template hands over the field or an already-unwrapped state. */
-  private stateOf(field: unknown): { touched: boolean; invalid: boolean; message?: string } {
-    const read = (s: unknown) => (typeof s === 'function' ? (s as () => unknown)() : s);
-    const st: any = typeof field === 'function' ? (field as () => unknown)() : field;
-    const errors = read(st?.errors) as { message?: string }[] | undefined;
-    return { touched: !!read(st?.touched), invalid: !!read(st?.invalid), message: errors?.[0]?.message };
-  }
-
   protected showFieldError(field: unknown): boolean {
-    const st = this.stateOf(field);
-    return (this.attempted() || st.touched) && st.invalid;
+    return shouldShowFieldError(field, this.attempted());
   }
 
   protected fieldErrorMessage(field: unknown, fallback: string): string {
-    return this.stateOf(field).message ?? fallback;
+    return fieldErrorMessageOf(field, fallback);
   }
 
   protected async onValidate(): Promise<void> {
