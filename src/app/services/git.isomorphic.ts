@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import git from 'isomorphic-git';
 import * as LegacyFS from 'expo-file-system/legacy';
 import { ConnectionService } from './connection.service.ts';
@@ -25,9 +25,7 @@ const ORIGIN = 'origin';
 
 @Injectable()
 export class IsomorphicGitService extends GitService {
-  constructor(private readonly connection: ConnectionService) {
-    super();
-  }
+  private readonly connection = inject(ConnectionService);
 
   override async clone(req: CloneRequest): Promise<CloneOutcome> {
     logInfo('git.clone', 'start', {

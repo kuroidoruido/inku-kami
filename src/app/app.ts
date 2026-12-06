@@ -30,9 +30,9 @@ import { StatusBar } from '@ng-native/device';
   `,
 })
 export class App {
-  constructor() {
-    // Dark status bar icons in light mode and light ones in dark mode. Unclaimed, Android keeps
-    // light icons whatever the scheme.
-    inject(StatusBar).set({ style: 'auto' });
-  }
+  private readonly statusBar = inject(StatusBar);
+
+  // Dark status bar icons in light mode and light ones in dark mode. Unclaimed, Android keeps
+  // light icons whatever the scheme. Field initializers run once, at construction.
+  private readonly statusBarStyle = this.statusBar.set({ style: 'auto' });
 }
