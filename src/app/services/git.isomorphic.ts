@@ -8,6 +8,7 @@ import {
   GitService,
   InitOutcome,
   PullRebaseOutcome,
+  PushOutcome,
 } from './git.service.ts';
 import { defaultCommitMessage } from './git/commit-message.ts';
 import { cloneError, pullError, pushError } from './git/errors.ts';
@@ -196,6 +197,29 @@ export class IsomorphicGitService extends GitService {
     }
   }
 
+  override async push(): Promise<PushOutcome> {
+    const info = await this.connection.get();
+    const token = await this.connection.getToken();
+    if (!info || !token) return { ok: false, error: 'network' };
+    try {
+      await git.push({
+        fs: expoFsClient as never,
+        http: httpTraced,
+        dir: WORK_DIR,
+        gitdir: GIT_DIR,
+        remote: ORIGIN,
+        ref: info.branch,
+        onAuth: () => ({ username: info.repoUsername, password: token }),
+      });
+      logInfo('git.push', 'ok', { branch: info.branch });
+      return { ok: true };
+    } catch (err) {
+      logError('git.push', err, { branch: info.branch });
+      // 403/401: the token reads the repo but may not write to it.
+      return { ok: false, error: pushError(err) === 'auth' ? 'auth' : 'network' };
+    }
+  }
+
   override async initUsername(username: string): Promise<InitOutcome> {
     const info = await this.connection.get();
     const token = await this.connection.getToken();
@@ -235,33 +259,16 @@ export class IsomorphicGitService extends GitService {
       const rebase = await this.pullRebase();
       logInfo('git.initUsername', 'rebase done', { rebase });
       if (!rebase.ok) return { ok: false, error: rebase.error === 'conflict' ? 'conflict' : 'push-failed' };
-      const push = () =>
-        git.push({
-          fs,
-          http: httpTraced,
-          dir: WORK_DIR,
-          gitdir: GIT_DIR,
-          remote: ORIGIN,
-          ref: info.branch,
-          onAuth: () => ({ username: info.repoUsername, password: token }),
-        });
-      try {
-        await push();
+      const first = await this.push();
+      if (first.ok) {
         logInfo('git.initUsername', 'pushed');
-      } catch (err) {
-        logError('git.initUsername', err, { phase: 'push' });
-        // push rejected: pull --rebase and retry once; a real conflict surfaces as such
-        const retry = await this.pullRebase();
-        if (!retry.ok) return { ok: false, error: retry.error === 'conflict' ? 'conflict' : 'push-failed' };
-        try {
-          await push();
-          logInfo('git.initUsername', 'pushed');
-        } catch (retryErr) {
-          logError('git.initUsername', retryErr, { phase: 'push-retry' });
-          // 403/401 here: the token reads the repo but may not write to it.
-          return { ok: false, error: pushError(retryErr) };
-        }
+        return { ok: true };
       }
+      // push rejected: pull --rebase and retry once; a real conflict surfaces as such
+      const retry = await this.pullRebase();
+      if (!retry.ok) return { ok: false, error: retry.error === 'conflict' ? 'conflict' : 'push-failed' };
+      const second = await this.push();
+      if (!second.ok) return { ok: false, error: second.error === 'auth' ? 'auth' : 'push-failed' };
       return { ok: true };
     } catch (err) {
       logError('git.initUsername', err, { phase: 'io' });

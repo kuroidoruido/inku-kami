@@ -3,7 +3,7 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { Router } from '@angular/router';
 import { expect, test, vi } from 'vitest';
 import { HomeComponent } from './home/home.ts';
-import { usernameResolver } from './routes.ts';
+import { initialRedirect, usernameResolver } from './routes.ts';
 import { InitComponent, normalizeHttpsUrl, normalizeRootPath } from './init/init.ts';
 import { UsernameComponent } from './username/username.ts';
 import { ConnectionService } from './services/connection.service.ts';
@@ -35,6 +35,8 @@ function mocks(overrides?: { username?: string | null }) {
     rootPathExists: vi.fn().mockResolvedValue(true),
     readUsername: vi.fn().mockResolvedValue(overrides?.username ?? null),
     pullRebase: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
+    push: vi.fn().mockResolvedValue({ ok: true }),
+    sync: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
     initUsername: vi.fn().mockResolvedValue({ ok: true }),
   };
   const connection = {
@@ -191,6 +193,29 @@ test('usernameResolver: git username wins, connection repoUsername is the fallba
 
   const empty = mocks({ username: null });
   await expect(run(empty.providers)).resolves.toBe('');
+});
+
+test('initialRedirect: with a connection, syncs the repo (pull --rebase then push) then goes to /home', async () => {
+  const { git, connection, providers } = mocks();
+  connection.hasConnection.mockResolvedValue(true);
+  const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
+  const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
+  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
+    initialRedirect({} as never, {} as never, {} as never),
+  );
+  expect(git.sync).toHaveBeenCalled();
+  expect(tree).toEqual({ commands: ['/home'] });
+});
+
+test('initialRedirect: without a connection, no sync, goes to /init', async () => {
+  const { git, providers } = mocks();
+  const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
+  const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
+  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
+    initialRedirect({} as never, {} as never, {} as never),
+  );
+  expect(git.sync).not.toHaveBeenCalled();
+  expect(tree).toEqual({ commands: ['/init'] });
 });
 
 test('username: submits, writes config and goes to /home', async () => {

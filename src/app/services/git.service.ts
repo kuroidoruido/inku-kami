@@ -19,6 +19,10 @@ export type PullRebaseOutcome =
   | { readonly ok: true; readonly result: 'up-to-date' | 'fast-forward' | 'rebased' }
   | { readonly ok: false; readonly error: 'conflict' | 'auth' | 'network' };
 
+export type PushOutcome =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly error: 'auth' | 'network' };
+
 export type InitOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly error: 'push-failed' | 'auth' | 'conflict' | 'io' };
@@ -46,6 +50,22 @@ export abstract class GitService {
    * 'conflict' and left for the user, per docs/file-format.md §5.
    */
   abstract pullRebase(): Promise<PullRebaseOutcome>;
+
+  /** Push the branch to origin. */
+  abstract push(): Promise<PushOutcome>;
+
+  /**
+   * Sync the repo: pull --rebase, then push (docs/file-format.md §5). Run at app startup
+   * (routes.ts initialRedirect) and by the Sync button. The reported result is the pull's;
+   * a push failure is reported as 'auth' | 'network'.
+   */
+  async sync(): Promise<PullRebaseOutcome> {
+    const pull = await this.pullRebase();
+    if (!pull.ok) return pull;
+    const push = await this.push();
+    if (!push.ok) return { ok: false, error: push.error };
+    return pull;
+  }
 
   /**
    * New Inku Kami: write/merge `<root>/config.json` with `username` and the token-key

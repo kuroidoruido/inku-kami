@@ -22,8 +22,10 @@ it is a native `<modal>` shown on top of the init screen.
 The path-missing question is **not** a route: it is a native `<modal>` inside the
 `/init` component (see §2.2).
 
-Entry point: on startup, if a **connection entry exists in `expo-secure-store`**, go straight
-to `/home`; otherwise to `/init` (a router guard or a redirect in the root component).
+Entry point: on startup, if a **connection entry exists in `expo-secure-store`**, the repo is
+synced first — pull --rebase, then push (`GitService.sync()`, failure logged, not blocking) —
+then the app goes straight to `/home`; otherwise to `/init` (a router guard or a redirect in
+the root component).
 
 ## 2. User journey
 

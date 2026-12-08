@@ -4,18 +4,24 @@ import { HomeComponent } from './home/home.ts';
 import { InitComponent } from './init/init.ts';
 import { ConnectionService } from './services/connection.service.ts';
 import { GitService } from './services/git.service.ts';
+import { logInfo } from './services/logger.ts';
 import { UsernameComponent } from './username/username.ts';
 
 /**
  * First launch goes to /init unless a connection entry already exists in expo-secure-store
- * (docs/navigation.md §1). The guard returns the UrlTree itself: redirectTo and canMatch
- * cannot be combined on one route (NG04014).
+ * (docs/navigation.md §1). With a connection, the repo is synced at startup — pull --rebase,
+ * then push — before going to /home; a sync failure is logged, not blocking. The guard
+ * returns the UrlTree itself: redirectTo and canMatch cannot be combined on one route
+ * (NG04014).
  */
-const initialRedirect: CanMatchFn = async () => {
+export const initialRedirect: CanMatchFn = async () => {
   const router = inject(Router);
-  return (await inject(ConnectionService).hasConnection())
-    ? router.createUrlTree(['/home'])
-    : router.createUrlTree(['/init']);
+  const connection = inject(ConnectionService);
+  const git = inject(GitService);
+  if (!(await connection.hasConnection())) return router.createUrlTree(['/init']);
+  const sync = await git.sync();
+  logInfo('git.sync', sync.ok ? `ok (${sync.result})` : `failed (${sync.error})`);
+  return router.createUrlTree(['/home']);
 };
 
 /**

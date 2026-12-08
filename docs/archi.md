@@ -34,7 +34,9 @@ Accepted risks: ng-native is a young project (recently maintained by Coralogix);
 - Bare isomorphic-git repository in the Expo FileSystem sandbox, custom FS backend.
 - Clone with `singleBranch: true` on the **default branch** (the remote HEAD's branch, e.g. `main`, `master`, `trunk`; full branch clone, not shallow: shallow complicates push).
 
-### Sync flow ("Sync" button)
+### Sync flow ("Sync" button, and at startup via `initialRedirect`)
+
+`GitService.sync()` = pull --rebase, then push.
 
 ```mermaid
 flowchart TD
