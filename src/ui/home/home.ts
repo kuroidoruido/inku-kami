@@ -136,10 +136,6 @@ type HomeSection = 'READING' | 'TO_READ';
     .body { flex: 1; padding: 24px; }
     .greeting { font-size: 28px; font-weight: 700; color: var(--color--text); margin: var(--size--1) 0 28px; }
     .error { color: var(--color--error); font-size: 14px; margin-bottom: var(--size--half); }
-    .item-row { flex-direction: row; align-items: center; }
-    .item-body { flex: 1; }
-    .item-actions { padding: var(--size--half); }
-    .dots { font-size: 18px; color: var(--color--text-muted); }
     .more-button { align-items: center; margin-top: var(--size--half); margin-bottom: var(--size--half); padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
     .more-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
     .menu-card {

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addItemToStatus, coversDate, itemsOf, moveItemToStatus, parsePal } from './pal.ts';
+import { addItemToStatus, coversDate, itemsOf, moveItem, moveItemToStatus, parsePal } from './pal.ts';
 
 const EXAMPLE = `---
 startOfYear: 2026-03-01
@@ -144,4 +144,16 @@ test('addItemToStatus returns null for blank text and keeps a leading dash as-is
   expect(addItemToStatus(src, '- C ((roman))', 'TO_READ', 'top')).toBe(
     ['## TO READ', '', '- C ((roman))', '- A ((roman))', ''].join('\n'),
   );
+});
+
+test('moveItem "top" moves the line to the first item of its own section', () => {
+  const src = ['## READING', '', '- A ((roman))', '- B ((roman))', '- C ((roman))', ''].join('\n');
+  const next = moveItem(src, 5, 'READING', 'top'); // "- C" to the top
+  expect(next).toBe(['## READING', '', '- C ((roman))', '- A ((roman))', '- B ((roman))', ''].join('\n'));
+});
+
+test('moveItem "bottom" within the same section appends at the end of it', () => {
+  const src = ['## READING', '', '- A ((roman))', '- B ((roman))', ''].join('\n');
+  const next = moveItem(src, 3, 'READING', 'bottom');
+  expect(next).toBe(['## READING', '', '- B ((roman))', '- A ((roman))', ''].join('\n'));
 });

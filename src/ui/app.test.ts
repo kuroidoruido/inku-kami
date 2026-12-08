@@ -598,6 +598,70 @@ test('/pal: "Ajouter en haut de la pile" passes position top; a failed add shows
   await waitFor(() => expect(screen.getByTestId('add-item-error')).toBeTruthy());
 });
 
+test('/pal: the ⋮ menu of a fini item (only one, so no position move) is just "Remettre à En cours/À lire", with no separator', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [palItem('READ', 'Livre fini', 1)],
+    abandoned: [],
+    reading: [palItem('READING', 'Livre en cours', 4)],
+    toRead: [palItem('TO_READ', 'Livre à lire', 5)],
+    implicitSource: null,
+  };
+  const { moveItem, providers } = mocks({ username: 'Camille' });
+  let resolveMove!: (v: unknown) => void;
+  moveItem.move.mockReturnValue(new Promise((r) => (resolveMove = r)));
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+
+  // "Finis" is collapsed by default (en cours/à lire non-empty): open it, then the ⋮ of the item.
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: /Finis, 1/ }));
+  await user.press(screen.getByRole('button', { name: 'Actions pour Livre fini' }));
+  // Single item of its section: no position moves; READ is terminal: no "Déplacer vers" at all.
+  expect(screen.queryByRole('button', { name: /^Déplacer vers/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Remettre à En cours' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Remettre à À lire' })).toBeTruthy();
+  // One group only: no separator at all.
+  expect(screen.queryAllByTestId('menu-sep')).toHaveLength(0);
+
+  await user.press(screen.getByRole('button', { name: 'Remettre à À lire' }));
+  expect(moveItem.move).toHaveBeenCalledWith(expect.objectContaining({ title: 'Livre fini', status: 'READ' }), 'TO_READ', 'top');
+  // Optimistic: while the sync is pending, the item is already listed under "À lire".
+  await waitFor(() => expect(screen.getByRole('button', { name: /À lire, 2/ })).toBeTruthy());
+  resolveMove({ ok: true, committed: true, result: 'up-to-date' });
+  await waitFor(() => expect(screen.queryByTestId('move-error')).toBeNull());
+});
+
+test('/pal: the ⋮ menu orders position moves, a separator, then "Déplacer vers <état>"; haut hidden for the first item, bas for the last', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [],
+    abandoned: [],
+    reading: [palItem('READING', 'Premier', 3), palItem('READING', 'Second', 4)],
+    toRead: [],
+    implicitSource: null,
+  };
+  const { moveItem, providers } = mocks({ username: 'Camille' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+
+  const user = userEvent.setup();
+  // "Premier" is first of En cours: no "vers le haut", but "vers le bas" + the transitions, one separator between.
+  await user.press(screen.getByRole('button', { name: 'Actions pour Premier' }));
+  expect(screen.queryByRole('button', { name: 'Déplacer vers le haut' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Déplacer vers le bas' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Déplacer vers Finis' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Déplacer vers Abandonnés' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Remettre à En cours' })).toBeNull();
+  expect(screen.getAllByTestId('menu-sep')).toHaveLength(1);
+  await user.press(screen.getByRole('button', { name: 'Fermer' }));
+
+  // "Second" is last of En cours: no "vers le bas"; "vers le haut" moves it within its section.
+  await user.press(screen.getByRole('button', { name: 'Actions pour Second' }));
+  expect(screen.getByRole('button', { name: 'Déplacer vers le haut' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Déplacer vers le bas' })).toBeNull();
+  await user.press(screen.getByRole('button', { name: 'Déplacer vers le haut' }));
+  expect(moveItem.move).toHaveBeenCalledWith(expect.objectContaining({ title: 'Second', status: 'READING' }), 'READING', 'top');
+});
+
 test('usernameResolver: config username wins, connection repoUsername is the fallback, empty otherwise', async () => {
   const run = (providers: unknown[]) =>
     runInInjectionContext(Injector.create({ providers: providers as never }), () => usernameResolver({} as never, {} as never));

@@ -2,9 +2,10 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router } from '@angular/router';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect } from '@ng-native/components';
 import { Keyboard } from '@ng-native/device';
-import { parsePal, type PalItem, type ReadStatus } from '../../domain/pal.ts';
+import { parsePal, STATUS_TRANSITIONS, type PalItem, type ReadStatus } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
+import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
@@ -17,6 +18,11 @@ interface PalSection {
 
 /** The statuses in display order: finis, abandonnés, en cours, à lire (labels: pal-status.ts). */
 const SECTIONS: readonly ReadStatus[] = ['READ', 'ABANDONED', 'READING', 'TO_READ'];
+
+/** One entry of a book's ⋮ move menu: an action, or a horizontal separator between groups. */
+type MoveMenuEntry =
+  | { readonly kind: 'item'; readonly label: string; readonly target: ReadStatus; readonly position: 'top' | 'bottom' }
+  | { readonly kind: 'sep' };
 
 /**
  * The sections collapsed by default for a given year: finis and abandonnés, unless nothing
@@ -56,6 +62,9 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
             <text class="year">{{ current()?.year }} ▼</text>
           </pressable>
         </view>
+        @if (moveError()) {
+          <text class="error" testID="move-error">Le déplacement a échoué, réessaie.</text>
+        }
         @for (section of sections(); track section.status) {
           @if (!$first) {
             <view class="divider" testID="pal-section-divider" />
@@ -75,9 +84,19 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
           </pressable>
           @if (!isCollapsed(section.status)) {
             @for (item of section.items; track item.origin.file + ':' + item.origin.line) {
-              <view class="item">
-                <text class="item-title">{{ item.title }}</text>
-                <text class="item-meta">{{ meta(item) }}</text>
+              <view class="item item-row">
+                <view class="item-body">
+                  <text class="item-title">{{ item.title }}</text>
+                  <text class="item-meta">{{ meta(item) }}</text>
+                </view>
+                <pressable
+                  accessibilityRole="button"
+                  class="item-actions"
+                  [accessibilityLabel]="'Actions pour ' + item.title"
+                  (press)="openMenu(item)"
+                >
+                  <text class="dots">⋮</text>
+                </pressable>
               </view>
             }
           }
@@ -135,6 +154,31 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
           }
         </view>
       </modal>
+
+      <modal [visible]="menuFor() !== null" transparent animationType="fade" (requestClose)="closeMenu()">
+        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeMenu()">
+          <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
+        </pressable>
+        @if (menuFor(); as item) {
+          <view class="move-card">
+            <text class="menu-title">{{ item.title }}</text>
+            @for (opt of menuOptionsOf(item); track $index) {
+              @if (opt.kind === 'item') {
+                <pressable
+                  accessibilityRole="button"
+                  class="menu-item"
+                  [accessibilityLabel]="opt.label"
+                  (press)="move(item, opt.target, opt.position)"
+                >
+                  <text class="menu-item-label">{{ opt.label }}</text>
+                </pressable>
+              } @else {
+                <view class="menu-sep" testID="menu-sep" />
+              }
+            }
+          </view>
+        }
+      </modal>
     </safe-area-view>
   `,
   styles: `
@@ -160,6 +204,14 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .menu-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: 8px; }
     .menu-item { padding: 10px; border-radius: 8px; }
     .menu-item-label { font-size: 16px; color: var(--color--text); }
+    .menu-sep { height: 1px; background-color: var(--color--border); margin: 4px 0; }
+    /* The move menu's card, bounded on both sides (as on the home) so a long title wraps instead of overflowing. */
+    .move-card {
+      position: absolute; top: 30%; left: 24px; right: 24px;
+      gap: 4px; padding: 12px; border-radius: 14px;
+      background-color: var(--color--surface);
+      border: 1px solid var(--color--border-strong);
+    }
     .add-section { gap: var(--size--half); padding-top: 12px; margin-bottom: var(--size--1); }
     .add-input {
       padding: 12px; border-radius: 10px;
@@ -176,6 +228,7 @@ export class PalYearComponent {
   private readonly router = inject(Router);
   private readonly loadHome = inject(LoadHome);
   private readonly addItem = inject(AddItem);
+  private readonly moveItem = inject(MoveItem);
   private readonly keyboard = inject(Keyboard);
 
   /**
@@ -288,5 +341,91 @@ export class PalYearComponent {
     const item = parsed.items[0];
     if (!item) return;
     this.current.set({ ...cur, toRead: position === 'top' ? [item, ...cur.toRead] : [...cur.toRead, item] });
+  }
+
+  /** The item whose ⋮ menu is open, null when the menu is closed; set when a move fails. */
+  protected readonly menuFor = signal<PalItem | null>(null);
+  protected readonly moveError = signal(false);
+
+  /** The ⋮ button: open the move menu of this item. */
+  protected openMenu(item: PalItem): void {
+    this.menuFor.set(item);
+  }
+
+  protected closeMenu(): void {
+    this.menuFor.set(null);
+  }
+
+  /**
+   * The move menu of an item, as an ordered list of entries (items and separators), in three
+   * groups: the position moves in the CURRENT section — "Déplacer vers le haut"/"vers le bas",
+   * each only when the item is not already first/last of it — then the state transitions
+   * "Déplacer vers <état>" (STATUS_TRANSITIONS, as on the home, landing at the end of the
+   * target section), then on Finis/Abandonnés only "Remettre à En cours"/"Remettre à À lire"
+   * (top of the reading / to-read list). Groups are separated by one horizontal trait, and
+   * empty groups vanish with their trait: never a trait at the start/end or two in a row.
+   */
+  protected menuOptionsOf(item: PalItem): MoveMenuEntry[] {
+    const siblings = this.sections().find((s) => s.status === item.status)?.items ?? [];
+    const idx = siblings.findIndex((i) => i.origin.file === item.origin.file && i.origin.line === item.origin.line);
+    const positionGroup: MoveMenuEntry[] = [];
+    if (idx > 0) positionGroup.push({ kind: 'item', label: 'Déplacer vers le haut', target: item.status, position: 'top' });
+    if (idx >= 0 && idx < siblings.length - 1) {
+      positionGroup.push({ kind: 'item', label: 'Déplacer vers le bas', target: item.status, position: 'bottom' });
+    }
+    const transitionGroup: MoveMenuEntry[] = STATUS_TRANSITIONS[item.status].map((target) => ({
+      kind: 'item',
+      label: 'Déplacer vers ' + STATUS_LABEL[target],
+      target,
+      position: 'bottom',
+    }));
+    const resetGroup: MoveMenuEntry[] =
+      item.status === 'READ' || item.status === 'ABANDONED'
+        ? [
+            { kind: 'item', label: 'Remettre à En cours', target: 'READING', position: 'top' },
+            { kind: 'item', label: 'Remettre à À lire', target: 'TO_READ', position: 'top' },
+          ]
+        : [];
+    const entries: MoveMenuEntry[] = [];
+    for (const group of [positionGroup, transitionGroup, resetGroup].filter((g) => g.length > 0)) {
+      if (entries.length > 0) entries.push({ kind: 'sep' });
+      entries.push(...group);
+    }
+    return entries;
+  }
+
+  /**
+   * A menu entry: move the item in the shown year's PAL file (MoveItem → commit → pull
+   * --rebase → push). The item moves visually right away (optimistic local update); the year's
+   * PAL is reloaded when the sync ends, and a failure reloads the real PAL and shows the error
+   * line.
+   */
+  protected async move(item: PalItem, target: ReadStatus, position: 'top' | 'bottom'): Promise<void> {
+    const pal = this.current();
+    this.closeMenu();
+    this.moveError.set(false);
+    this.applyLocalMove(item, target, position);
+    const outcome = await this.moveItem.move(item, target, position);
+    if (!outcome.ok) this.moveError.set(true);
+    if (pal) this.current.set(await this.loadHome.palFor(Number(pal.year)));
+  }
+
+  /** Optimistic move: the item leaves its status list and lands at the top or end of the target's. */
+  private applyLocalMove(item: PalItem, target: ReadStatus, position: 'top' | 'bottom'): void {
+    const cur = this.current();
+    if (!cur) return;
+    const isItem = (i: PalItem) => i.origin.file === item.origin.file && i.origin.line === item.origin.line;
+    const moved: PalItem = { ...item, status: target };
+    const place = (list: PalItem[]) => {
+      const rest = list.filter((i) => !isItem(i));
+      return position === 'top' ? [moved, ...rest] : [...rest, moved];
+    };
+    this.current.set({
+      ...cur,
+      read: target === 'READ' ? place(cur.read) : cur.read.filter((i) => !isItem(i)),
+      abandoned: target === 'ABANDONED' ? place(cur.abandoned) : cur.abandoned.filter((i) => !isItem(i)),
+      reading: target === 'READING' ? place(cur.reading) : cur.reading.filter((i) => !isItem(i)),
+      toRead: target === 'TO_READ' ? place(cur.toRead) : cur.toRead.filter((i) => !isItem(i)),
+    });
   }
 }

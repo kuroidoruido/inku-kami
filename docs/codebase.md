@@ -13,7 +13,7 @@ src/
 ├── shims.ts                    # global Buffer / process.platform for isomorphic-git
 ├── architecture.test.ts        # ArchUnitTS rules (node project): domain purity + layer directions, via toPassAsync()
 ├── domain/                     # pure: no imports of expo-*, isomorphic-git, react-native, @ng-native/* (@angular/core only for @Injectable)
-│   ├── pal.ts                  # PAL file parser (docs/file-format.md §4) + PalItem/PalYear types + STATUS_TRANSITIONS + moveItemToStatus / addItemToStatus (pure line edits: move to end of target section, insert top/bottom of a section)
+│   ├── pal.ts                  # PAL file parser (docs/file-format.md §4) + PalItem/PalYear types + STATUS_TRANSITIONS + moveItem (top/bottom of a section; moveItemToStatus = bottom) / addItemToStatus (pure line edits)
 │   ├── pal.test.ts             # parser tests against the spec example
 │   ├── pal-year.ts             # PAL-year selection rule: coversDate-based pick among year-1..year+1, calendar-year fallback
 │   ├── greeting.ts             # greetingAt(date): Bonjour before 18:00, Bonsoir from 18:00
@@ -58,7 +58,7 @@ src/
 │   ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
 │   └── styles/
 │       ├── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
-│       ├── pal-sections.css    # shared PAL section CSS (collapsible header, count, ◀/▼ triangle, item lines), in styleUrls of home and pal-year
+│       ├── pal-sections.css    # shared PAL section CSS (collapsible header, count, ◀/▼ triangle, item rows with the ⋮ actions button), in styleUrls of home and pal-year
 │       └── backdrop.css        # shared modal backdrop (.backdrop/.backdrop-blur, dims with --color--backdrop), in styleUrls of home and pal-year
 └── infrastructure/             # driven adapters implementing the domain ports; wired only in main.ts
     ├── git/

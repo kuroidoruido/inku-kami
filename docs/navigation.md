@@ -154,7 +154,15 @@ cours and à lire are empty, in which case they start open**. The defaults re-ap
 year change. Each section header shows the title
 on the left and, on the right, the item count followed by a triangle (◀ collapsed, ▼ open);
 pressing the header toggles the section. Items render as on `/home` (title + authors/type/source
-meta line).
+meta line) with a **⋮** button per line (accessibility label *Actions pour {titre}*) opening a
+modal menu, in three groups separated by a horizontal trait (empty groups vanish with their
+trait — never a trait at the start/end or two in a row): **Déplacer vers le haut** / **Déplacer
+vers le bas** (top/end of the item's current section, each only when the item is not already at
+that end), then the home's **Déplacer vers {état}** state transitions (`STATUS_TRANSITIONS`,
+landing at the end of the target section), then on **Finis**/**Abandonnés** only **Remettre à
+En cours** / **Remettre à À lire** (top of the reading / to-read list). The move rewrites the PAL file,
+commits and syncs (`MoveItem` with a top/bottom position), shows optimistically, and reloads
+the year when the sync ends; a failure shows an error line.
 
 At the end of the view, after a divider, an **Ajouter un livre** section: one text field (the
 PAL line of the book **without the leading "- "**, e.g. `Titre ((roman)) [auteur = X]` — the

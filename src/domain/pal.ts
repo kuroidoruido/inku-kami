@@ -56,13 +56,19 @@ export const STATUS_TRANSITIONS: Record<ReadStatus, readonly ReadStatus[]> = {
 };
 
 /**
- * Move the item on line `lineNo` (1-based) of a PAL file to the END of the section of
- * `target` status: the line is removed from its current section and re-inserted after the
- * last item of the target section (the section is created at the end of the file when
- * absent). Returns the new file source, or null when `lineNo` is not a list-item line.
- * Pure: the file editing rule of a state transition (docs/file-format.md).
+ * Move the item on line `lineNo` (1-based) of a PAL file to the section of `target` status,
+ * at the TOP of its list ("en haut", first item, keeping the blank under the header) or at
+ * its END ("en bas", after the last item). The line is removed from its current section; the
+ * target section is created at the end of the file when absent. Returns the new file source,
+ * or null when `lineNo` is not a list-item line.
+ * Pure: the file editing rule of a move (docs/file-format.md).
  */
-export function moveItemToStatus(source: string, lineNo: number, target: ReadStatus): string | null {
+export function moveItem(
+  source: string,
+  lineNo: number,
+  target: ReadStatus,
+  position: 'top' | 'bottom',
+): string | null {
   const lines = source.split('\n');
   const idx = lineNo - 1;
   if (idx < 0 || idx >= lines.length || !/^\s*-\s+/.test(lines[idx])) return null;
@@ -84,6 +90,13 @@ export function moveItemToStatus(source: string, lineNo: number, target: ReadSta
     lines.push('', `## ${STATUS_HEADER[target]}`, '', itemLine, '');
     return lines.join('\n');
   }
+  if (position === 'top') {
+    // First item of the target section, keeping the blank line under the header.
+    let insertAt = header + 1;
+    if (insertAt < lines.length && lines[insertAt].trim() === '') insertAt++;
+    lines.splice(insertAt, 0, itemLine);
+    return lines.join('\n');
+  }
   // End of the target section (next ## header or EOF), then back over its trailing blanks:
   // the item lands at the end of the section's list.
   let end = header + 1;
@@ -92,6 +105,14 @@ export function moveItemToStatus(source: string, lineNo: number, target: ReadSta
   while (insertAt > header + 1 && lines[insertAt - 1].trim() === '') insertAt--;
   lines.splice(insertAt, 0, itemLine);
   return lines.join('\n');
+}
+
+/**
+ * A state transition (the home's ⋮ menu): move the item on line `lineNo` to the END of the
+ * target section. `moveItem` with position 'bottom'.
+ */
+export function moveItemToStatus(source: string, lineNo: number, target: ReadStatus): string | null {
+  return moveItem(source, lineNo, target, 'bottom');
 }
 
 /**
