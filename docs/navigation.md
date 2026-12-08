@@ -123,8 +123,20 @@ The PAL year does not coincide with the calendar year (docs/file-format.md §4):
 among `<root>/<year-1..year+1>.md`, the file whose frontmatter `[startOfYear, endOfYear]`
 covers today is used (`coversDate` in `pal/pal.ts`), falling back to the calendar-year
 file when none matches. A missing file or no items means the section is simply not shown.
+At the end of **À lire**, a **Voir plus** button opens `/pal` (§2.5).
 
-### 2.5 Subsequent launches
+### 2.5 `/pal` — the full current-year PAL
+
+Reached from the home's **Voir plus** button. Top bar: a round back button (left, accessibility
+label **Retour**) navigating back to `/home`, and the current PAL **year** (the file name
+without `.md`) on the right. Below, one collapsible section per status, in order **Finis**
+(READ), **Abandonnés** (ABANDONED), **En cours** (READING), **À lire** (TO READ) — finis and
+abandonnés collapsed by default, en cours and à lire open. Each section header shows the title
+on the left and, on the right, the item count followed by a triangle (◀ collapsed, ▼ open);
+pressing the header toggles the section. Items render as on `/home` (title + authors/type/source
+meta line).
+
+### 2.6 Subsequent launches
 
 Connection entry present in `expo-secure-store` → straight to `/home`, greeting from the repo
 config (re-read after each sync). Changing the repo later is a settings screen — out of scope

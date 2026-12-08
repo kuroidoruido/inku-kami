@@ -15,6 +15,7 @@ import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { SaveSettings } from '../domain/workflows/save-settings.ts';
 import { Sync } from '../domain/workflows/sync.ts';
 import { HomeComponent } from './home/home.ts';
+import { PalYearComponent } from './pal-year/pal-year.ts';
 import { initialRedirect, palResolver, routes, usernameResolver } from './routes.ts';
 import { SettingsComponent } from './settings/settings.ts';
 import { NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
@@ -107,7 +108,7 @@ function resolvePal(providers: unknown[]): Promise<PalData> {
 }
 
 /** Empty PAL data, for rendering HomeComponent without exercising the resolver. */
-const EMPTY_PAL: PalData = { reading: [], toRead: [], implicitSource: null };
+const EMPTY_PAL: PalData = { year: '2026', read: [], abandoned: [], reading: [], toRead: [], implicitSource: null };
 
 test('init: http URL is rejected client-side, no clone', async () => {
   const { cloneRepo, providers } = mocks();
@@ -292,6 +293,67 @@ test('home: divider between the two sections; source shown only when not the imp
   expect(screen.getByTestId('pal-divider')).toBeTruthy();
   expect(screen.getByText('Kindle Scribe')).toBeTruthy();
   expect(screen.queryByText('Ma bibliothèque')).toBeNull();
+});
+
+test('home: Voir plus at the end of À lire navigates to /pal', async () => {
+  const year = new Date().getFullYear();
+  const pal = [`# ${year}`, '', '## TO READ', '', '- Sandman Tome 1 ((comics)) [auteur = Neil Gaiman]', ''].join('\n');
+  const { navigate, providers } = mocks({ username: 'Camille', pal });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Voir plus' }));
+  expect(navigate).toHaveBeenCalledWith(['/pal']);
+});
+
+/** One PAL item, for building PalData by hand. */
+function palItem(status: 'READ' | 'ABANDONED' | 'READING' | 'TO_READ', title: string, line: number) {
+  return { status, title, authors: [] as string[], extra: {}, origin: { file: '2026.md', line } };
+}
+
+test('/pal: all four sections with counts, finis/abandonnés collapsed by default, year and back button', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [palItem('READ', 'Livre fini', 1)],
+    abandoned: [palItem('ABANDONED', 'Livre abandonné', 2), palItem('ABANDONED', 'Autre abandonné', 3)],
+    reading: [palItem('READING', 'Livre en cours', 4)],
+    toRead: [palItem('TO_READ', 'Livre à lire', 5)],
+    implicitSource: null,
+  };
+  const { navigate, providers } = mocks({ username: 'Camille' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData } });
+
+  // Year (file name without .md) top-right, round back button labelled "Retour" top-left.
+  expect(screen.getByText('2026')).toBeTruthy();
+  const back = screen.getByRole('button', { name: 'Retour' });
+
+  // A horizontal divider between sections (3 dividers for 4 sections).
+  expect(screen.getAllByTestId('pal-section-divider')).toHaveLength(3);
+
+  // Section headers with their counts; triangle ◀ when collapsed, ▼ when open.
+  expect(screen.getByRole('button', { name: /Finis, 1/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Abandonnés, 2/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /En cours, 1/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /À lire, 1/ })).toBeTruthy();
+
+  // Collapsed by default: finis and abandonnés hide their items; en cours and à lire show theirs.
+  expect(screen.queryByText('Livre fini')).toBeNull();
+  expect(screen.queryByText('Livre abandonné')).toBeNull();
+  expect(screen.getByText('Livre en cours')).toBeTruthy();
+  expect(screen.getByText('Livre à lire')).toBeTruthy();
+  // Two collapsed sections (Finis, Abandonnés) → two ◀; two open ones → two ▼.
+  expect(screen.getAllByText('◀')).toHaveLength(2);
+  expect(screen.getAllByText('▼')).toHaveLength(2);
+
+  // Toggling a collapsed section reveals its items.
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: /Finis, 1/ }));
+  expect(screen.getByText('Livre fini')).toBeTruthy();
+
+  // Back button goes to /home.
+  await user.press(back);
+  expect(navigate).toHaveBeenCalledWith(['/home']);
 });
 
 test('usernameResolver: config username wins, connection repoUsername is the fallback, empty otherwise', async () => {

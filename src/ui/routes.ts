@@ -7,6 +7,7 @@ import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { Sync } from '../domain/workflows/sync.ts';
 import { HomeComponent } from './home/home.ts';
 import { InitComponent } from './init/init.ts';
+import { PalYearComponent } from './pal-year/pal-year.ts';
 import { SettingsComponent } from './settings/settings.ts';
 import { UsernameComponent } from './username/username.ts';
 
@@ -49,6 +50,7 @@ export const routes: Routes = [
   { path: 'init', component: InitComponent },
   { path: 'init/username', component: UsernameComponent },
   { path: 'home', component: HomeComponent, resolve: { username: usernameResolver, pal: palResolver } },
+  { path: 'pal', component: PalYearComponent, resolve: { pal: palResolver } },
   { path: 'settings', component: SettingsComponent, resolve: { username: usernameResolver } },
   { path: '', pathMatch: 'full', canMatch: [initialRedirect], children: [] },
   { path: '**', redirectTo: '' },

@@ -17,8 +17,9 @@
 - [x] Feat: Can see on home the "reading" books
 - [x] CI: apk named "inku-kami-vX.Y.Z.apk"
 - [x] CI: optimize apk ?
-- [ ] Feat: Can open "to read" book list
-- [ ] Feat: Can see all books
+- [x] Feat: Can open "to read" book list
+- [x] Feat: Can see all books
+- [ ] Feat: Can see book count in a section on home
 - [ ] Feat: Can navigate to a previous year
 - [ ] Feat: Can add a book using one text field and correct formatting
 - [ ] Feat: Can copy a book entry in the clipboard

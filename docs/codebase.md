@@ -38,7 +38,7 @@ src/
 │   ├── app.ts                  # root shell: <native-stack-outlet />
 │   ├── app.device.ts           # on-device smoke test (vitest --project android)
 │   ├── global-styles.ts        # never-rendered carrier component whose styleUrls (../theme.css) compile to the sheet main.ts passes as globalStyles
-│   ├── routes.ts               # routes + initialRedirect (startup sync via the Sync use case) + usernameResolver + palResolver (LoadHome)
+│   ├── routes.ts               # routes + initialRedirect (startup sync via the Sync use case) + usernameResolver + palResolver (LoadHome; /home and /pal)
 │   ├── form-state.ts           # shared Signal Forms field-state helpers + FormPage base class (attempted + error wrappers) extended by init/settings/username
 │   ├── app.test.ts             # Node tests (render/screen/userEvent); fakes at the use-case/port seams, real SaveSettings/LoadHome over fake ports
 │   ├── repo-config.ts          # UI helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath, cloneErrorMessage, initErrorMessage) — kind→French-message mapping only
@@ -46,7 +46,9 @@ src/
 │   ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
 │   ├── init/init.ts            # /init onboarding form + path-missing <modal>
 │   ├── username/username.ts    # /init/username display-name step
-│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + En cours / À lire PAL sections (pal input)
+│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + En cours / À lire PAL sections (pal input) + Voir plus → /pal
+│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼), back button (Retour) + year, resolved pal input
+│   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit)
 │   ├── settings/settings.ts    # /settings: save via the SaveSettings use case, Sync button via CommitAndSync, sticky save button
 │   ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
 │   └── styles/
