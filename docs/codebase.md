@@ -13,7 +13,7 @@ src/
 ├── shims.ts                    # global Buffer / process.platform for isomorphic-git
 ├── architecture.test.ts        # ArchUnitTS rules (node project): domain purity + layer directions, via toPassAsync()
 ├── domain/                     # pure: no imports of expo-*, isomorphic-git, react-native, @ng-native/* (@angular/core only for @Injectable)
-│   ├── pal.ts                  # PAL file parser (docs/file-format.md §4) + PalItem/PalYear types
+│   ├── pal.ts                  # PAL file parser (docs/file-format.md §4) + PalItem/PalYear types + STATUS_TRANSITIONS + moveItemToStatus (pure line move to the end of the target section)
 │   ├── pal.test.ts             # parser tests against the spec example
 │   ├── pal-year.ts             # PAL-year selection rule: coversDate-based pick among year-1..year+1, calendar-year fallback
 │   ├── greeting.ts             # greetingAt(date): Bonjour before 18:00, Bonsoir from 18:00
@@ -34,6 +34,7 @@ src/
 │       ├── commit-and-sync.ts  # stage everything under the root + commit + sync (the Sync button)
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername
 │       ├── load-home.ts        # PalData: pal() picks the covering year (year-1..year+1), palFor(year) reads one year, years() lists the <year>.md files in the repo, + implicitTags
+│       ├── move-item.ts        # one book's state transition: moveItemToStatus rewrites the PAL file, then CommitAndSync
 │       └── save-settings.ts    # the repoChanged ? re-clone : initUsername rule
 ├── ui/                         # components/screens: inject the domain use cases / port tokens, never an infrastructure class
 │   ├── app.ts                  # root shell: <native-stack-outlet />
@@ -47,14 +48,16 @@ src/
 │   ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
 │   ├── init/init.ts            # /init onboarding form + path-missing <modal>
 │   ├── username/username.ts    # /init/username display-name step
-│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all) + Voir plus → /pal
+│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all) + Voir plus → /pal + ⋮ per-item move menu (MoveItem)
 │   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼), back button (Retour) + year, resolved pal input
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit)
+│   ├── pal-status.ts           # STATUS_LABEL: French label per ReadStatus, shared by home, /pal and the move menu
 │   ├── settings/settings.ts    # /settings: Profil + Dépôt (Sync via CommitAndSync) + À propos de (version via AppInfoPort), sticky save button
 │   ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
 │   └── styles/
 │       ├── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
-│       └── pal-sections.css    # shared PAL section CSS (collapsible header, count, ◀/▼ triangle, item lines), in styleUrls of home and pal-year
+│       ├── pal-sections.css    # shared PAL section CSS (collapsible header, count, ◀/▼ triangle, item lines), in styleUrls of home and pal-year
+│       └── backdrop.css        # shared modal backdrop (.backdrop/.backdrop-blur, dims with --color--backdrop), in styleUrls of home and pal-year
 └── infrastructure/             # driven adapters implementing the domain ports; wired only in main.ts
     ├── git/
     │   ├── git.adapter.ts      # GitPort over isomorphic-git: primitives only (dir+gitdir always passed); raw errors mapped to GitError

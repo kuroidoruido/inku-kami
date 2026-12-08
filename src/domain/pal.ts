@@ -36,6 +36,64 @@ const SECTION_STATUS: Record<string, ReadStatus> = {
   'TO READ': 'TO_READ',
 };
 
+/** Section header text of a status, as written in the file (`## TO READ`). */
+const STATUS_HEADER: Record<ReadStatus, string> = {
+  READ: 'READ',
+  ABANDONED: 'ABANDONED',
+  READING: 'READING',
+  TO_READ: 'TO READ',
+};
+
+/**
+ * The available state transitions of a PAL item: TO_READ → READING, READING → READ or
+ * ABANDONED. READ and ABANDONED are terminal (no transitions from them).
+ */
+export const STATUS_TRANSITIONS: Record<ReadStatus, readonly ReadStatus[]> = {
+  TO_READ: ['READING'],
+  READING: ['READ', 'ABANDONED'],
+  READ: [],
+  ABANDONED: [],
+};
+
+/**
+ * Move the item on line `lineNo` (1-based) of a PAL file to the END of the section of
+ * `target` status: the line is removed from its current section and re-inserted after the
+ * last item of the target section (the section is created at the end of the file when
+ * absent). Returns the new file source, or null when `lineNo` is not a list-item line.
+ * Pure: the file editing rule of a state transition (docs/file-format.md).
+ */
+export function moveItemToStatus(source: string, lineNo: number, target: ReadStatus): string | null {
+  const lines = source.split('\n');
+  const idx = lineNo - 1;
+  if (idx < 0 || idx >= lines.length || !/^\s*-\s+/.test(lines[idx])) return null;
+  const itemLine = lines[idx];
+  lines.splice(idx, 1);
+
+  // The target section, in the file with the line removed.
+  let header = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^##\s+(.*)$/.exec(lines[i]);
+    if (m && SECTION_STATUS[m[1].trim()] === target) {
+      header = i;
+      break;
+    }
+  }
+  if (header < 0) {
+    // No such section yet: create it at the end of the file.
+    while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+    lines.push('', `## ${STATUS_HEADER[target]}`, '', itemLine, '');
+    return lines.join('\n');
+  }
+  // End of the target section (next ## header or EOF), then back over its trailing blanks:
+  // the item lands at the end of the section's list.
+  let end = header + 1;
+  while (end < lines.length && !/^##\s+/.test(lines[end])) end++;
+  let insertAt = end;
+  while (insertAt > header + 1 && lines[insertAt - 1].trim() === '') insertAt--;
+  lines.splice(insertAt, 0, itemLine);
+  return lines.join('\n');
+}
+
 /** One metadata block after the title: `((..))`, `[[..]]`, `{..}`, `[k = v]` (space before). */
 const META =
   /\s+(?:\(\((?<t>[^)]*)\)\)|\[\[(?<s>[^\]]*)\]\]|\{(?<src>[^}]*)\}|\[(?<k>[^\]=]+)=\s*(?<v>[^\]]*)\])/g;

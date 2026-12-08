@@ -4,6 +4,7 @@ import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } 
 import type { PalItem, ReadStatus } from '../../domain/pal.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { palMetaLine } from '../pal-meta.ts';
+import { STATUS_LABEL } from '../pal-status.ts';
 
 /** One collapsible section of the full-year view: a status, its French label, its items. */
 interface PalSection {
@@ -12,13 +13,8 @@ interface PalSection {
   readonly items: PalItem[];
 }
 
-/** French section labels, in display order: finis, abandonnés, en cours, à lire. */
-const SECTIONS: readonly { status: ReadStatus; label: string }[] = [
-  { status: 'READ', label: 'Finis' },
-  { status: 'ABANDONED', label: 'Abandonnés' },
-  { status: 'READING', label: 'En cours' },
-  { status: 'TO_READ', label: 'À lire' },
-];
+/** The statuses in display order: finis, abandonnés, en cours, à lire (labels: pal-status.ts). */
+const SECTIONS: readonly ReadStatus[] = ['READ', 'ABANDONED', 'READING', 'TO_READ'];
 
 /**
  * The sections collapsed by default for a given year: finis and abandonnés, unless nothing
@@ -41,7 +37,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
 @Component({
   imports: [Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
   selector: 'app-pal-year',
-  styleUrls: ['../styles/pal-sections.css'],
+  styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
       <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: 24 }">
@@ -121,8 +117,6 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .back-arrow { font-size: 18px; line-height: 40px; text-align: center; color: var(--color--text); }
     .year { font-size: 18px; font-weight: 700; color: var(--color--text); }
     .year-picker { padding: var(--size--half); }
-    .backdrop { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
-    .backdrop-blur { flex: 1; background-color: rgba(16, 16, 20, 0.45); }
     .menu-card {
       position: absolute; top: 72px; right: 24px; min-width: 140px;
       gap: 4px; padding: 12px; border-radius: 14px;
@@ -169,10 +163,10 @@ export class PalYearComponent {
       READING: pal.reading,
       TO_READ: pal.toRead,
     };
-    return SECTIONS.filter((s) => byStatus[s.status].length > 0).map((s) => ({
-      status: s.status,
-      label: s.label,
-      items: byStatus[s.status],
+    return SECTIONS.filter((s) => byStatus[s].length > 0).map((s) => ({
+      status: s,
+      label: STATUS_LABEL[s],
+      items: byStatus[s],
     }));
   });
 

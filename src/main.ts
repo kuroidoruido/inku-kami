@@ -23,6 +23,7 @@ import { CloneRepo } from './domain/workflows/clone-repo.ts';
 import { CommitAndSync } from './domain/workflows/commit-and-sync.ts';
 import { InitUsername } from './domain/workflows/init-username.ts';
 import { LoadHome } from './domain/workflows/load-home.ts';
+import { MoveItem } from './domain/workflows/move-item.ts';
 import { SaveSettings } from './domain/workflows/save-settings.ts';
 import { Sync } from './domain/workflows/sync.ts';
 import { ExpoAppInfoAdapter } from './infrastructure/app-info.adapter.ts';
@@ -51,6 +52,7 @@ const mountOptions = () => ({
     CommitAndSync,
     InitUsername,
     LoadHome,
+    MoveItem,
     SaveSettings,
   ],
   // Colours, as the integers the platform wants.

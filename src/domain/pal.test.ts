@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { coversDate, itemsOf, parsePal } from './pal.ts';
+import { coversDate, itemsOf, moveItemToStatus, parsePal } from './pal.ts';
 
 const EXAMPLE = `---
 startOfYear: 2026-03-01
@@ -80,4 +80,41 @@ test('title stops at the first spaced metadata; unspaced parens stay in the titl
   expect(it.type).toBe('BD');
   expect(it.extra).toEqual({ language: 'english' }); // unknown key kept as-is
   expect(it.origin).toEqual({ file: 'x.md', line: 3 });
+});
+
+test('moveItemToStatus moves the line to the end of an existing target section', () => {
+  const src = [
+    '## TO READ',
+    '',
+    '- A ((roman))',
+    '- B ((roman))',
+    '',
+    '## READING',
+    '',
+    '- C ((roman))',
+    '',
+  ].join('\n');
+  // Move line 3 ("- A") to READING: it lands after "- C", at the end of the section.
+  const next = moveItemToStatus(src, 3, 'READING');
+  expect(next).toBe(['## TO READ', '', '- B ((roman))', '', '## READING', '', '- C ((roman))', '- A ((roman))', ''].join('\n'));
+});
+
+test('moveItemToStatus creates a missing target section at the end of the file', () => {
+  const src = ['## READING', '', '- C ((roman))', ''].join('\n');
+  const next = moveItemToStatus(src, 3, 'ABANDONED');
+  expect(next).toBe(['## READING', '', '## ABANDONED', '', '- C ((roman))', ''].join('\n'));
+});
+
+test('moveItemToStatus to TO READ uses the "## TO READ" header spelling', () => {
+  const src = ['## READING', '', '- C ((roman))', ''].join('\n');
+  const next = moveItemToStatus(src, 3, 'TO_READ');
+  // The emptied source section keeps its header; the new section is created at EOF.
+  expect(next).toBe(['## READING', '', '## TO READ', '', '- C ((roman))', ''].join('\n'));
+});
+
+test('moveItemToStatus returns null for a non-item line and keeps the source otherwise', () => {
+  const src = ['## READING', '', '- C ((roman))', ''].join('\n');
+  expect(moveItemToStatus(src, 1, 'READ')).toBeNull(); // header line
+  expect(moveItemToStatus(src, 2, 'READ')).toBeNull(); // blank line
+  expect(moveItemToStatus(src, 99, 'READ')).toBeNull(); // out of range
 });

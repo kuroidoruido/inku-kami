@@ -128,6 +128,16 @@ covers today is used (`coversDate` in `pal/pal.ts`), falling back to the calenda
 file when none matches. A missing file or no items means the section is simply not shown.
 At the end of **À lire**, a **Voir plus** button opens `/pal` (§2.5).
 
+Each item line has a **⋮** button (accessibility label *Actions pour {titre}*) opening a
+modal menu of the item's available state transitions — *Déplacer vers {état}*
+(`STATUS_TRANSITIONS` in `pal/pal.ts`: à lire → en cours; en cours → finis ou abandonnés;
+finis/abandonnés are terminal). Choosing one rewrites the PAL file — the item's line moves to
+the end of the target section, created at the end of the file when absent
+(`moveItemToStatus`) — then commits and syncs (`MoveItem` use case). The item moves
+visually **immediately** (optimistic local update of the shown PAL); the commit →
+pull --rebase → push runs behind, and the PAL is reloaded when it ends. A failure reloads
+the real PAL (the optimistic move is reverted) and shows an error line.
+
 ### 2.5 `/pal` — the full current-year PAL
 
 Reached from the home's **Voir plus** button. Top bar: a round back button (left, accessibility

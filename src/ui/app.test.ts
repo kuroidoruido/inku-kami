@@ -13,6 +13,7 @@ import { CloneRepo } from '../domain/workflows/clone-repo.ts';
 import { CommitAndSync } from '../domain/workflows/commit-and-sync.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
+import { MoveItem } from '../domain/workflows/move-item.ts';
 import { SaveSettings } from '../domain/workflows/save-settings.ts';
 import { Sync } from '../domain/workflows/sync.ts';
 import { HomeComponent } from './home/home.ts';
@@ -61,6 +62,9 @@ function mocks(overrides?: {
   const commitAndSync = {
     run: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
   };
+  const moveItem = {
+    move: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
+  };
   // Port fake behind the real LoadHome: PAL files come from readWorkFile(`<year>.md`),
   // implicitTags from readWorkFile('config.json').
   const git = {
@@ -98,6 +102,7 @@ function mocks(overrides?: {
     { provide: InitUsername, useValue: initUsername },
     { provide: Sync, useValue: sync },
     { provide: CommitAndSync, useValue: commitAndSync },
+    { provide: MoveItem, useValue: moveItem },
     // Real use cases over the fake ports: SaveSettings exercises the repoChanged decision,
     // LoadHome the PAL-year selection and parsing.
     SaveSettings,
@@ -108,7 +113,7 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -356,6 +361,79 @@ test('home: À lire shows only the first 10 items, the header counts them all', 
   expect(screen.getByText('Livre 10')).toBeTruthy();
   expect(screen.queryByText('Livre 11')).toBeNull();
   expect(screen.queryByText('Livre 12')).toBeNull();
+});
+
+test('home: the ⋮ menu of an à lire item offers only "Déplacer vers En cours" and moves it', async () => {
+  const year = new Date().getFullYear();
+  const pal = [`# ${year}`, '', '## TO READ', '', '- Sandman Tome 1 ((comics)) [auteur = Neil Gaiman]', ''].join('\n');
+  const { moveItem, providers } = mocks({ username: 'Camille', pal });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Actions pour Sandman Tome 1' }));
+  expect(screen.getByRole('button', { name: 'Déplacer vers En cours' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Déplacer vers Finis' })).toBeNull();
+
+  await user.press(screen.getByRole('button', { name: 'Déplacer vers En cours' }));
+  expect(moveItem.move).toHaveBeenCalledWith(
+    expect.objectContaining({ title: 'Sandman Tome 1', status: 'TO_READ', origin: { file: `${year}.md`, line: 5 } }),
+    'READING',
+  );
+  // The menu closed after the move.
+  expect(screen.queryByRole('button', { name: 'Déplacer vers En cours' })).toBeNull();
+  expect(screen.queryByTestId('move-error')).toBeNull();
+});
+
+test('home: the item moves visually right away, while the commit+sync is still running', async () => {
+  const year = new Date().getFullYear();
+  const pal = [`# ${year}`, '', '## TO READ', '', '- Sandman Tome 1 ((comics))', ''].join('\n');
+  const { moveItem, providers } = mocks({ username: 'Camille', pal });
+  let resolveMove!: (v: unknown) => void;
+  moveItem.move.mockReturnValue(new Promise((r) => (resolveMove = r)));
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Actions pour Sandman Tome 1' }));
+  await user.press(screen.getByRole('button', { name: 'Déplacer vers En cours' }));
+  // The push has not resolved yet, but the item is already under "En cours" and "À lire" is gone.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'En cours, 1 livres' })).toBeTruthy());
+  expect(screen.queryByRole('button', { name: /À lire/ })).toBeNull();
+  expect(moveItem.move).toHaveBeenCalledTimes(1);
+
+  resolveMove({ ok: true, committed: true, result: 'up-to-date' });
+  await waitFor(() => expect(screen.queryByTestId('move-error')).toBeNull());
+});
+
+test('home: the ⋮ menu of an en cours item offers "Finis" and "Abandonnés"', async () => {
+  const year = new Date().getFullYear();
+  const pal = [`# ${year}`, '', '## READING', '', '- Le Halo des Ombres ((roman))', ''].join('\n');
+  const { moveItem, providers } = mocks({ username: 'Camille', pal });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Actions pour Le Halo des Ombres' }));
+  expect(screen.getByRole('button', { name: 'Déplacer vers Finis' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Déplacer vers Abandonnés' })).toBeTruthy();
+
+  await user.press(screen.getByRole('button', { name: 'Déplacer vers Abandonnés' }));
+  expect(moveItem.move).toHaveBeenCalledWith(expect.objectContaining({ status: 'READING' }), 'ABANDONED');
+});
+
+test('home: a failed move shows the error line', async () => {
+  const year = new Date().getFullYear();
+  const pal = [`# ${year}`, '', '## TO READ', '', '- Sandman Tome 1 ((comics))', ''].join('\n');
+  const { moveItem, providers } = mocks({ username: 'Camille', pal });
+  moveItem.move.mockResolvedValue({ ok: false, error: 'io' });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Actions pour Sandman Tome 1' }));
+  await user.press(screen.getByRole('button', { name: 'Déplacer vers En cours' }));
+  await waitFor(() => expect(screen.getByTestId('move-error')).toBeTruthy());
 });
 
 /** One PAL item, for building PalData by hand. */

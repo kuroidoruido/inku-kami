@@ -30,6 +30,8 @@
   --color--muted-icon: #8b8b96;
   --color--black: #101014;
   --color--white: #ffffff;
+  /* Modal backdrop dimming over the content below (stronger than the VisualEffect tint alone). */
+  --color--backdrop: rgba(16, 16, 20, 0.65);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,5 +47,6 @@
     --color--secondary: #3a3a44;
     --color--input-bg: #1d1d24;
     --color--navbar-bg: #101014;
+    --color--backdrop: rgba(0, 0, 0, 0.72);
   }
 }
