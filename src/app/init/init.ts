@@ -20,7 +20,8 @@ import {
   showFieldError as shouldShowFieldError,
 } from '../form-state.ts';
 
-const CLONE_ERRORS: Record<Exclude<CloneError, 'internal'>, string> = {
+/** User-facing messages for clone failures (shared with the Settings screen). */
+export const CLONE_ERRORS: Record<Exclude<CloneError, 'internal'>, string> = {
   auth: "Authentification échouée (vérifiez l'identifiant et le token).",
   'not-found': "Dépôt introuvable (vérifiez l'URL).",
   network: "Serveur injoignable (vérifiez l'URL et la connexion).",

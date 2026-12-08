@@ -39,6 +39,7 @@ function mocks(overrides?: { username?: string | null }) {
     pullRebase: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
     push: vi.fn().mockResolvedValue({ ok: true }),
     sync: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
+    commitAndSync: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
     initUsername: vi.fn().mockResolvedValue({ ok: true }),
   };
   const connection = {
@@ -251,8 +252,21 @@ test('routes: /home and /settings are the two tabs, /init stays outside the bar'
   expect(routes.some((r) => r.path === 'init')).toBe(true);
 });
 
+/** Connection entry matching the prefilled repo fields, so "save" takes the username path. */
+function storedConnection(connection: ReturnType<typeof mocks>['connection']) {
+  connection.get.mockResolvedValue({
+    remoteUrl: 'https://github.com/a/b.git',
+    branch: 'main',
+    rootPath: '',
+    repoUsername: 'camille-dev',
+    tokenKey: 'inku-kami.github.com.pat',
+  } as never);
+  connection.getToken.mockResolvedValue('tok');
+}
+
 test('settings: prefilled with the resolved username, save writes it via initUsername', async () => {
-  const { git, providers } = mocks();
+  const { git, connection, providers } = mocks();
+  storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
   const input = screen.getByPlaceholderText('ex. Camille') as any;
@@ -268,7 +282,8 @@ test('settings: prefilled with the resolved username, save writes it via initUse
 });
 
 test('settings: empty username is rejected client-side, no save', async () => {
-  const { git, providers } = mocks();
+  const { git, connection, providers } = mocks();
+  storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
   const input = screen.getByPlaceholderText('ex. Camille') as any;
@@ -280,4 +295,39 @@ test('settings: empty username is rejected client-side, no save', async () => {
 
   await waitFor(() => expect(screen.getByText('Nom requis')).toBeTruthy());
   expect(git.initUsername).not.toHaveBeenCalled();
+});
+
+test('settings: Sync button commits then pulls/pushes and shows the result', async () => {
+  const { git, connection, providers } = mocks();
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Sync' }));
+
+  await waitFor(() => expect(git.commitAndSync).toHaveBeenCalled());
+  await waitFor(() => expect(screen.getByText(/Synchronisé \(commit envoyé\)/)).toBeTruthy());
+});
+
+test('settings: changed repo info reloads the repo (clone + save), no initUsername', async () => {
+  const { git, connection, providers } = mocks();
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  const urlInput = screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git') as any;
+  await waitFor(() => expect(urlInput.props.text).toBe('https://github.com/a/b.git'));
+
+  const user = userEvent.setup();
+  await user.clear(urlInput);
+  await user.type(urlInput, 'https://github.com/a/autre.git');
+  await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
+
+  await waitFor(() => expect(git.clone).toHaveBeenCalledWith({
+    remoteUrl: 'https://github.com/a/autre.git',
+    repoUsername: 'camille-dev',
+    token: 'tok',
+  }));
+  await waitFor(() => expect(connection.save).toHaveBeenCalled());
+  expect(git.initUsername).not.toHaveBeenCalled();
+  await waitFor(() => expect(screen.getByText('Enregistré.')).toBeTruthy());
 });

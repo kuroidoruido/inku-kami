@@ -9,6 +9,7 @@ import {
   InitOutcome,
   PullRebaseOutcome,
   PushOutcome,
+  SyncNowOutcome,
 } from './git.service.ts';
 import { defaultCommitMessage } from './git/commit-message.ts';
 import { cloneError, pullError, pushError } from './git/errors.ts';
@@ -217,6 +218,42 @@ export class IsomorphicGitService extends GitService {
       logError('git.push', err, { branch: info.branch });
       // 403/401: the token reads the repo but may not write to it.
       return { ok: false, error: pushError(err) === 'auth' ? 'auth' : 'network' };
+    }
+  }
+
+  override async commitAndSync(): Promise<SyncNowOutcome> {
+    const info = await this.connection.get();
+    const token = await this.connection.getToken();
+    if (!info || !token) return { ok: false, error: 'io' };
+    const fs = expoFsClient as never;
+    try {
+      // Stage every change under the Inku Kami root (the app never touches the rest of the repo).
+      const underRoot = (f: string) => !info.rootPath || f === info.rootPath || f.startsWith(`${info.rootPath}/`);
+      const matrix = (await git.statusMatrix({ fs, dir: WORK_DIR, gitdir: GIT_DIR })).filter((row) => underRoot(row[0]));
+      const staged = matrix.filter((row) => row[2] !== row[3]); // index differs from workdir
+      let committed = false;
+      if (staged.length > 0) {
+        for (const row of staged) {
+          if (row[3] === 0) await git.remove({ fs, dir: WORK_DIR, gitdir: GIT_DIR, filepath: row[0] });
+          else await git.add({ fs, dir: WORK_DIR, gitdir: GIT_DIR, filepath: row[0] });
+        }
+        await git.commit({
+          fs,
+          dir: WORK_DIR,
+          gitdir: GIT_DIR,
+          message: defaultCommitMessage(info.rootPath),
+          author: { name: info.repoUsername, email: `${info.repoUsername}@localhost` },
+        });
+        committed = true;
+        logInfo('git.commitAndSync', 'committed', { files: staged.length, message: defaultCommitMessage(info.rootPath) });
+      }
+      const sync = await this.sync();
+      if (!sync.ok) return { ok: false, error: sync.error };
+      return { ok: true, committed, result: sync.result };
+    } catch (err) {
+      logError('git.commitAndSync', err, { rootPath: info.rootPath });
+      const mapped = pullError(err);
+      return { ok: false, error: mapped };
     }
   }
 

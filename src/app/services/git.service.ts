@@ -23,6 +23,10 @@ export type PushOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly error: 'auth' | 'network' };
 
+export type SyncNowOutcome =
+  | { readonly ok: true; readonly committed: boolean; readonly result: 'up-to-date' | 'fast-forward' | 'rebased' }
+  | { readonly ok: false; readonly error: 'conflict' | 'auth' | 'network' | 'io' };
+
 export type InitOutcome =
   | { readonly ok: true }
   | { readonly ok: false; readonly error: 'push-failed' | 'auth' | 'conflict' | 'io' };
@@ -66,6 +70,13 @@ export abstract class GitService {
     if (!push.ok) return { ok: false, error: push.error };
     return pull;
   }
+
+  /**
+   * The Sync button: stage every change under the Inku Kami root, commit it with the default
+   * message (`defaultCommitMessage`), then pull --rebase and push. Nothing to commit is not
+   * an error: `committed` is false and the pull/push still runs.
+   */
+  abstract commitAndSync(): Promise<SyncNowOutcome>;
 
   /**
    * New Inku Kami: write/merge `<root>/config.json` with `username` and the token-key

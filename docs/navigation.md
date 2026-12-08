@@ -18,7 +18,7 @@ it is a native `<modal>` shown on top of the init screen.
 | `/init` | First-launch form: git repo to use. |
 | `/init/username` | Second step, only for a repo where Inku Kami is not initialized yet: ask the person's display name. |
 | `/home` | Home tab. For now only a greeting; PAL lists come later. |
-| `/settings` | Settings tab: one section per settings group (currently only "Profil": change the display name, with a sticky save button at the top). |
+| `/settings` | Settings tab: one section per settings group, with a sticky save button at the top. "Profil": change the display name. "Dépôt": a **Sync** button (commit → pull --rebase → push) and the repo's connection info as on `/init`; saving changed repo info reloads the repo (re-clone + new connection entry). |
 
 `/home` and `/settings` live under a tab bar (`TabsComponent`'s `<native-tabs-outlet>`, one
 `<native-tab>` per child route); the onboarding screens are outside it and show no bar.

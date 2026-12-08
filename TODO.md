@@ -7,10 +7,11 @@
 - [x] Feat: Welcome message
 - [ ] CI: Setup github actions Android build + release
 - [x] Feat: commit name
-- [ ] Feat: Can disconnect repo
+- [x] Feat: Can change repo settings
 - [x] Feat: Sync on startup
 - [x] Feat: Can change username
-- [ ] Feat: Can manually sync
+- [x] Feat: Can manually sync
+- [ ] Feat: Can define implicit tags
 - [ ] Feat: Can see on home the "reading" books
 - [ ] Feat: Can open "to read" book list
 - [ ] Feat: Can see all books
@@ -28,6 +29,7 @@
 - [ ] Feat: Can see stats on source
 - [ ] Feat: Can see stats globally read book by year
 - [ ] Feat: Can see stats by year read book by month (book is in month if ended on the month)
+- [ ] Chore: English translation
 
 ## Low
 

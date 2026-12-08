@@ -11,7 +11,7 @@ import { NativeTab, NativeTabsOutlet } from '@ng-native/router';
   imports: [NativeTab, NativeTabsOutlet],
   selector: 'app-tabs',
   template: `
-    <native-tabs-outlet>
+    <native-tabs-outlet [respectsKeyboard]="true">
       <native-tab path="home" title="Home" sfSymbol="house.fill" drawable="ic_inku_kami" />
       <native-tab path="settings" title="Réglages" sfSymbol="gearshape.fill" drawable="ic_settings" />
     </native-tabs-outlet>

@@ -54,6 +54,9 @@ logged as `hasToken: true/false`.
 - `initUsername()` → `'push-failed' | 'auth' | 'conflict' | 'io'` (each has its own message on
   `/init/username`; `'auth'` is a 401/403 on push — the token may read the repo but not write,
   mapped by the pure `pushError()`).
+- `commitAndSync()` (the Sync button, `/settings`) → `SyncNowOutcome`: stages and commits
+  everything under the root with `defaultCommitMessage`, then `sync()`; `committed: false`
+  when there was nothing to commit.
 - UI strings are French; every user-facing failure names its stage.
 
 ## 4. Angular 22 practices (house style)
