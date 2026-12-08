@@ -97,11 +97,19 @@ jobs:
       # Bundles the JS into the APK (Expo's gradle task runs as part of assembleRelease).
       - run: ./gradlew assembleRelease
         working-directory: ${{ github.workspace }}/android
+      # Stage the APK flat into dist/ so the artifact contains exactly inku-kami-vX.Y.Z.apk
+      # at its root (upload-artifact's root dir depends on the search path — a bare glob of a
+      # deep path once produced a nested layout the release step could not match).
+      - name: Stage APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/inku-kami-v*.apk dist/
+          ls -la dist/
       # On PRs this is what validates the build: the APK is downloadable from the run.
       - uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: android/app/build/outputs/apk/release/inku-kami-v*.apk
+          path: dist/inku-kami-v*.apk
 
   release:
     name: Publish GitHub release
@@ -117,9 +125,8 @@ jobs:
         with:
           name: app-release
           path: apk
-      - name: APK file name
-        id: apk
-        run: echo "name=inku-kami-${GITHUB_REF_NAME#v}.apk" >> "$GITHUB_OUTPUT"
+      - name: Show downloaded APK
+        run: ls -la apk/
       # Changelog since the last *release* (not the last tag: a failed build leaves its tag
       # behind, so releases/latest is the last tag whose build actually succeeded).
       # Conventional commits, grouped: feat → New features, fix → Bug fixes, rest → Misc.
@@ -146,4 +153,4 @@ jobs:
         with:
           name: ${{ github.ref_name }} # the tag, e.g. v1.2.3
           body_path: CHANGELOG.md
-          files: apk/${{ steps.apk.outputs.name }} # inku-kami-v1.2.3.apk
+          files: apk/*.apk # inku-kami-v1.2.3.apk, staged flat by the build job
