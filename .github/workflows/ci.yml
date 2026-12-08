@@ -56,7 +56,9 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle', 'package-lock.json') }}
           restore-keys: gradle-${{ runner.os }}-
       - run: npm ci
-      # android/ is gitignored (generated): produce it from app.json before building.
+      # android/ is gitignored (generated): produce it from app.json before building. The local
+      # config plugin plugins/with-apk-name.js makes Gradle name the release APK itself,
+      # inku-kami-vX.Y.Z.apk from versionName, in the generated android/app/build.gradle.
       - run: npx expo prebuild --platform android
       # On a tag, the tag is the version: v1.2.3 → versionName 1.2.3 (and the GitHub release
       # is named after the tag). versionCode is the build timestamp so it always increases.
@@ -75,7 +77,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: android/app/build/outputs/apk/release/inku-kami-v*.apk
 
   release:
     name: Publish GitHub release
@@ -87,8 +89,11 @@ jobs:
         with:
           name: app-release
           path: apk
+      - name: APK file name
+        id: apk
+        run: echo "name=inku-kami-${GITHUB_REF_NAME#v}.apk" >> "$GITHUB_OUTPUT"
       - name: Attach APK to the release
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }} # the tag, e.g. v1.2.3
-          files: apk/app-release.apk
+          files: apk/${{ steps.apk.outputs.name }} # inku-kami-v1.2.3.apk

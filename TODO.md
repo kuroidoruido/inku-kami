@@ -15,7 +15,7 @@
 - [x] Fix: Navbar visible pendant le load
 - [x] Fix: Sync button always in blue
 - [x] Feat: Can see on home the "reading" books
-- [ ] CI: apk named "inku-kami-vX.Y.Z.apk"
+- [x] CI: apk named "inku-kami-vX.Y.Z.apk"
 - [ ] CI: optimize apk ?
 - [ ] Feat: Can open "to read" book list
 - [ ] Feat: Can see all books

@@ -1,0 +1,27 @@
+// Local Expo config plugin: Gradle names the release APK itself, inku-kami-vX.Y.Z.apk,
+// from versionName — which CI sets from the git tag on tag pushes (v1.2.3 → 1.2.3) and
+// which comes from app.json's version otherwise. The block is injected into the
+// GENERATED android/app/build.gradle at `expo prebuild` time (a second top-level
+// android {} block merges with the template's), so no post-prebuild patching is needed.
+const { withAppBuildGradle } = require('@expo/config-plugins');
+
+const BLOCK = [
+  '',
+  'android {',
+  '    applicationVariants.all { variant ->',
+  '        variant.outputs.all {',
+  '            outputFileName = "inku-kami-v${variant.versionName}.apk"',
+  '        }',
+  '    }',
+  '}',
+  '',
+].join('\n');
+
+module.exports = function withApkName(config) {
+  return withAppBuildGradle(config, (cfg) => {
+    if (!cfg.modResults.includes('outputFileName = "inku-kami-v')) {
+      cfg.modResults += BLOCK;
+    }
+    return cfg;
+  });
+};
