@@ -109,6 +109,10 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') && needs.gate.outputs.tagged != 'true'
     runs-on: ubuntu-latest
     steps:
+      # Full history + tags: the changelog diffs commits between the previous release and this tag.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: app-release
@@ -116,8 +120,30 @@ jobs:
       - name: APK file name
         id: apk
         run: echo "name=inku-kami-${GITHUB_REF_NAME#v}.apk" >> "$GITHUB_OUTPUT"
-      - name: Attach APK to the release
+      # Changelog since the last *release* (not the last tag: a failed build leaves its tag
+      # behind, so releases/latest is the last tag whose build actually succeeded).
+      # Conventional commits, grouped: feat → New features, fix → Bug fixes, rest → Misc.
+      - name: Changelog since the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREV="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' 2>/dev/null || true)"
+          RANGE="$GITHUB_REF_NAME"
+          if [ -n "$PREV" ]; then RANGE="$PREV..$GITHUB_REF_NAME"; fi
+          echo "Changelog range: $RANGE"
+          SUBJECTS="$(git log --format='%s' "$RANGE")"
+          {
+            feats="$(printf '%s\n' "$SUBJECTS" | grep -E '^feat(\([^)]*\))?!?:' | sed -E 's/^feat(\([^)]*\))?!?:\s*//' || true)"
+            fixes="$(printf '%s\n' "$SUBJECTS" | grep -E '^fix(\([^)]*\))?!?:' | sed -E 's/^fix(\([^)]*\))?!?:\s*//' || true)"
+            misc="$(printf '%s\n' "$SUBJECTS" | grep -vE '^(feat|fix)(\([^)]*\))?!?:' | sed -E 's/^[a-z]+(\([^)]*\))?!?:\s*//' || true)"
+            [ -n "$feats" ] && { echo '## New features'; printf '%s\n' "$feats" | sed 's/^/- /'; echo; }
+            [ -n "$fixes" ] && { echo '## Bug fixes'; printf '%s\n' "$fixes" | sed 's/^/- /'; echo; }
+            [ -n "$misc" ] && { echo '## Misc'; printf '%s\n' "$misc" | sed 's/^/- /'; }
+          } > CHANGELOG.md
+          cat CHANGELOG.md
+      - name: Attach APK and changelog to the release
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }} # the tag, e.g. v1.2.3
+          body_path: CHANGELOG.md
           files: apk/${{ steps.apk.outputs.name }} # inku-kami-v1.2.3.apk

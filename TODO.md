@@ -28,7 +28,7 @@
 
 ## Medium
 
-- [ ] CI: changelog in release note
+- [x] CI: changelog in release note
 - [ ] CI: apk signature
 - [ ] Feat: Can set a color on each book type in settings
 - [ ] Feat: Can define implicit tags
