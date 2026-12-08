@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import git from 'isomorphic-git';
 import * as LegacyFS from 'expo-file-system/legacy';
-import { ConnectionService } from './connection.service.ts';
+import { ConnectionInfo, ConnectionService } from './connection.service.ts';
 import {
   CloneOutcome,
   CloneRequest,
@@ -133,14 +133,8 @@ export class IsomorphicGitService extends GitService {
   override async readUsername(): Promise<string | null> {
     const info = await this.connection.get();
     if (!info) return null;
-    const path = info.rootPath ? `${WORK_DIR}/${info.rootPath}/config.json` : `${WORK_DIR}/config.json`;
-    try {
-      const raw = await LegacyFS.readAsStringAsync(toUri(path), { encoding: LegacyFS.EncodingType.UTF8 });
-      const username = (JSON.parse(raw) as { username?: unknown }).username;
-      return typeof username === 'string' && username ? username : null;
-    } catch {
-      return null;
-    }
+    const username = (await this.readConfig(info.rootPath))['username'];
+    return typeof username === 'string' && username ? username : null;
   }
 
   override async readPal(year: number): Promise<string | null> {
@@ -157,25 +151,18 @@ export class IsomorphicGitService extends GitService {
   override async readImplicitTags(): Promise<Record<string, string>> {
     const info = await this.connection.get();
     if (!info) return {};
-    const path = info.rootPath ? `${WORK_DIR}/${info.rootPath}/config.json` : `${WORK_DIR}/config.json`;
-    try {
-      const raw = await LegacyFS.readAsStringAsync(toUri(path), { encoding: LegacyFS.EncodingType.UTF8 });
-      const tags = (JSON.parse(raw) as { implicitTags?: unknown }).implicitTags;
-      if (!tags || typeof tags !== 'object') return {};
-      return Object.fromEntries(
-        Object.entries(tags as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
-      );
-    } catch {
-      return {};
-    }
+    const tags = (await this.readConfig(info.rootPath))['implicitTags'];
+    if (!tags || typeof tags !== 'object') return {};
+    return Object.fromEntries(
+      Object.entries(tags as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    );
   }
 
   override async pullRebase(): Promise<PullRebaseOutcome> {
-    const info = await this.connection.get();
-    const token = await this.connection.getToken();
-    if (!info || !token) return { ok: false, error: 'network' };
+    const auth = await this.auth();
+    if (!auth) return { ok: false, error: 'network' };
+    const { info, onAuth } = auth;
     const fs = expoFsClient as never;
-    const onAuth = () => ({ username: info.repoUsername, password: token });
     const branchRef = `refs/heads/${info.branch}`;
     const remoteRef = `refs/remotes/${ORIGIN}/${info.branch}`;
     logInfo('git.pullRebase', 'start', { branch: info.branch, branchRef, remoteRef });
@@ -226,9 +213,9 @@ export class IsomorphicGitService extends GitService {
   }
 
   override async push(): Promise<PushOutcome> {
-    const info = await this.connection.get();
-    const token = await this.connection.getToken();
-    if (!info || !token) return { ok: false, error: 'network' };
+    const auth = await this.auth();
+    if (!auth) return { ok: false, error: 'network' };
+    const { info, onAuth } = auth;
     try {
       await git.push({
         fs: expoFsClient as never,
@@ -237,7 +224,7 @@ export class IsomorphicGitService extends GitService {
         gitdir: GIT_DIR,
         remote: ORIGIN,
         ref: info.branch,
-        onAuth: () => ({ username: info.repoUsername, password: token }),
+        onAuth,
       });
       logInfo('git.push', 'ok', { branch: info.branch });
       return { ok: true };
@@ -249,9 +236,9 @@ export class IsomorphicGitService extends GitService {
   }
 
   override async commitAndSync(): Promise<SyncNowOutcome> {
-    const info = await this.connection.get();
-    const token = await this.connection.getToken();
-    if (!info || !token) return { ok: false, error: 'io' };
+    const auth = await this.auth();
+    if (!auth) return { ok: false, error: 'io' };
+    const { info } = auth;
     const fs = expoFsClient as never;
     try {
       // Stage every change under the Inku Kami root (the app never touches the rest of the repo).
@@ -264,13 +251,7 @@ export class IsomorphicGitService extends GitService {
           if (row[3] === 0) await git.remove({ fs, dir: WORK_DIR, gitdir: GIT_DIR, filepath: row[0] });
           else await git.add({ fs, dir: WORK_DIR, gitdir: GIT_DIR, filepath: row[0] });
         }
-        await git.commit({
-          fs,
-          dir: WORK_DIR,
-          gitdir: GIT_DIR,
-          message: defaultCommitMessage(info.rootPath),
-          author: { name: info.repoUsername, email: `${info.repoUsername}@localhost` },
-        });
+        await this.commit(defaultCommitMessage(info.rootPath), info);
         committed = true;
         logInfo('git.commitAndSync', 'committed', { files: staged.length, message: defaultCommitMessage(info.rootPath) });
       }
@@ -285,15 +266,13 @@ export class IsomorphicGitService extends GitService {
   }
 
   override async initUsername(username: string): Promise<InitOutcome> {
-    const info = await this.connection.get();
-    const token = await this.connection.getToken();
-    if (!info || !token) return { ok: false, error: 'io' };
+    const auth = await this.auth();
+    if (!auth) return { ok: false, error: 'io' };
+    const { info } = auth;
     const fs = expoFsClient as never;
     try {
       logInfo('git.initUsername', 'writing config', { rootPath: info.rootPath, branch: info.branch });
-      const configPath = info.rootPath
-        ? `${WORK_DIR}/${info.rootPath}/config.json`
-        : `${WORK_DIR}/config.json`;
+      const configPath = this.workPath('config.json', info.rootPath);
       let config: Record<string, unknown> = {};
       try {
         config = JSON.parse(
@@ -312,12 +291,7 @@ export class IsomorphicGitService extends GitService {
       );
 
       await git.add({ fs, dir: WORK_DIR, gitdir: GIT_DIR, filepath: info.rootPath ? `${info.rootPath}/config.json` : 'config.json' });
-      await git.commit({
-        fs,
-        dir: WORK_DIR, gitdir: GIT_DIR,
-        message: defaultCommitMessage(info.rootPath),
-        author: { name: info.repoUsername, email: `${info.repoUsername}@localhost` },
-      });
+      await this.commit(defaultCommitMessage(info.rootPath), info);
       // The single canonical sync flow: commit → pull --rebase → push (docs/file-format.md §5).
       logInfo('git.initUsername', 'committed, pulling');
       const rebase = await this.pullRebase();
@@ -338,5 +312,45 @@ export class IsomorphicGitService extends GitService {
       logError('git.initUsername', err, { phase: 'io' });
       return { ok: false, error: 'push-failed' };
     }
+  }
+
+  /** Connection info + token + onAuth, or null when either is missing. */
+  private async auth(): Promise<{
+    info: ConnectionInfo;
+    token: string;
+    onAuth: () => { username: string; password: string };
+  } | null> {
+    const info = await this.connection.get();
+    const token = await this.connection.getToken();
+    if (!info || !token) return null;
+    return { info, token, onAuth: () => ({ username: info.repoUsername, password: token }) };
+  }
+
+  /** Absolute path of `rel` inside the worktree, under the Inku Kami root when set. */
+  private workPath(rel: string, rootPath: string): string {
+    return rootPath ? `${WORK_DIR}/${rootPath}/${rel}` : `${WORK_DIR}/${rel}`;
+  }
+
+  /** Parsed `<root>/config.json`, or {} when it is missing or unreadable. */
+  private async readConfig(rootPath: string): Promise<Record<string, unknown>> {
+    try {
+      const raw = await LegacyFS.readAsStringAsync(toUri(this.workPath('config.json', rootPath)), {
+        encoding: LegacyFS.EncodingType.UTF8,
+      });
+      return JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+
+  /** Commit with the repo username as author. */
+  private async commit(message: string, info: ConnectionInfo): Promise<void> {
+    await git.commit({
+      fs: expoFsClient as never,
+      dir: WORK_DIR,
+      gitdir: GIT_DIR,
+      message,
+      author: { name: info.repoUsername, email: `${info.repoUsername}@localhost` },
+    });
   }
 }
