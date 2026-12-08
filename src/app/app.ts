@@ -55,7 +55,9 @@ export class App {
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => e.urlAfterRedirects.startsWith('/init')),
     ),
-    { initialValue: this.router.url.startsWith('/init') },
+    // Hidden until the first navigation resolves: router.url is '' at startup, which is
+    // not /init, and the bar would flash during the initial redirect.
+    { initialValue: true },
   );
 
   /**

@@ -12,7 +12,7 @@
 - [x] Feat: Can change username
 - [x] Feat: Can manually sync
 - [x] Fix: scroll quand champ ouvert
-- [ ] Fix: Navbar visible pendant le load
+- [x] Fix: Navbar visible pendant le load
 - [x] Fix: Sync button always in blue
 - [ ] Feat: Can see on home the "reading" books
 - [ ] Feat: Can open "to read" book list
