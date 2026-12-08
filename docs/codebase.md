@@ -23,7 +23,7 @@ src/
 │   ├── commit-message.test.ts
 │   ├── logger.ts               # logInfo/logError, [inku-kami:<scope>] prefix (pure console; used by workflows and adapters)
 │   ├── ports/
-│   │   ├── git.port.ts         # GitPort: git primitives (fetch, resolveRef, cherryPick, statusMatrix…) + types ServerRef/Commit/StatusRow/Credentials
+│   │   ├── git.port.ts         # GitPort: git primitives (fetch, resolveRef, cherryPick, statusMatrix…) + types ServerRef/Commit (oid + committedAt)/StatusRow/Credentials
 │   │   ├── connection-store.port.ts  # ConnectionStorePort: has/save/get/getToken
 │   │   ├── clock.port.ts       # ClockPort: now(): Date
 │   │   └── app-info.port.ts    # AppInfoPort: version() — the bundled manifest's version
@@ -33,6 +33,7 @@ src/
 │       ├── sync.test.ts        # Node tests for the Sync use case against a fake GitPort
 │       ├── commit-and-sync.ts  # stage everything under the root + commit + sync (the Sync button)
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername
+│       ├── last-sync.ts        # LastSync: committer date of HEAD's newest commit (GitPort.log), null when no commit — the "Dernier sync" line of /settings
 │       ├── load-home.ts        # PalData: pal() picks the covering year (year-1..year+1), palFor(year) reads one year, years() lists the <year>.md files in the repo, + implicitTags
 │       ├── move-item.ts        # one book's state transition: moveItemToStatus rewrites the PAL file, then CommitAndSync
 │       └── save-settings.ts    # the repoChanged ? re-clone : initUsername rule

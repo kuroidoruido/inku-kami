@@ -18,7 +18,7 @@ it is a native `<modal>` shown on top of the init screen.
 | `/init` | First-launch form: git repo to use. |
 | `/init/username` | Second step, only for a repo where Inku Kami is not initialized yet: ask the person's display name. |
 | `/home` | Home tab: greeting, then the current year's PAL — "En cours" (READING) and "À lire" (TO READ) sections. |
-| `/settings` | Settings tab: one section per settings group, with a sticky save button at the top. "Profil": change the display name. "Dépôt": a **Sync** button (commit → pull --rebase → push) and the repo's connection info as on `/init`; saving changed repo info reloads the repo (re-clone + new connection entry). "À propos de" (last): the app version from the bundled manifest — the git tag's version in a built APK (CI sets app.json's version from the tag before prebuild). |
+| `/settings` | Settings tab: one section per settings group, with a sticky save button at the top. "Profil": change the display name. "Dépôt": a **Sync** button (commit → pull --rebase → push) with, under it, **Dernier sync : yyyy-MM-dd HH:mm** — the committer date of HEAD's newest commit (`LastSync` use case over `GitPort.log`), refreshed after each sync, hidden when the repo has no commit yet — and the repo's connection info as on `/init`; saving changed repo info reloads the repo (re-clone + new connection entry). "À propos de" (last): the app version from the bundled manifest — the git tag's version in a built APK (CI sets app.json's version from the tag before prebuild). |
 
 The bottom navigation bar is a custom `<app-navigation-bar>` in the app shell (`app.ts`, below
 the stack outlet) — the native tab bar's height is fixed on Android, this one is not (52 pt).

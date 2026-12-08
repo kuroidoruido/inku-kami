@@ -22,6 +22,7 @@ import { GitPort } from './domain/ports/git.port.ts';
 import { CloneRepo } from './domain/workflows/clone-repo.ts';
 import { CommitAndSync } from './domain/workflows/commit-and-sync.ts';
 import { InitUsername } from './domain/workflows/init-username.ts';
+import { LastSync } from './domain/workflows/last-sync.ts';
 import { LoadHome } from './domain/workflows/load-home.ts';
 import { MoveItem } from './domain/workflows/move-item.ts';
 import { SaveSettings } from './domain/workflows/save-settings.ts';
@@ -51,6 +52,7 @@ const mountOptions = () => ({
     Sync,
     CommitAndSync,
     InitUsername,
+    LastSync,
     LoadHome,
     MoveItem,
     SaveSettings,

@@ -190,7 +190,7 @@ export class IsomorphicGitAdapter extends GitPort {
   override log(ref: string): Promise<Commit[]> {
     return this.op(async () => {
       const entries = await git.log({ fs: this.fs, dir: WORK_DIR, gitdir: GIT_DIR, ref });
-      return entries.map((c) => ({ oid: c.oid }));
+      return entries.map((c) => ({ oid: c.oid, committedAt: c.commit.committer.timestamp * 1000 }));
     });
   }
 

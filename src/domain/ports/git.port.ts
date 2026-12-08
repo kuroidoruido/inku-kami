@@ -14,9 +14,10 @@ export interface ServerRef {
   readonly oid: string;
 }
 
-/** One commit of a `log` walk; the workflows only need its oid. */
+/** One commit of a `log` walk. `committedAt` is the committer date, in ms since the epoch. */
 export interface Commit {
   readonly oid: string;
+  readonly committedAt: number;
 }
 
 /** One statusMatrix row: [filepath, HEAD, index, workdir] (0 = absent). */

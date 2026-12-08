@@ -12,6 +12,7 @@ import { GitPort } from '../domain/ports/git.port.ts';
 import { CloneRepo } from '../domain/workflows/clone-repo.ts';
 import { CommitAndSync } from '../domain/workflows/commit-and-sync.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
+import { LastSync } from '../domain/workflows/last-sync.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { MoveItem } from '../domain/workflows/move-item.ts';
 import { SaveSettings } from '../domain/workflows/save-settings.ts';
@@ -44,6 +45,7 @@ function mocks(overrides?: {
   pal?: string | null;
   palByYear?: Record<number, string | null>;
   implicitTags?: Record<string, string>;
+  lastSyncAt?: Date | null;
 }) {
   // Use-case fakes: the components inject these, never an infrastructure class.
   const cloneRepo = {
@@ -64,6 +66,9 @@ function mocks(overrides?: {
   };
   const moveItem = {
     move: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
+  };
+  const lastSync = {
+    at: vi.fn().mockResolvedValue(overrides?.lastSyncAt ?? null),
   };
   // Port fake behind the real LoadHome: PAL files come from readWorkFile(`<year>.md`),
   // implicitTags from readWorkFile('config.json').
@@ -103,6 +108,7 @@ function mocks(overrides?: {
     { provide: Sync, useValue: sync },
     { provide: CommitAndSync, useValue: commitAndSync },
     { provide: MoveItem, useValue: moveItem },
+    { provide: LastSync, useValue: lastSync },
     // Real use cases over the fake ports: SaveSettings exercises the repoChanged decision,
     // LoadHome the PAL-year selection and parsing.
     SaveSettings,
@@ -113,7 +119,7 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -694,6 +700,29 @@ test('settings: Sync button commits then pulls/pushes and shows the result', asy
 
   await waitFor(() => expect(commitAndSync.run).toHaveBeenCalled());
   await waitFor(() => expect(screen.getByText(/Synchronisé \(commit envoyé\)/)).toBeTruthy());
+});
+
+test('settings: under the Sync button, "Dernier sync : yyyy-MM-dd HH:mm" from HEAD, refreshed after a sync', async () => {
+  // Local time 2026-06-10 14:05 → the displayed string is exactly that.
+  const { lastSync, connection, providers } = mocks({ lastSyncAt: new Date(2026, 5, 10, 14, 5) });
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  await waitFor(() => expect(screen.getByText('Dernier sync : 2026-06-10 14:05')).toBeTruthy());
+  expect(lastSync.at).toHaveBeenCalledTimes(1);
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Sync' }));
+  await waitFor(() => expect(lastSync.at).toHaveBeenCalledTimes(2));
+});
+
+test('settings: no "Dernier sync" line when the repo has no commit yet', async () => {
+  const { connection, providers } = mocks();
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sync' })).toBeTruthy());
+  expect(screen.queryByTestId('last-sync')).toBeNull();
 });
 
 test('settings: changed repo info reloads the repo (clone + save), no initUsername', async () => {

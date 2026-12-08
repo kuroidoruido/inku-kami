@@ -4,6 +4,7 @@ import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-
 import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { CommitAndSync } from '../../domain/workflows/commit-and-sync.ts';
+import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { Keyboard } from '@ng-native/device';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
@@ -45,6 +46,9 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
           <pressable accessibilityRole="button" class="button" [class.button-secondary]="syncBusy()" [disabled]="syncBusy()" (press)="onSync()">
             <text class="button-label">{{ syncBusy() ? 'Synchronisation…' : 'Sync' }}</text>
           </pressable>
+          @if (lastSyncAt(); as d) {
+            <text class="last-sync" testID="last-sync">Dernier sync : {{ formatLastSync(d) }}</text>
+          }
           @if (syncResult()) {
             <text class="saved">Synchronisé{{ syncResult()!.committed ? ' (commit envoyé)' : ' (à jour)' }} — {{ syncResult()!.result }}.</text>
           }
@@ -83,6 +87,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
     .section { gap: var(--size--half); padding: var(--size--1) 24px 24px; }
     .section-title { font-size: 20px; font-weight: 700; color: var(--color--text); }
     .saved { color: var(--color--success); font-size: 13px; }
+    .last-sync { color: var(--color--text-muted); font-size: 13px; }
     .button { align-items: center; padding: 14px; border-radius: 10px; background-color: var(--color--primary); }
     .button-secondary { background-color: var(--color--secondary); }
     .button-label-dark { color: var(--color--text); }
@@ -91,6 +96,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 })
 export class SettingsComponent extends FormPage {
   private readonly commitAndSync = inject(CommitAndSync);
+  private readonly lastSync = inject(LastSync);
   private readonly saveSettings = inject(SaveSettings);
   private readonly store = inject(ConnectionStorePort);
   private readonly keyboard = inject(Keyboard);
@@ -146,6 +152,11 @@ export class SettingsComponent extends FormPage {
   protected readonly syncBusy = signal(false);
   protected readonly syncResult = signal<{ committed: boolean; result: string } | null>(null);
   protected readonly syncError = signal<null | 'conflict' | 'auth' | 'network' | 'io'>(null);
+  /** Committer date of HEAD's newest commit, shown under the Sync button; loaded once, refreshed after each sync. */
+  protected readonly lastSyncAt = signal<Date | null>(null);
+  private readonly loadLastSync = (async () => {
+    this.lastSyncAt.set(await this.lastSync.at());
+  })();
 
   /** Sync button: commit → pull --rebase → push (the CommitAndSync use case). */
   protected async onSync(): Promise<void> {
@@ -159,6 +170,13 @@ export class SettingsComponent extends FormPage {
       return;
     }
     this.syncResult.set({ committed: outcome.committed, result: outcome.result });
+    this.lastSyncAt.set(await this.lastSync.at());
+  }
+
+  /** "yyyy-MM-dd HH:mm", local time, zero-padded. */
+  protected formatLastSync(d: Date): string {
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
 
   /**
