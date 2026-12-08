@@ -6,6 +6,7 @@ import { Keyboard } from '@ng-native/device';
 import { GitService } from '../services/git.service.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { FormPage } from '../form-state.ts';
+import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 
 /**
  * Settings screen: one section per settings group — "Profil" (display name) and "Dépôt"
@@ -16,7 +17,7 @@ import { FormPage } from '../form-state.ts';
  * the new connection entry.
  */
 @Component({
-  imports: [FormField, Pressable, SafeAreaView, ScrollView, Text, TextInput, View],
+  imports: [FormField, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, RepoFieldsComponent],
   selector: 'app-settings',
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }" [style]="screenStyle()">
@@ -52,29 +53,8 @@ import { FormPage } from '../form-state.ts';
             <text class="error">Échec de la synchronisation (réseau ?). Réessayez.</text>
           }
 
-          <text class="label">URL du dépôt (https uniquement)</text>
-          <text-input class="input" [formField]="f.remoteUrl" placeholder="https://github.com/…/mon-second-brain.git"
-            keyboardType="url" autoCapitalize="none" autoCorrect="false" autoComplete="url" />
-          @if (showFieldError(f.remoteUrl)) {
-            <text class="error">{{ fieldErrorMessage(f.remoteUrl, 'URL requise') }}</text>
-          }
-
-          <text class="label">Identifiant de la forge</text>
-          <text-input class="input" [formField]="f.repoUsername" placeholder="ex. camille-dev" autoCapitalize="none" autoCorrect="false"
-            autoComplete="username" importantForAutofill="yes" />
-          @if (showFieldError(f.repoUsername)) {
-            <text class="error">Identifiant requis</text>
-          }
-
-          <text class="label">Token d'accès (PAT)</text>
-          <text-input class="input" [formField]="f.token" placeholder="ghp_…" secureTextEntry autoCapitalize="none" autoCorrect="false"
-            autoComplete="password" importantForAutofill="yes" />
-          @if (showFieldError(f.token)) {
-            <text class="error">Token requis</text>
-          }
-
-          <text class="label">Chemin racine dans le dépôt (optionnel)</text>
-          <text-input class="input" [formField]="f.rootPath" placeholder="ex. inku-kami" autoCapitalize="none" autoCorrect="false" />
+          <app-repo-fields [url]="f.remoteUrl" [repoUsername]="f.repoUsername" [token]="f.token" [rootPath]="f.rootPath"
+            [attempted]="attempted()" />
         </view>
 
         @if (error()) {

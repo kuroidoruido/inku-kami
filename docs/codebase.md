@@ -19,6 +19,7 @@ src/
     ├── app.test.ts             # Node tests (render/screen/userEvent)
     ├── repo-config.ts          # pure repo-config helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath, cloneErrorMessage, initErrorMessage) — no component imports
     ├── repo-config.test.ts     # Node unit tests for the pure repo-config helpers
+    ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
     ├── init/init.ts            # /init onboarding form + path-missing <modal>
     ├── username/username.ts    # /init/username display-name step
     ├── home/home.ts            # /home greeting + En cours / À lire PAL sections
