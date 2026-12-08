@@ -11,7 +11,9 @@
 - [x] Feat: Sync on startup
 - [x] Feat: Can change username
 - [x] Feat: Can manually sync
-- [ ] Feat: Can define implicit tags
+- [x] Fix: scroll quand champ ouvert
+- [ ] Fix: Navbar visible pendant le load
+- [ ] Fix: Sync button always in blue
 - [ ] Feat: Can see on home the "reading" books
 - [ ] Feat: Can open "to read" book list
 - [ ] Feat: Can see all books
@@ -22,7 +24,7 @@
 
 ## Medium
 
-- [ ] Feat: Can go to settings view to see repo config infos
+- [ ] Feat: Can define implicit tags
 - [ ] Feat: Can have autocompletion on tags
 - [ ] Feat: Can see stats by year or globally on book type
 - [ ] Feat: Can see stats on bought state

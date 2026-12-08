@@ -1,7 +1,8 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
 import { ConnectionInfo, ConnectionService, tokenKeyFor } from '../services/connection.service.ts';
+import { Keyboard } from '@ng-native/device';
 import { GitService } from '../services/git.service.ts';
 import { CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath } from '../init/init.ts';
 import { showInvalid as isInvalid, showFieldError as shouldShowFieldError, fieldErrorMessage as fieldErrorMessageOf } from '../form-state.ts';
@@ -18,14 +19,14 @@ import { showInvalid as isInvalid, showFieldError as shouldShowFieldError, field
   imports: [FormField, Pressable, SafeAreaView, ScrollView, Text, TextInput, View],
   selector: 'app-settings',
   template: `
-    <safe-area-view class="screen">
+    <safe-area-view class="screen" [edges]="{ top: 'maximum', bottom: 'off' }" [style]="screenStyle()">
       <view class="sticky-header">
         <pressable accessibilityRole="button" class="button" [disabled]="busy()" (press)="onSave()">
           <text class="button-label">{{ busy() ? 'Enregistrement…' : 'Enregistrer' }}</text>
         </pressable>
       </view>
 
-      <scroll-view class="body">
+      <scroll-view class="body" keyboardDismissMode="on-drag">
         <view class="section">
           <text class="section-title">Profil</text>
           <text class="label">Votre nom</text>
@@ -112,6 +113,21 @@ import { showInvalid as isInvalid, showFieldError as shouldShowFieldError, field
 export class SettingsComponent {
   private readonly git = inject(GitService);
   private readonly connection = inject(ConnectionService);
+  private readonly keyboard = inject(Keyboard);
+
+  /**
+   * While the keyboard is up, pad the page's bottom by the keyboard height (measured 254 dp
+   * here): Expo Go pans the window rather than resizing it, so without this the scroll view
+   * keeps the full window height and its content "fits" — nothing scrolls. Padding (not a
+   * height bound) keeps the view's own background painted over the whole window, so no
+   * black band appears behind the keyboard.
+   */
+  protected readonly screenStyle = computed(() => ({
+    // Keyboard height plus the window's top offset (status bar): measured on device, this
+    // lands the page's bottom exactly on the keyboard's top edge.
+    paddingBottom: this.keyboard.visible() ? this.keyboard.height() + this.keyboard.windowTop : 0,
+  }));
+
 
   /** Current display name, resolved by `usernameResolver` on the route (routes.ts). */
   protected readonly username = input.required<string>();

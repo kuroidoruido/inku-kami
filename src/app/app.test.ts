@@ -2,10 +2,11 @@ import { render, screen, userEvent, waitFor } from '@ng-native/testing';
 import { Injector, runInInjectionContext } from '@angular/core';
 import { Router } from '@angular/router';
 import { expect, test, vi } from 'vitest';
+import { Subject } from 'rxjs';
 import { HomeComponent } from './home/home.ts';
 import { initialRedirect, routes, usernameResolver } from './routes.ts';
 import { SettingsComponent } from './settings/settings.ts';
-import { TabsComponent } from './tabs/tabs.ts';
+import { NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
 import { InitComponent, normalizeHttpsUrl, normalizeRootPath } from './init/init.ts';
 import { UsernameComponent } from './username/username.ts';
 import { ConnectionService } from './services/connection.service.ts';
@@ -246,10 +247,32 @@ test('username: conflict is reported distinctly', async () => {
   expect(navigate).not.toHaveBeenCalled();
 });
 
-test('routes: /home and /settings are the two tabs, /init stays outside the bar', () => {
-  const tabs = routes.find((r) => r.component === TabsComponent);
-  expect(tabs?.children?.map((c) => c.path)).toEqual(['home', 'settings']);
+test('routes: /home and /settings are top-level screens, /init is separate (bar hidden there by app.ts)', () => {
+  expect(routes.some((r) => r.path === 'home' && r.component === HomeComponent)).toBe(true);
+  expect(routes.some((r) => r.path === 'settings' && r.component === SettingsComponent)).toBe(true);
   expect(routes.some((r) => r.path === 'init')).toBe(true);
+});
+
+test('navigation-bar: renders one item per entry and navigates with replaceUrl on press', async () => {
+  const navigateByUrl = vi.fn();
+  const events = new Subject<unknown>();
+  const router = { url: '/home', events, navigateByUrl };
+  await render(NavigationBarComponent, {
+    providers: [{ provide: Router, useValue: router }],
+    inputs: {
+      items: [
+        { path: '/home', title: 'Home' },
+        { path: '/settings', title: 'Réglages', glyph: '⚙' },
+      ],
+    },
+  });
+
+  expect(screen.getByText('Home')).toBeTruthy();
+  expect(screen.getByText('Réglages')).toBeTruthy();
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('tab', { name: 'Réglages' }));
+  expect(navigateByUrl).toHaveBeenCalledWith('/settings', { replaceUrl: true });
 });
 
 /** Connection entry matching the prefilled repo fields, so "save" takes the username path. */

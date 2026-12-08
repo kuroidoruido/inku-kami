@@ -18,7 +18,7 @@ src/
     ├── username/username.ts    # /init/username display-name step
     ├── home/home.ts            # /home greeting (username via resolver input)
     ├── settings/settings.ts    # /settings: sections per settings group, sticky save button
-    ├── tabs/tabs.ts            # tab bar: <native-tabs-outlet> with one <native-tab> per child route
+    ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
     └── services/
         ├── logger.ts           # logInfo/logError, [inku-kami:<scope>] prefix
         ├── greeting.ts         # greetingAt(): Bonjour before 18:00, Bonsoir from 18:00

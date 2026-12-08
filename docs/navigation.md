@@ -20,8 +20,10 @@ it is a native `<modal>` shown on top of the init screen.
 | `/home` | Home tab. For now only a greeting; PAL lists come later. |
 | `/settings` | Settings tab: one section per settings group, with a sticky save button at the top. "Profil": change the display name. "Dépôt": a **Sync** button (commit → pull --rebase → push) and the repo's connection info as on `/init`; saving changed repo info reloads the repo (re-clone + new connection entry). |
 
-`/home` and `/settings` live under a tab bar (`TabsComponent`'s `<native-tabs-outlet>`, one
-`<native-tab>` per child route); the onboarding screens are outside it and show no bar.
+The bottom navigation bar is a custom `<app-navigation-bar>` in the app shell (`app.ts`, below
+the stack outlet) — the native tab bar's height is fixed on Android, this one is not (52 pt).
+It is hidden on the `/init` onboarding screens. Entries are `NavItem`s (`path`, `title`,
+`icon`/`glyph`); switching replaces the URL so the back stack does not grow.
 
 The path-missing question is **not** a route: it is a native `<modal>` inside the
 `/init` component (see §2.2).

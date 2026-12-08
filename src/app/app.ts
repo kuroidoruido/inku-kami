@@ -1,16 +1,30 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
 import { SafeAreaProvider, SafeAreaView } from '@ng-native/components';
 import { NativeStackOutlet } from '@ng-native/router';
-import { StatusBar } from '@ng-native/device';
+import { Keyboard, StatusBar } from '@ng-native/device';
+import { filter, map } from 'rxjs';
+import { NavigationBarComponent, NavItem } from './navigation-bar/navigation-bar.ts';
+import logoBlack from '../../assets/logo_black.png';
 
-/** App shell: a native stack outlet; the initial route picks /init or /home (routes.ts). */
+/** The bottom navigation bar's entries: one per main screen (routes.ts). */
+const NAV_ITEMS: readonly NavItem[] = [
+  { path: '/home', title: 'Home', icon: logoBlack },
+  { path: '/settings', title: 'Réglages', glyph: '⚙' },
+];
+
+/** App shell: a native stack outlet with the navigation bar below it, hidden during onboarding. */
 @Component({
-  imports: [NativeStackOutlet, SafeAreaProvider, SafeAreaView],
+  imports: [NativeStackOutlet, NavigationBarComponent, SafeAreaProvider, SafeAreaView],
   selector: 'app-root',
   template: `
     <safe-area-provider>
-      <safe-area-view class="screen">
+      <safe-area-view class="screen" [edges]="{ top: 'maximum', bottom: 'off' }">
         <native-stack-outlet />
+        @if (showBar()) {
+          <app-navigation-bar [items]="navItems" />
+        }
       </safe-area-view>
     </safe-area-provider>
   `,
@@ -31,6 +45,25 @@ import { StatusBar } from '@ng-native/device';
 })
 export class App {
   private readonly statusBar = inject(StatusBar);
+  private readonly router = inject(Router);
+  private readonly keyboard = inject(Keyboard);
+
+  protected readonly navItems = NAV_ITEMS;
+
+  private readonly onOnboarding = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects.startsWith('/init')),
+    ),
+    { initialValue: this.router.url.startsWith('/init') },
+  );
+
+  /**
+   * The bar shows on the main screens only — not on /init onboarding, and not while the
+   * software keyboard is up: as a plain view it leaves no reserved space when hidden, so
+   * no black band is left between the content and the keyboard.
+   */
+  protected readonly showBar = computed(() => !this.onOnboarding() && !this.keyboard.visible());
 
   // Dark status bar icons in light mode and light ones in dark mode. Unclaimed, Android keeps
   // light icons whatever the scheme. Field initializers run once, at construction.
