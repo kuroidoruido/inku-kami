@@ -34,12 +34,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     }
     .screen {
       flex: 1;
-      background-color: #f5f5f7;
-    }
-    @media (prefers-color-scheme: dark) {
-      .screen {
-        background-color: #101014;
-      }
+      background-color: var(--color--bg);
     }
   `,
 })

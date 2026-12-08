@@ -78,21 +78,14 @@ import { CLONE_ERRORS, cloneErrorMessage, normalizeHttpsUrl, normalizeRootPath }
   styleUrls: ['../styles/common.css'],
   styles: `
     :host { flex: 1; }
-    .body { flex: 1; gap: 8px; padding: 24px; }
-    .title { font-size: 28px; font-weight: 700; color: #101014; }
-    .hint { font-size: 15px; color: #5f5f6b; margin-bottom: 8px; }
-    .button { align-items: center; margin-top: 16px; padding: 14px; border-radius: 10px; background-color: #3b6ef5; }
-    .button-secondary { background-color: #d5d5dd; }
-    .modal-card { gap: 10px; margin: 32px; padding: 20px; border-radius: 14px; background-color: #ffffff; }
-    .modal-title { font-size: 18px; font-weight: 700; color: #101014; }
-    .modal-text { font-size: 15px; color: #5f5f6b; }
-    @media (prefers-color-scheme: dark) {
-      .title { color: #ffffff; }
-      .hint, .modal-text { color: #8b8b96; }
-      .modal-card { background-color: #1d1d24; }
-      .modal-title { color: #ffffff; }
-      .button-secondary { background-color: #3a3a44; }
-    }
+    .body { flex: 1; gap: var(--size--half); padding: 24px; }
+    .title { font-size: 28px; font-weight: 700; color: var(--color--text); }
+    .hint { font-size: 15px; color: var(--color--hint); margin-bottom: var(--size--half); }
+    .button { align-items: center; margin-top: var(--size--1); padding: 14px; border-radius: 10px; background-color: var(--color--primary); }
+    .button-secondary { background-color: var(--color--secondary); }
+    .modal-card { gap: 10px; margin: var(--size--2); padding: 20px; border-radius: 14px; background-color: var(--color--surface); }
+    .modal-title { font-size: 18px; font-weight: 700; color: var(--color--text); }
+    .modal-text { font-size: 15px; color: var(--color--hint); }
   `,
 })
 export class InitComponent extends FormPage {

@@ -34,14 +34,10 @@ import { initErrorMessage } from '../repo-config.ts';
   styleUrls: ['../styles/common.css'],
   styles: `
     :host { flex: 1; }
-    .body { flex: 1; gap: 8px; padding: 24px; }
-    .title { font-size: 28px; font-weight: 700; color: #101014; }
-    .hint { font-size: 15px; color: #5f5f6b; margin-bottom: 8px; }
-    .button { align-items: center; margin-top: 16px; padding: 14px; border-radius: 10px; background-color: #3b6ef5; }
-    @media (prefers-color-scheme: dark) {
-      .title { color: #ffffff; }
-      .hint { color: #8b8b96; }
-    }
+    .body { flex: 1; gap: var(--size--half); padding: 24px; }
+    .title { font-size: 28px; font-weight: 700; color: var(--color--text); }
+    .hint { font-size: 15px; color: var(--color--hint); margin-bottom: var(--size--half); }
+    .button { align-items: center; margin-top: var(--size--1); padding: 14px; border-radius: 10px; background-color: var(--color--primary); }
   `,
 })
 export class UsernameComponent extends FormPage {

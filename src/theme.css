@@ -1,0 +1,49 @@
+/* Global design tokens (REFACTO.md §9), passed to mount() as `globalStyles` (main.ts): the one
+   sheet allowed to match any node, which is where `:root` tokens live. Components read them with
+   var(--color--…)/var(--size--…); the dark values below replace the per-component
+   `@media (prefers-color-scheme: dark)` blocks. `rem` is supported by the CSS compiler
+   (1rem = 16pt, the web default; `px` compiles to points, so 1px = 1pt = 1/16rem). */
+:root {
+  /* Spacing / sizing scale (4pt steps of the 16pt rem). */
+  --size--quarter: 0.25rem;
+  --size--half: 0.5rem;
+  --size--1: 1rem;
+  --size--2: 2rem;
+  --size--3: 4rem;
+
+  /* Semantic colours, light scheme (the palette the components hardcoded). */
+  --color--bg: #f5f5f7;
+  --color--surface: #ffffff;
+  --color--text: #101014;
+  --color--text-muted: #6b6b70;
+  --color--hint: #5f5f6b;
+  --color--meta: #6b6b70;
+  --color--primary: #3b6ef5;
+  --color--on-primary: #ffffff;
+  --color--error: #c0392b;
+  --color--success: #1e8e3e;
+  --color--border: #d4d4d8;
+  --color--border-strong: #d5d5dd;
+  --color--secondary: #d5d5dd;
+  --color--input-bg: #ffffff;
+  --color--navbar-bg: #f4f4f7;
+  --color--muted-icon: #8b8b96;
+  --color--black: #101014;
+  --color--white: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color--bg: #101014;
+    --color--surface: #1d1d24;
+    --color--text: #ffffff;
+    --color--text-muted: #a0a0a8;
+    --color--hint: #8b8b96;
+    --color--meta: #a0a0a8;
+    --color--border: #3a3a40;
+    --color--border-strong: #3a3a44;
+    --color--secondary: #3a3a44;
+    --color--input-bg: #1d1d24;
+    --color--navbar-bg: #101014;
+  }
+}

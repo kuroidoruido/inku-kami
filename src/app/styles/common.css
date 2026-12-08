@@ -3,7 +3,8 @@
    in its inline styles, which are compiled after this sheet.
 
    Only the rules byte-identical in all three screens live here (.screen, .label,
-   .input, .error, .button-label + their dark variants). Rules that differ stay
+   .input, .error, .button-label). Colours read the :root tokens of src/theme.css
+   (light and dark), so no dark variants are needed here. Rules that differ stay
    local to each component: .body (settings has no gap/padding), .title/.hint
    (absent from settings), .button (settings has no margin-top, it sits in
    .sticky-header), .button-secondary (absent from username), and the
@@ -11,13 +12,8 @@
    .section-title/.saved/.button-label-dark). :host { flex: 1; } also stays local.
    A shared sheet must be a .css file in styleUrls: the OXC transform compiles
    one file at a time and cannot evaluate an imported const in `styles`. */
-.screen { flex: 1; background-color: #f5f5f7; }
-.label { font-size: 13px; font-weight: 600; color: #101014; margin-top: 8px; }
-.input { background-color: #ffffff; border-radius: 8px; padding: 10px; font-size: 15px; color: #101014; }
-.error { color: #c0392b; font-size: 13px; }
-.button-label { color: #ffffff; font-size: 16px; font-weight: 600; }
-@media (prefers-color-scheme: dark) {
-  .screen { background-color: #101014; }
-  .label { color: #ffffff; }
-  .input { background-color: #1d1d24; color: #ffffff; }
-}
+.screen { flex: 1; background-color: var(--color--bg); }
+.label { font-size: 13px; font-weight: 600; color: var(--color--text); margin-top: var(--size--half); }
+.input { background-color: var(--color--input-bg); border-radius: 8px; padding: 10px; font-size: 15px; color: var(--color--text); }
+.error { color: var(--color--error); font-size: 13px; }
+.button-label { color: var(--color--on-primary); font-size: 16px; font-weight: 600; }

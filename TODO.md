@@ -15,16 +15,20 @@
 - [x] Fix: Navbar visible pendant le load
 - [x] Fix: Sync button always in blue
 - [x] Feat: Can see on home the "reading" books
+- [ ] CI: apk named "inku-kami-vX.Y.Z.apk"
+- [ ] CI: optimize apk ?
 - [ ] Feat: Can open "to read" book list
 - [ ] Feat: Can see all books
 - [ ] Feat: Can navigate to a previous year
 - [ ] Feat: Can add a book using one text field and correct formatting
 - [ ] Feat: Can copy a book entry in the clipboard
 - [ ] Feat: Can change status of an entry (available transitions: "to read" => "reading", "reading" => "read", "reading" => "abandoned")
+- [ ] Feat: Add About section with app version
 
 ## Medium
 
 - [ ] CI: changelog in release note
+- [ ] CI: apk signature
 - [ ] Feat: Can set a color on each book type in settings
 - [ ] Feat: Can define implicit tags
 - [ ] Feat: Can reorder books

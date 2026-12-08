@@ -91,17 +91,12 @@ import { FormPage } from '../form-state.ts';
     :host { flex: 1; }
     .sticky-header { padding: 12px 24px 0; }
     .body { flex: 1; }
-    .section { gap: 8px; padding: 16px 24px 24px; }
-    .section-title { font-size: 20px; font-weight: 700; color: #101014; }
-    .saved { color: #1e8e3e; font-size: 13px; }
-    .button { align-items: center; padding: 14px; border-radius: 10px; background-color: #3b6ef5; }
-    .button-secondary { background-color: #d5d5dd; }
-    .button-label-dark { color: #101014; }
-    @media (prefers-color-scheme: dark) {
-      .section-title { color: #ffffff; }
-      .button-secondary { background-color: #3a3a44; }
-      .button-label-dark { color: #ffffff; }
-    }
+    .section { gap: var(--size--half); padding: var(--size--1) 24px 24px; }
+    .section-title { font-size: 20px; font-weight: 700; color: var(--color--text); }
+    .saved { color: var(--color--success); font-size: 13px; }
+    .button { align-items: center; padding: 14px; border-radius: 10px; background-color: var(--color--primary); }
+    .button-secondary { background-color: var(--color--secondary); }
+    .button-label-dark { color: var(--color--text); }
   `,
 })
 export class SettingsComponent extends FormPage {

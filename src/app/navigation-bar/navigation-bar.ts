@@ -35,11 +35,11 @@ export interface NavItem {
           (press)="open(item)"
         >
           @if (item.icon) {
-            <image class="icon" [source]="item.icon" [style]="{ tintColor: color(item) }" />
+            <image class="icon" [source]="item.icon" [style.tintColor]="color(item)" />
           } @else if (item.glyph) {
-            <text class="glyph" [style]="{ color: color(item) }">{{ item.glyph }}</text>
+            <text class="glyph" [style.color]="color(item)">{{ item.glyph }}</text>
           }
-          <text class="label" [style]="{ color: color(item) }">{{ item.title }}</text>
+          <text class="label" [style.color]="color(item)">{{ item.title }}</text>
         </pressable>
       }
     </view>
@@ -49,17 +49,14 @@ export interface NavItem {
     .bar {
       flex: 1;
       flex-direction: row;
-      padding-top: 8px;
-      border-top: 0.5px solid #d5d5dd;
-      background-color: #f4f4f7;
+      padding-top: var(--size--half);
+      border-top: 0.5px solid var(--color--border-strong);
+      background-color: var(--color--navbar-bg);
     }
     .item { flex: 1; align-items: center; justify-content: center; gap: 2px; }
     .icon { width: 24px; height: 24px; }
     .glyph { font-size: 22px; }
     .label { font-size: 12px; font-weight: 600; }
-    @media (prefers-color-scheme: dark) {
-      .bar { background-color: #101014; border-top-color: #3a3a44; }
-    }
   `,
 })
 export class NavigationBarComponent {
@@ -88,8 +85,9 @@ export class NavigationBarComponent {
     return url === item.path || url.startsWith(`${item.path}/`);
   }
 
+  /** The tab's tint as a theme token: a bound declaration reads a var() as its whole value. */
   protected color(item: NavItem): string {
-    return this.isActive(item) ? '#3b6ef5' : '#8b8b96';
+    return this.isActive(item) ? 'var(--color--primary)' : 'var(--color--muted-icon)';
   }
 
   protected open(item: NavItem): void {

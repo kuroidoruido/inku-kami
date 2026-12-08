@@ -11,7 +11,9 @@ import { mount } from '@ng-native/platform';
 import { provideNativeRouter } from '@ng-native/router';
 import { currentConditions, deviceTokens, watchConditions } from '@ng-native/device';
 import { getFabricUIManager, registerPlatformComponents } from '@ng-native/fabric';
+import { styleSheetOf } from '@ng-native/fabric';
 import { App } from './app/app.ts';
+import { GlobalStyles } from './app/global-styles.ts';
 import { routes } from './app/routes.ts';
 import { ConnectionService } from './app/services/connection.service.ts';
 import { SecureStoreConnectionService } from './app/services/connection.secure-store.ts';
@@ -29,6 +31,10 @@ const mountOptions = () => ({
   ],
   // Colours, as the integers the platform wants.
   processColor,
+  // The global sheet with the :root tokens (src/theme.css, carried by GlobalStyles): the one
+  // rules of which may match any node whatever component created it. Read at module scope,
+  // after the class declaration — a static self-read inside the class returns null.
+  globalStyles: styleSheetOf(GlobalStyles),
   // What `@media` resolves against. Without it every media query is false and a responsive
   // layout renders as its smallest case.
   conditions: currentConditions(),

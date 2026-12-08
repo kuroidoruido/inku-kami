@@ -41,20 +41,14 @@ import { greetingAt } from '../services/greeting.ts';
   `,
   styles: `
     :host { flex: 1; }
-    .screen { flex: 1; background-color: #f5f5f7; }
+    .screen { flex: 1; background-color: var(--color--bg); }
     .body { flex: 1; padding: 24px; }
-    .greeting { font-size: 28px; font-weight: 700; color: #101014; margin: 16px 0 28px; }
-    .section-title { font-size: 18px; font-weight: 700; color: #101014; margin: 16px 0 8px; }
-    .divider { height: 1px; background-color: #d4d4d8; margin: 12px 0 0; }
-    .item { padding: 8px 0; }
-    .item-title { font-size: 16px; color: #101014; }
-    .item-meta { font-size: 13px; color: #6b6b70; }
-    @media (prefers-color-scheme: dark) {
-      .screen { background-color: #101014; }
-      .greeting, .section-title, .item-title { color: #ffffff; }
-      .item-meta { color: #a0a0a8; }
-      .divider { background-color: #3a3a40; }
-    }
+    .greeting { font-size: 28px; font-weight: 700; color: var(--color--text); margin: var(--size--1) 0 28px; }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin: var(--size--1) 0 var(--size--half); }
+    .divider { height: 1px; background-color: var(--color--border); margin: 12px 0 0; }
+    .item { padding: var(--size--half) 0; }
+    .item-title { font-size: 16px; color: var(--color--text); }
+    .item-meta { font-size: 13px; color: var(--color--text-muted); }
   `,
 })
 export class HomeComponent {

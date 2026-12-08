@@ -7,10 +7,13 @@ Companion to `AGENTS.md` (ng-native/Angular rules), `archi.md` (architecture) an
 
 ```
 src/
-├── main.ts                     # mount() + providers (provideNativeRouter, service impls)
+├── main.ts                     # mount() + providers (provideNativeRouter, service impls) + globalStyles: styleSheetOf(GlobalStyles)
+├── theme.css                   # :root design tokens (--size--*, --color--*) with dark @media overrides, carried by app/global-styles.ts
+├── assets.d.ts                 # module declaration for asset imports (*.png)
 ├── shims.ts                    # global Buffer / process.platform for isomorphic-git
 └── app/
     ├── app.ts                  # root shell: <native-stack-outlet />
+    ├── global-styles.ts        # never-rendered carrier component whose styleUrls (../theme.css) compile to the sheet main.ts passes as globalStyles
     ├── routes.ts               # routes + initial-redirect guard + usernameResolver
     ├── form-state.ts           # shared Signal Forms field-state helpers + FormPage base class (attempted + error wrappers) extended by init/settings/username
     ├── app.test.ts             # Node tests (render/screen/userEvent)
@@ -42,6 +45,11 @@ src/
             ├── sync.test.ts    # Node tests for GitService.sync() (pull --rebase then push)
             └── paths.test.ts   # Node unit tests for the pure helpers
 ```
+
+Colours and the 4/8/16/32/64 pt sizes are not hardcoded in components any more: they read the
+`:root` tokens of `src/theme.css` (`var(--color--…)`, `var(--size--…)`), whose
+`@media (prefers-color-scheme: dark)` block carries the dark palette, so components carry no
+dark overrides of their own.
 
 ## 2. Logging
 
