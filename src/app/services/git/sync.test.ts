@@ -6,6 +6,7 @@ import {
   InitOutcome,
   PullRebaseOutcome,
   PushOutcome,
+  SyncNowOutcome,
 } from '../git.service.ts';
 
 /** Minimal concrete GitService recording the order of pull/push calls. */
@@ -28,6 +29,9 @@ function fakeGit(pull: PullRebaseOutcome, push: PushOutcome) {
     override async push(): Promise<PushOutcome> {
       calls.push('push');
       return push;
+    }
+    override async commitAndSync(): Promise<SyncNowOutcome> {
+      return { ok: true, committed: false, result: 'up-to-date' };
     }
     override async initUsername(_username: string): Promise<InitOutcome> {
       return { ok: true };

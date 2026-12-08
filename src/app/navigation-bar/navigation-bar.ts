@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { Image, Pressable, Text, View } from '@ng-native/components';
+import { Image, type ImageSource, Pressable, Text, View } from '@ng-native/components';
 import { SafeArea } from '@ng-native/device';
 import { filter, map } from 'rxjs';
 
@@ -11,7 +11,7 @@ export interface NavItem {
   readonly path: string;
   readonly title: string;
   /** A `require()`d image asset, resolved by `<image>`'s `source` input. */
-  readonly icon?: unknown;
+  readonly icon?: ImageSource;
   /** A text glyph, when there is no asset (e.g. '⚙'). */
   readonly glyph?: string;
 }
