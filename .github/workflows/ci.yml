@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  # PRs: tests + APK build (artefact téléchargeable) — no tag, no GitHub release.
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # attach the APK to the release on tag pushes
+
+jobs:
+  test:
+    name: Test & typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+
+  build-apk:
+    name: Build release APK
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android-sdk@v3
+        with:
+          accept-licenses: true
+      - run: npm ci
+      # On a tag, the tag is the version: v1.2.3 → versionName 1.2.3 (and the GitHub release
+      # is named after the tag). versionCode is the build timestamp so it always increases.
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e "const fs=require('fs');const p='app.json';const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[1];fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')" "$VER"
+          sed -i "s/versionName \".*\"/versionName \"$VER\"/" android/app/build.gradle
+          sed -i "s/versionCode .*/versionCode $(date +%s)/" android/app/build.gradle
+      # Bundles the JS into the APK (Expo's gradle task runs as part of assembleRelease).
+      - run: cd android && ./gradlew assembleRelease
+      # On PRs this is what validates the build: the APK is downloadable from the run.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+  release:
+    name: Publish GitHub release
+    needs: build-apk
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-release
+          path: apk
+      - name: Attach APK to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }} # the tag, e.g. v1.2.3
+          files: apk/app-release.apk

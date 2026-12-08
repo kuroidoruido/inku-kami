@@ -1,34 +1,24 @@
-# My Angular Native app
+# Inku Kami
 
-An Angular app rendering real native views, created from `@ng-native/template`.
+Inku Kami is an Android app for your **PAL (Pile À Lire)** — a to-read stack backed by a git
+repo (your "second brain"). Angular Native renders real native Android views; the PAL files
+(`2026.md`, …) live in the repo and sync with `commit → pull --rebase → push`.
+
+- Onboarding (`/init`): pick the git repo (HTTPS URL, forge login, PAT, optional subfolder).
+- Home (`/home`): greeting; PAL lists come later.
+- Settings (`/settings`): change your display name, sync the repo, edit the repo connection.
+
+## Develop
 
 ```sh
-npm start          # Metro; scan the QR code with Expo Go, or press a for the Android emulator
-npm run android    # straight to the Android emulator
-npm test           # the example test in src/app/app.test.ts, in Node with no simulator
+npm start        # Metro; press a for the Android emulator, or scan the QR in Expo Go
+npm run android  # Android emulator
+npm test         # Vitest in Node, no emulator needed
 npm run typecheck
 ```
 
-`src/app/app.ts` is the root component and `src/main.ts` mounts it. Expo Go is enough for development; a
-release build or a native module Expo Go does not include needs a development build
-(`npx expo run:android`).
+## Releases
 
-To run tests inside the app, on real native views, run the `android` Vitest project,
-which starts Metro, builds the app and opens it on an emulator itself
-(`src/app/app.device.ts` is the example):
-
-```sh
-npx vitest --project android
-```
-
-The first run builds a development build, which takes some minutes and needs the
-Android SDK; later runs reuse it. `npm test` runs the Node project, `node`, alone.
-
-The app targets Android, so `npm run web`, which `create-expo-app` suggests as it finishes,
-only says so and exits. Angular Native components can also render in a browser, set up as
-https://ng-native.com/packages/web#beside-a-native-app describes.
-
-`AGENTS.md` tells a coding agent how this framework differs from the web Angular it knows
-(Claude Code reads it through `CLAUDE.md`). Add your own conventions to it as the app grows.
-
-Docs: https://ng-native.com
+Push a tag `v*` and CI runs the tests, builds the release APK
+(`android/gradlew assembleRelease`) and attaches it to the GitHub release. Releases with an
+APK are indexed automatically by [Komi Store](https://github.com/komi-store/komi-store).
