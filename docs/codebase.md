@@ -14,7 +14,7 @@ src/
     ├── routes.ts               # routes + initial-redirect guard + usernameResolver
     ├── form-state.ts           # shared Signal Forms field-state helpers
     ├── app.test.ts             # Node tests (render/screen/userEvent)
-    ├── repo-config.ts          # pure repo-config helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath) — no component imports
+    ├── repo-config.ts          # pure repo-config helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath, cloneErrorMessage, initErrorMessage) — no component imports
     ├── repo-config.test.ts     # Node unit tests for the pure repo-config helpers
     ├── init/init.ts            # /init onboarding form + path-missing <modal>
     ├── username/username.ts    # /init/username display-name step

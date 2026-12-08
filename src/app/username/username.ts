@@ -4,6 +4,7 @@ import { FormField, form, required } from '@angular/forms/signals';
 import { Pressable, SafeAreaView, Text, TextInput, View } from '@ng-native/components';
 import { GitService } from '../services/git.service.ts';
 import { showInvalid as isInvalid } from '../form-state.ts';
+import { initErrorMessage } from '../repo-config.ts';
 
 /** Second onboarding step for a repo where Inku Kami is not initialized yet. */
 @Component({
@@ -20,14 +21,8 @@ import { showInvalid as isInvalid } from '../form-state.ts';
         @if (attempted() && showInvalid(f.username)) {
           <text class="error">Nom requis</text>
         }
-        @if (error() === 'conflict') {
-          <text class="error">Conflit avec le dépôt distant : résolvez-le puis réessayez.</text>
-        } @else if (error() === 'auth') {
-          <text class="error">Accès refusé (401/403) : vérifiez le token (PAT classique : scope « repo » ; PAT fine-grained : « Contents: read and write » sur ce dépôt).</text>
-        } @else if (error() === 'io') {
-          <text class="error">Erreur locale lors de l'écriture des fichiers. Réessayez.</text>
-        } @else if (error()) {
-          <text class="error">Échec de l'envoi (push). Réessayez.</text>
+        @if (error()) {
+          <text class="error">{{ errorMessage() }}</text>
         }
 
         <pressable accessibilityRole="button" class="button" [disabled]="busy()" (press)="onSubmit()">
@@ -70,6 +65,11 @@ export class UsernameComponent {
 
   protected showInvalid(field: unknown): boolean {
     return isInvalid(field);
+  }
+
+  protected errorMessage(): string {
+    const error = this.error();
+    return error ? initErrorMessage(error) : '';
   }
 
   protected async onSubmit(): Promise<void> {

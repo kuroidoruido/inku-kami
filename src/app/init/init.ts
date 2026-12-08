@@ -19,7 +19,7 @@ import {
   fieldErrorMessage as fieldErrorMessageOf,
   showFieldError as shouldShowFieldError,
 } from '../form-state.ts';
-import { CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
+import { CLONE_ERRORS, cloneErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 
 @Component({
   imports: [FormField, Modal, Pressable, SafeAreaView, Text, TextInput, View],
@@ -153,11 +153,7 @@ export class InitComponent {
     const outcome = await this.git.clone({ remoteUrl: url, repoUsername, token });
     if (!outcome.ok) {
       this.busy.set(false);
-      this.error.set(
-        outcome.error === 'internal'
-          ? `Erreur interne : ${outcome.detail ?? 'inconnue'} (voir les logs [inku-kami:git.*])`
-          : CLONE_ERRORS[outcome.error] + (outcome.detail ? ` (${outcome.detail})` : ''),
-      );
+      this.error.set(cloneErrorMessage(outcome));
       return;
     }
     this.pendingBranch.set(outcome.branch);

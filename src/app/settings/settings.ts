@@ -4,7 +4,7 @@ import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-
 import { ConnectionInfo, ConnectionService, tokenKeyFor } from '../services/connection.service.ts';
 import { Keyboard } from '@ng-native/device';
 import { GitService } from '../services/git.service.ts';
-import { CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
+import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { showFieldError as shouldShowFieldError, fieldErrorMessage as fieldErrorMessageOf } from '../form-state.ts';
 
 /**
@@ -219,11 +219,7 @@ export class SettingsComponent {
       const outcome = await this.git.clone({ remoteUrl: url, repoUsername, token });
       if (!outcome.ok) {
         this.busy.set(false);
-        this.error.set(
-          outcome.error === 'internal'
-            ? `Erreur interne : ${outcome.detail ?? 'inconnue'} (voir les logs [inku-kami:git.*])`
-            : CLONE_ERRORS[outcome.error] + (outcome.detail ? ` (${outcome.detail})` : ''),
-        );
+        this.error.set(cloneErrorMessage(outcome));
         return;
       }
       const info: ConnectionInfo = {
@@ -242,15 +238,7 @@ export class SettingsComponent {
     const outcome = await this.git.initUsername(username.trim());
     this.busy.set(false);
     if (!outcome.ok) {
-      this.error.set(
-        outcome.error === 'conflict'
-          ? 'Conflit avec le dépôt distant : résolvez-le puis réessayez.'
-          : outcome.error === 'auth'
-            ? "Accès refusé (401/403) : vérifiez le token (PAT avec droits d'écriture sur ce dépôt)."
-            : outcome.error === 'io'
-              ? "Erreur locale lors de l'écriture des fichiers. Réessayez."
-              : "Échec de l'envoi (push). Réessayez.",
-      );
+      this.error.set(initErrorMessage(outcome.error));
       return;
     }
     this.saved.set(true);
