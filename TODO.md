@@ -16,7 +16,7 @@
 - [x] Fix: Sync button always in blue
 - [x] Feat: Can see on home the "reading" books
 - [x] CI: apk named "inku-kami-vX.Y.Z.apk"
-- [ ] CI: optimize apk ?
+- [x] CI: optimize apk ?
 - [ ] Feat: Can open "to read" book list
 - [ ] Feat: Can see all books
 - [ ] Feat: Can navigate to a previous year

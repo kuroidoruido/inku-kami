@@ -37,7 +37,8 @@
     "plugins": [
       "@ng-native/metro",
       "expo-secure-store",
-      "./plugins/with-apk-name.js"
+      "./plugins/with-apk-name.js",
+      "./plugins/with-release-optimizations.js"
     ]
   }
 }
