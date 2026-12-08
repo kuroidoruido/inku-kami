@@ -5,6 +5,7 @@ import { expect, test, vi } from 'vitest';
 import { Subject } from 'rxjs';
 import { greetingAt } from '../domain/greeting.ts';
 import type { ConnectionInfo } from '../domain/connection.ts';
+import { AppInfoPort } from '../domain/ports/app-info.port.ts';
 import { ClockPort } from '../domain/ports/clock.port.ts';
 import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
 import { GitPort } from '../domain/ports/git.port.ts';
@@ -95,6 +96,7 @@ function mocks(overrides?: {
     { provide: GitPort, useValue: git },
     { provide: ConnectionStorePort, useValue: connection },
     { provide: ClockPort, useValue: { now: () => new Date() } },
+    { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
   return { cloneRepo, initUsername, sync, commitAndSync, git, connection, navigate, providers };
@@ -510,6 +512,16 @@ test('settings: prefilled with the resolved username, save writes it via the ini
 
   await waitFor(() => expect(initUsername.run).toHaveBeenCalledWith('Kuroi'));
   await waitFor(() => expect(screen.getByText('Enregistré.')).toBeTruthy());
+});
+
+test('settings: À propos de section at the end shows the app version from the manifest', async () => {
+  const { connection, providers } = mocks();
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  expect(screen.getByText('À propos de')).toBeTruthy();
+  expect(screen.getByText('Version')).toBeTruthy();
+  expect(screen.getByText('1.2.3')).toBeTruthy();
 });
 
 test('settings: empty username is rejected client-side, no save', async () => {

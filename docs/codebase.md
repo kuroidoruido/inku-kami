@@ -25,7 +25,8 @@ src/
 │   ├── ports/
 │   │   ├── git.port.ts         # GitPort: git primitives (fetch, resolveRef, cherryPick, statusMatrix…) + types ServerRef/Commit/StatusRow/Credentials
 │   │   ├── connection-store.port.ts  # ConnectionStorePort: has/save/get/getToken
-│   │   └── clock.port.ts       # ClockPort: now(): Date
+│   │   ├── clock.port.ts       # ClockPort: now(): Date
+│   │   └── app-info.port.ts    # AppInfoPort: version() — the bundled manifest's version
 │   └── workflows/              # @Injectable() use cases injecting the ports (the business rules)
 │       ├── clone-repo.ts       # clone + default-branch detection + rootPathExists
 │       ├── sync.ts             # the pull --rebase algorithm (fetch, resolveRef, merge base, fast-forward, cherry-pick replay) + push + sync
@@ -49,7 +50,7 @@ src/
 │   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all) + Voir plus → /pal
 │   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼), back button (Retour) + year, resolved pal input
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit)
-│   ├── settings/settings.ts    # /settings: save via the SaveSettings use case, Sync button via CommitAndSync, sticky save button
+│   ├── settings/settings.ts    # /settings: Profil + Dépôt (Sync via CommitAndSync) + À propos de (version via AppInfoPort), sticky save button
 │   ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
 │   └── styles/
 │       ├── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
@@ -63,7 +64,8 @@ src/
     │   ├── http-traced.ts      # http client wrapper logging info/refs + upload-pack traffic
     │   └── git-errors.ts       # cloneError/pullError/pushError/toGitError: raw isomorphic-git error → domain kind
     ├── secure-store/connection-store.adapter.ts  # expo-secure-store behind ConnectionStorePort
-    └── clock.adapter.ts        # SystemClockAdapter: new Date()
+    ├── clock.adapter.ts        # SystemClockAdapter: new Date()
+    └── app-info.adapter.ts     # ExpoAppInfoAdapter: Constants.expoConfig.version (expo-constants)
 ```
 
 The hexagonal rules are enforced by `src/architecture.test.ts` (ArchUnitTS, run in the node

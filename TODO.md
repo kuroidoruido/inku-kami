@@ -24,7 +24,7 @@
 - [ ] Feat: Can add a book using one text field and correct formatting
 - [ ] Feat: Can copy a book entry in the clipboard
 - [ ] Feat: Can change status of an entry (available transitions: "to read" => "reading", "reading" => "read", "reading" => "abandoned")
-- [ ] Feat: Add About section with app version
+- [x] Feat: Add About section with app version
 
 ## Medium
 

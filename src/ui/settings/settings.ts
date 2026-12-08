@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
+import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { CommitAndSync } from '../../domain/workflows/commit-and-sync.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
@@ -10,9 +11,10 @@ import { FormPage } from '../form-state.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 
 /**
- * Settings screen: one section per settings group — "Profil" (display name) and "Dépôt"
- * (Sync button + the repo's connection info, as on /init). The save button sits in a header
- * above the scroll view, so it stays visible (sticky) whatever the content scrolls to.
+ * Settings screen: one section per settings group — "Profil" (display name), "Dépôt"
+ * (Sync button + the repo's connection info, as on /init) and "À propos de" (the app
+ * version, last). The save button sits in a header above the scroll view, so it stays
+ * visible (sticky) whatever the content scrolls to.
  *
  * Saving with changed repo info reloads the repo: re-clone from the new remote, then store
  * the new connection entry.
@@ -58,6 +60,12 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
             [attempted]="attempted()" />
         </view>
 
+        <view class="section">
+          <text class="section-title">À propos de</text>
+          <text class="label">Version</text>
+          <text class="version">{{ version }}</text>
+        </view>
+
         @if (error()) {
           <text class="error">{{ error() }}</text>
         }
@@ -78,6 +86,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
     .button { align-items: center; padding: 14px; border-radius: 10px; background-color: var(--color--primary); }
     .button-secondary { background-color: var(--color--secondary); }
     .button-label-dark { color: var(--color--text); }
+    .version { font-size: 15px; color: var(--color--text-muted); }
   `,
 })
 export class SettingsComponent extends FormPage {
@@ -85,6 +94,10 @@ export class SettingsComponent extends FormPage {
   private readonly saveSettings = inject(SaveSettings);
   private readonly store = inject(ConnectionStorePort);
   private readonly keyboard = inject(Keyboard);
+  private readonly appInfo = inject(AppInfoPort);
+
+  /** App version from the bundled manifest — the git tag's version in a built APK (CI sets it). */
+  protected readonly version = this.appInfo.version() ?? 'inconnue';
 
   /**
    * While the keyboard is up, pad the page's bottom by the keyboard height (measured 254 dp

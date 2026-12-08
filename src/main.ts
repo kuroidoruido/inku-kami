@@ -15,6 +15,7 @@ import { styleSheetOf } from '@ng-native/fabric';
 import { App } from './ui/app.ts';
 import { GlobalStyles } from './ui/global-styles.ts';
 import { routes } from './ui/routes.ts';
+import { AppInfoPort } from './domain/ports/app-info.port.ts';
 import { ClockPort } from './domain/ports/clock.port.ts';
 import { ConnectionStorePort } from './domain/ports/connection-store.port.ts';
 import { GitPort } from './domain/ports/git.port.ts';
@@ -24,6 +25,7 @@ import { InitUsername } from './domain/workflows/init-username.ts';
 import { LoadHome } from './domain/workflows/load-home.ts';
 import { SaveSettings } from './domain/workflows/save-settings.ts';
 import { Sync } from './domain/workflows/sync.ts';
+import { ExpoAppInfoAdapter } from './infrastructure/app-info.adapter.ts';
 import { SystemClockAdapter } from './infrastructure/clock.adapter.ts';
 import { IsomorphicGitAdapter } from './infrastructure/git/git.adapter.ts';
 import { SecureStoreConnectionAdapter } from './infrastructure/secure-store/connection-store.adapter.ts';
@@ -42,6 +44,7 @@ const mountOptions = () => ({
     { provide: GitPort, useClass: IsomorphicGitAdapter },
     { provide: ConnectionStorePort, useClass: SecureStoreConnectionAdapter },
     { provide: ClockPort, useClass: SystemClockAdapter },
+    { provide: AppInfoPort, useClass: ExpoAppInfoAdapter },
     // Domain use cases.
     CloneRepo,
     Sync,
