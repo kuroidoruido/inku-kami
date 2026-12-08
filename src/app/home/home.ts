@@ -1,8 +1,8 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
-import { coversDate, itemsOf, parsePal, PalItem } from '../pal/pal.ts';
-import { GitService } from '../services/git.service.ts';
+import { PalItem } from '../pal/pal.ts';
 import { greetingAt } from '../services/greeting.ts';
+import { PalData } from './home-data.ts';
 
 /**
  * Home screen: the greeting, then the current year's PAL (docs/file-format.md §4) —
@@ -55,31 +55,15 @@ export class HomeComponent {
   /** Resolved by `usernameResolver` on the /home route (routes.ts). */
   protected readonly username = input.required<string>();
 
-  private readonly git = inject(GitService);
+  /** Resolved by `palResolver` on the /home route (routes.ts). */
+  protected readonly pal = input.required<PalData>();
 
   /** READING items of the current PAL year's file. */
-  protected readonly reading = signal<PalItem[]>([]);
+  protected readonly reading = computed(() => this.pal().reading);
   /** TO_READ items of the current PAL year's file. */
-  protected readonly toRead = signal<PalItem[]>([]);
+  protected readonly toRead = computed(() => this.pal().toRead);
   /** `implicitTags.source` from config.json: the source value not worth displaying. */
-  private readonly implicitSource = signal<string | null>(null);
-
-  constructor() {
-    // The PAL year does not coincide with the calendar year (frontmatter startOfYear/endOfYear,
-    // docs/file-format.md §4): among the neighbouring files, use the one whose range covers today,
-    // falling back to the calendar-year file when none does.
-    const now = new Date();
-    const year = now.getFullYear();
-    const years = [year - 1, year, year + 1];
-    void Promise.all(years.map((y) => this.git.readPal(y))).then((sources) => {
-      const pals = sources.map((source, i) => (source ? parsePal(source, `${years[i]}.md`) : null));
-      const current = pals.find((pal) => pal && coversDate(pal, now)) ?? pals[1];
-      if (!current) return;
-      this.reading.set(itemsOf(current, 'READING'));
-      this.toRead.set(itemsOf(current, 'TO_READ'));
-    });
-    void this.git.readImplicitTags().then((tags) => this.implicitSource.set(tags['source'] ?? null));
-  }
+  private readonly implicitSource = computed(() => this.pal().implicitSource);
 
   /** French typography: narrow no-break space before "!". */
   protected readonly line = computed(() => {

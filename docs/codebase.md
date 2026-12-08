@@ -14,7 +14,7 @@ src/
 └── app/
     ├── app.ts                  # root shell: <native-stack-outlet />
     ├── global-styles.ts        # never-rendered carrier component whose styleUrls (../theme.css) compile to the sheet main.ts passes as globalStyles
-    ├── routes.ts               # routes + initial-redirect guard + usernameResolver
+    ├── routes.ts               # routes + initial-redirect guard + usernameResolver + palResolver
     ├── form-state.ts           # shared Signal Forms field-state helpers + FormPage base class (attempted + error wrappers) extended by init/settings/username
     ├── app.test.ts             # Node tests (render/screen/userEvent)
     ├── repo-config.ts          # pure repo-config helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath, cloneErrorMessage, initErrorMessage) — no component imports
@@ -22,7 +22,8 @@ src/
     ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
     ├── init/init.ts            # /init onboarding form + path-missing <modal>
     ├── username/username.ts    # /init/username display-name step
-    ├── home/home.ts            # /home greeting + En cours / À lire PAL sections
+    ├── home/home.ts            # /home greeting + En cours / À lire PAL sections (pal input)
+    ├── home/home-data.ts       # PalData: the /home palResolver's resolved data (reading, toRead, implicitSource)
     ├── pal/
     │   ├── pal.ts              # PAL file parser (docs/file-format.md §4) — pure module
     │   └── pal.test.ts         # parser tests against the spec example
@@ -81,7 +82,7 @@ logged as `hasToken: true/false`.
   `changeDetection`.
 - Zoneless: all state is `signal()`/`computed()`/`form()`; **no lifecycle hooks**
   anywhere (initial async loads go through route resolvers + `input()`, e.g. the
-  `usernameResolver` on `/home` with `withComponentInputBinding()`).
+  `usernameResolver` and `palResolver` on `/home` with `withComponentInputBinding()`).
 - Dependency injection with `inject()` field initializers, never `constructor()`.
 - No manual `.subscribe()`; no RxJS state.
 - Native elements lowercase and imported per component; `[style]` takes a RN style object;

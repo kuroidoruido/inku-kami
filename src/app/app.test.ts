@@ -4,7 +4,8 @@ import { Router } from '@angular/router';
 import { expect, test, vi } from 'vitest';
 import { Subject } from 'rxjs';
 import { HomeComponent } from './home/home.ts';
-import { initialRedirect, routes, usernameResolver } from './routes.ts';
+import { PalData } from './home/home-data.ts';
+import { initialRedirect, palResolver, routes, usernameResolver } from './routes.ts';
 import { SettingsComponent } from './settings/settings.ts';
 import { NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
 import { InitComponent } from './init/init.ts';
@@ -47,6 +48,16 @@ function mocks(overrides?: { username?: string | null; pal?: string | null; impl
   ];
   return { git, connection, navigate, providers };
 }
+
+/** Runs palResolver against the mocked providers, as the /home route's resolve would. */
+function resolvePal(providers: unknown[]): Promise<PalData> {
+  return runInInjectionContext(Injector.create({ providers: providers as never }), () =>
+    palResolver({} as never, {} as never),
+  ) as Promise<PalData>;
+}
+
+/** Empty PAL data, for rendering HomeComponent without exercising the resolver. */
+const EMPTY_PAL: PalData = { reading: [], toRead: [], implicitSource: null };
 
 async function fillAndSubmit() {
   const user = userEvent.setup();
@@ -168,7 +179,7 @@ test('init: fields carry autofill hints for password managers', async () => {
 
 test('home: greets the username resolved on the route', async () => {
   const { providers } = mocks({ username: 'Camille' });
-  await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: EMPTY_PAL } });
 
   await waitFor(() => expect(screen.getByText(/^(Bonjour|Bonsoir), Camille/)).toBeTruthy());
 });
@@ -189,7 +200,8 @@ test('home: shows En cours and À lire sections from the current year PAL', asyn
     '',
   ].join('\n');
   const { git, providers } = mocks({ username: 'Camille', pal });
-  await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
 
   await waitFor(() => expect(screen.getByText('En cours')).toBeTruthy());
   expect(git.readPal).toHaveBeenCalledWith(year);
@@ -211,7 +223,8 @@ test('home: the PAL year is the file whose frontmatter range covers today, not t
   const pal = [`---`, `startOfYear: ${start}`, `endOfYear: ${end}`, `---`, '', `## READING`, '', '- Livre en cours ((roman))', ''].join('\n');
   const { git, providers } = mocks({ username: 'Camille' });
   git.readPal.mockImplementation((y: number) => Promise.resolve(y === year - 1 ? pal : null));
-  await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
 
   await waitFor(() => expect(screen.getByText('Livre en cours')).toBeTruthy());
   expect(git.readPal).toHaveBeenCalledWith(year - 1);
@@ -232,7 +245,8 @@ test('home: divider between the two sections; source shown only when not the imp
     '',
   ].join('\n');
   const { providers } = mocks({ username: 'Camille', pal, implicitTags: { source: 'Ma bibliothèque' } });
-  await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
 
   await waitFor(() => expect(screen.getByText('En cours')).toBeTruthy());
   expect(screen.getByTestId('pal-divider')).toBeTruthy();
