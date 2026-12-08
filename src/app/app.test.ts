@@ -32,11 +32,13 @@ test('normalizeRootPath strips slashes, empty means repo root', () => {
   expect(normalizeRootPath('  ')).toBe('');
 });
 
-function mocks(overrides?: { username?: string | null }) {
+function mocks(overrides?: { username?: string | null; pal?: string | null; implicitTags?: Record<string, string> }) {
   const git = {
     clone: vi.fn().mockResolvedValue({ ok: true, branch: 'main' }),
     rootPathExists: vi.fn().mockResolvedValue(true),
     readUsername: vi.fn().mockResolvedValue(overrides?.username ?? null),
+    readPal: vi.fn().mockResolvedValue(overrides?.pal ?? null),
+    readImplicitTags: vi.fn().mockResolvedValue(overrides?.implicitTags ?? {}),
     pullRebase: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
     push: vi.fn().mockResolvedValue({ ok: true }),
     sync: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
@@ -181,6 +183,73 @@ test('home: greets the username resolved on the route', async () => {
   await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
 
   await waitFor(() => expect(screen.getByText(/^(Bonjour|Bonsoir), Camille/)).toBeTruthy());
+});
+
+test('home: shows En cours and À lire sections from the current year PAL', async () => {
+  const year = new Date().getFullYear();
+  const pal = [
+    `# ${year}`,
+    '',
+    '## READING',
+    '',
+    '- Le Halo des Ombres ((roman)) [auteur = Viviane De Clairval]',
+    '',
+    '## TO READ',
+    '',
+    '- Sandman Tome 1 ((comics)) [auteur = Neil Gaiman] [language = english]',
+    '- One Piece Tome 9 ((manga)) [auteur = Eiichiro Oda]',
+    '',
+  ].join('\n');
+  const { git, providers } = mocks({ username: 'Camille', pal });
+  await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
+
+  await waitFor(() => expect(screen.getByText('En cours')).toBeTruthy());
+  expect(git.readPal).toHaveBeenCalledWith(year);
+  expect(screen.getByText('Le Halo des Ombres')).toBeTruthy();
+  expect(screen.getByText('À lire')).toBeTruthy();
+  expect(screen.getByText('Sandman Tome 1')).toBeTruthy();
+  expect(screen.getByText('One Piece Tome 9')).toBeTruthy();
+  expect(screen.getByText('Viviane De Clairval, roman')).toBeTruthy();
+});
+
+test('home: the PAL year is the file whose frontmatter range covers today, not the calendar year', async () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  // A PAL year on the previous calendar year's file, whose frontmatter range covers today
+  // (the calendar-year file itself returns null here).
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const start = day(new Date(now.getTime() - 30 * 864e5));
+  const end = day(new Date(now.getTime() + 30 * 864e5));
+  const pal = [`---`, `startOfYear: ${start}`, `endOfYear: ${end}`, `---`, '', `## READING`, '', '- Livre en cours ((roman))', ''].join('\n');
+  const { git, providers } = mocks({ username: 'Camille' });
+  git.readPal.mockImplementation((y: number) => Promise.resolve(y === year - 1 ? pal : null));
+  await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
+
+  await waitFor(() => expect(screen.getByText('Livre en cours')).toBeTruthy());
+  expect(git.readPal).toHaveBeenCalledWith(year - 1);
+  expect(git.readPal).toHaveBeenCalledWith(year);
+  expect(git.readPal).toHaveBeenCalledWith(year + 1);
+});
+
+test('home: divider between the two sections; source shown only when not the implicit one', async () => {
+  const pal = [
+    '## READING',
+    '',
+    '- Le livre en cours ((roman))',
+    '',
+    '## TO READ',
+    '',
+    '- Biblio implicite {Ma bibliothèque}',
+    '- Kindle explicite {Kindle Scribe}',
+    '',
+  ].join('\n');
+  const { providers } = mocks({ username: 'Camille', pal, implicitTags: { source: 'Ma bibliothèque' } });
+  await render(HomeComponent, { providers, inputs: { username: 'Camille' } });
+
+  await waitFor(() => expect(screen.getByText('En cours')).toBeTruthy());
+  expect(screen.getByTestId('pal-divider')).toBeTruthy();
+  expect(screen.getByText('Kindle Scribe')).toBeTruthy();
+  expect(screen.queryByText('Ma bibliothèque')).toBeNull();
 });
 
 test('usernameResolver: git username wins, connection repoUsername is the fallback, empty otherwise', async () => {

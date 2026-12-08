@@ -14,7 +14,7 @@
 - [x] Fix: scroll quand champ ouvert
 - [x] Fix: Navbar visible pendant le load
 - [x] Fix: Sync button always in blue
-- [ ] Feat: Can see on home the "reading" books
+- [x] Feat: Can see on home the "reading" books
 - [ ] Feat: Can open "to read" book list
 - [ ] Feat: Can see all books
 - [ ] Feat: Can navigate to a previous year
@@ -24,7 +24,10 @@
 
 ## Medium
 
+- [ ] CI: changelog in release note
+- [ ] Feat: Can set a color on each book type in settings
 - [ ] Feat: Can define implicit tags
+- [ ] Feat: Can reorder books
 - [ ] Feat: Can have autocompletion on tags
 - [ ] Feat: Can see stats by year or globally on book type
 - [ ] Feat: Can see stats on bought state
@@ -39,3 +42,4 @@
 - [ ] Feat: Can see the app in light/dark/system
 - [ ] Feat: Can see the app in French/English
 - [ ] Feat: Detect series
+- [ ] Feat: "Order game" (put 2 books on screen, decide your preference, make comparison up to reading stack is sorted)

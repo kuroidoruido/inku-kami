@@ -143,6 +143,33 @@ export class IsomorphicGitService extends GitService {
     }
   }
 
+  override async readPal(year: number): Promise<string | null> {
+    const info = await this.connection.get();
+    if (!info) return null;
+    const path = info.rootPath ? `${WORK_DIR}/${info.rootPath}/${year}.md` : `${WORK_DIR}/${year}.md`;
+    try {
+      return await LegacyFS.readAsStringAsync(toUri(path), { encoding: LegacyFS.EncodingType.UTF8 });
+    } catch {
+      return null;
+    }
+  }
+
+  override async readImplicitTags(): Promise<Record<string, string>> {
+    const info = await this.connection.get();
+    if (!info) return {};
+    const path = info.rootPath ? `${WORK_DIR}/${info.rootPath}/config.json` : `${WORK_DIR}/config.json`;
+    try {
+      const raw = await LegacyFS.readAsStringAsync(toUri(path), { encoding: LegacyFS.EncodingType.UTF8 });
+      const tags = (JSON.parse(raw) as { implicitTags?: unknown }).implicitTags;
+      if (!tags || typeof tags !== 'object') return {};
+      return Object.fromEntries(
+        Object.entries(tags as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
+      );
+    } catch {
+      return {};
+    }
+  }
+
   override async pullRebase(): Promise<PullRebaseOutcome> {
     const info = await this.connection.get();
     const token = await this.connection.getToken();

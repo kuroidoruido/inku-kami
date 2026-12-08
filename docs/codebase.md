@@ -16,7 +16,10 @@ src/
     ├── app.test.ts             # Node tests (render/screen/userEvent)
     ├── init/init.ts            # /init onboarding form + path-missing <modal>
     ├── username/username.ts    # /init/username display-name step
-    ├── home/home.ts            # /home greeting (username via resolver input)
+    ├── home/home.ts            # /home greeting + En cours / À lire PAL sections
+    ├── pal/
+    │   ├── pal.ts              # PAL file parser (docs/file-format.md §4) — pure module
+    │   └── pal.test.ts         # parser tests against the spec example
     ├── settings/settings.ts    # /settings: sections per settings group, sticky save button
     ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
     └── services/

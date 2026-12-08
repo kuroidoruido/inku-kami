@@ -1,0 +1,83 @@
+import { expect, test } from 'vitest';
+import { coversDate, itemsOf, parsePal } from './pal.ts';
+
+const EXAMPLE = `---
+startOfYear: 2026-03-01
+endOfYear: 2027-02-28
+---
+
+# 2026
+
+## READ
+
+- Le retour à la terre Tome 1 ((BD)) {bibliothèque Trémentines} [auteur = Jean-Yves Ferri] [auteur = Manu Larcenet] [[emprunté]]
+- Colorer le monde / Qui possède la Lune ((roman)) [auteur = Mu Ming] [ended = 2026-12-03]
+
+## ABANDONED
+
+- Lovecraft - Je suis Providence ((biographie)) {XTeink X4}
+
+## READING
+
+- Le Halo des Ombres - Cycle 1 - L'Académie de Santhoryne ((roman)) [auteur = Viviane De Clairval] [auteur = Céline De Clairval] {XTeink X4}
+- Les Désastreuses Aventures des Orphelins Baudelaire Tome 13 ((roman)) {bibliothèque Trémentines} [auteur = Lemony Snicket] [started = 2026-12-03]
+
+## TO READ
+
+- Manga Issoho Tome 5 ((manga)) [[neuf]]
+- One Piece Tome 9 ((manga)) [[ebook]] [auteur = Eiichiro Oda] {Kindle Scribe}
+- One Piece Tome 10 [type = manga] [bought-state = ebook] [auteur = Eiichiro Oda] [source = Kindle Scribe]
+`;
+
+test('parsePal reads frontmatter, title and sections', () => {
+  const pal = parsePal(EXAMPLE, '2026.md');
+  expect(pal.frontmatter).toEqual({ startOfYear: '2026-03-01', endOfYear: '2027-02-28' });
+  expect(pal.title).toBe('2026');
+  expect(pal.items).toHaveLength(8);
+});
+
+test('statuses come from the section, unknown sections are ignored', () => {
+  const pal = parsePal(EXAMPLE + '\n## WHATEVER\n\n- Ignored ((BD))\n', '2026.md');
+  expect(itemsOf(pal, 'READ')).toHaveLength(2);
+  expect(itemsOf(pal, 'ABANDONED')).toHaveLength(1);
+  expect(itemsOf(pal, 'READING')).toHaveLength(2);
+  expect(itemsOf(pal, 'TO_READ')).toHaveLength(3);
+  expect(pal.items.some((i) => i.title === 'Ignored')).toBe(false);
+});
+
+test('shortcuts normalize to canonical keys; auteur aggregates; comma stays in the value', () => {
+  const pal = parsePal(EXAMPLE, '2026.md');
+  const [terre] = itemsOf(pal, 'READ');
+  expect(terre.type).toBe('BD');
+  expect(terre.source).toBe('bibliothèque Trémentines');
+  expect(terre.boughtState).toBe('emprunté');
+  expect(terre.authors).toEqual(['Jean-Yves Ferri', 'Manu Larcenet']);
+  const [tome10] = itemsOf(pal, 'TO_READ').filter((i) => i.title.startsWith('One Piece Tome 10'));
+  expect(tome10.type).toBe('manga'); // long form [type = manga]
+  expect(tome10.boughtState).toBe('ebook'); // long form [bought-state = ebook]
+  expect(tome10.source).toBe('Kindle Scribe');
+  const withComma = parsePal('- King, Stephen ((roman)) [auteur = King, Stephen]\n', 'x.md');
+  // section-less file has no items; put it under a section
+  const pal2 = parsePal('## TO READ\n\n- X ((roman)) [auteur = King, Stephen]\n', 'x.md');
+  expect(pal2.items[0].authors).toEqual(['King, Stephen']);
+  expect(withComma.items).toHaveLength(0);
+});
+
+test('coversDate uses the frontmatter range, both ends inclusive; no range → false', () => {
+  const pal = parsePal(EXAMPLE, '2026.md');
+  expect(coversDate(pal, new Date('2026-03-01T12:00:00Z'))).toBe(true);
+  expect(coversDate(pal, new Date('2027-02-28T23:00:00Z'))).toBe(true);
+  expect(coversDate(pal, new Date('2026-02-28T23:00:00Z'))).toBe(false);
+  expect(coversDate(pal, new Date('2027-03-01T00:00:00Z'))).toBe(false);
+  const noRange = parsePal('# 2026\n', '2026.md');
+  expect(coversDate(noRange, new Date('2026-06-01T12:00:00Z'))).toBe(false);
+});
+
+test('title stops at the first spaced metadata; unspaced parens stay in the title', () => {
+  const pal = parsePal('## TO READ\n\n- Titre (sous-titre) ((BD)) [language = english]\n', 'x.md');
+  const it = pal.items[0];
+  expect(it.title).toBe('Titre (sous-titre)');
+  expect(it.type).toBe('BD');
+  expect(it.extra).toEqual({ language: 'english' }); // unknown key kept as-is
+  expect(it.origin).toEqual({ file: 'x.md', line: 3 });
+});

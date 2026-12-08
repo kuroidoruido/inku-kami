@@ -19,7 +19,7 @@ import { showInvalid as isInvalid, showFieldError as shouldShowFieldError, field
   imports: [FormField, Pressable, SafeAreaView, ScrollView, Text, TextInput, View],
   selector: 'app-settings',
   template: `
-    <safe-area-view class="screen" [edges]="{ top: 'maximum', bottom: 'off' }" [style]="screenStyle()">
+    <safe-area-view class="screen" [edges]="{ bottom: 'off' }" [style]="screenStyle()">
       <view class="sticky-header">
         <pressable accessibilityRole="button" class="button" [disabled]="busy()" (press)="onSave()">
           <text class="button-label">{{ busy() ? 'Enregistrement…' : 'Enregistrer' }}</text>

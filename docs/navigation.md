@@ -17,7 +17,7 @@ it is a native `<modal>` shown on top of the init screen.
 | --- | --- |
 | `/init` | First-launch form: git repo to use. |
 | `/init/username` | Second step, only for a repo where Inku Kami is not initialized yet: ask the person's display name. |
-| `/home` | Home tab. For now only a greeting; PAL lists come later. |
+| `/home` | Home tab: greeting, then the current year's PAL — "En cours" (READING) and "À lire" (TO READ) sections. |
 | `/settings` | Settings tab: one section per settings group, with a sticky save button at the top. "Profil": change the display name. "Dépôt": a **Sync** button (commit → pull --rebase → push) and the repo's connection info as on `/init`; saving changed repo info reloads the repo (re-clone + new connection entry). |
 
 The bottom navigation bar is a custom `<app-navigation-bar>` in the app shell (`app.ts`, below
@@ -107,12 +107,22 @@ On submit:
 
 ### 2.4 `/home`
 
-For now a single line: **"Bonjour, {username} !"** or **"Bonsoir, {username} !"** —
-`username` is resolved by a route resolver on `/home` (delivered to the component as an
-`input()`): `<root>/config.json`'s `username` first, falling back to the connection's
+**"Bonjour, {username} !"** or **"Bonsoir, {username} !"** — `username` is resolved by a
+route resolver on `/home` (delivered to the component as an `input()`):
+`<root>/config.json`'s `username` first, falling back to the connection's
 `repoUsername` from `expo-secure-store`. French convention: *Bonjour* before 18:00,
 *Bonsoir* from 18:00 local time (device clock). French typography: narrow no-break space
 before `!`.
+
+Below the greeting, two sections from the **current PAL year's** file (read via
+`GitService.readPal`, parsed by `pal/pal.ts`): **En cours** (READING items) then
+**À lire** (TO READ items), separated by a horizontal divider, each line showing the
+title and, when present, the authors, type and source — the source only when it differs
+from the implicit `source` of `config.json`'s `implicitTags` (`GitService.readImplicitTags`).
+The PAL year does not coincide with the calendar year (docs/file-format.md §4):
+among `<root>/<year-1..year+1>.md`, the file whose frontmatter `[startOfYear, endOfYear]`
+covers today is used (`coversDate` in `pal/pal.ts`), falling back to the calendar-year
+file when none matches. A missing file or no items means the section is simply not shown.
 
 ### 2.5 Subsequent launches
 

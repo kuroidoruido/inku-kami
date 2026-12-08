@@ -22,6 +22,12 @@ function fakeGit(pull: PullRebaseOutcome, push: PushOutcome) {
     override async readUsername(): Promise<string | null> {
       return null;
     }
+    override async readPal(_year: number): Promise<string | null> {
+      return null;
+    }
+    override async readImplicitTags(): Promise<Record<string, string>> {
+      return {};
+    }
     override async pullRebase(): Promise<PullRebaseOutcome> {
       calls.push('pull');
       return pull;

@@ -48,6 +48,19 @@ export abstract class GitService {
   abstract readUsername(): Promise<string | null>;
 
   /**
+   * Raw source of `<root>/<year>.md` (the PAL file of one year) in the cloned repo,
+   * or null when the file does not exist or cannot be read.
+   */
+  abstract readPal(year: number): Promise<string | null>;
+
+  /**
+   * `implicitTags` from `<root>/config.json` in the cloned repo (docs/file-format.md):
+   * the default values that do not need to be written on an item line. Empty object when
+   * absent or unreadable.
+   */
+  abstract readImplicitTags(): Promise<Record<string, string>>;
+
+  /**
    * A real `pull --rebase`: fetch, then replay the local commits on top of the remote tip
    * (cherry-pick). Fast-forwards when the local branch is behind, no-op when up to date.
    * A real conflict (both sides changed the same path since the merge base) is reported as
