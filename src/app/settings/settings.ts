@@ -5,7 +5,7 @@ import { ConnectionInfo, ConnectionService, tokenKeyFor } from '../services/conn
 import { Keyboard } from '@ng-native/device';
 import { GitService } from '../services/git.service.ts';
 import { CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath } from '../init/init.ts';
-import { showInvalid as isInvalid, showFieldError as shouldShowFieldError, fieldErrorMessage as fieldErrorMessageOf } from '../form-state.ts';
+import { showFieldError as shouldShowFieldError, fieldErrorMessage as fieldErrorMessageOf } from '../form-state.ts';
 
 /**
  * Settings screen: one section per settings group — "Profil" (display name) and "Dépôt"
@@ -147,10 +147,8 @@ export class SettingsComponent {
     this.model.update((m) => ({ ...m, username: this.username() }));
   });
   // Prefill the repo fields with the stored connection entry and token.
-  private readonly conn = signal<ConnectionInfo | null>(null);
   private readonly prefillRepo = (async () => {
     const info = await this.connection.get();
-    this.conn.set(info);
     if (info) {
       this.model.update((m) => ({ ...m, remoteUrl: info.remoteUrl, repoUsername: info.repoUsername, rootPath: info.rootPath }));
     }
@@ -172,10 +170,6 @@ export class SettingsComponent {
 
   protected fieldErrorMessage(field: unknown, fallback: string): string {
     return fieldErrorMessageOf(field, fallback);
-  }
-
-  protected showInvalid(field: unknown): boolean {
-    return isInvalid(field);
   }
 
   /** Sync button: commit → pull --rebase → push (GitService.commitAndSync). */
@@ -214,7 +208,6 @@ export class SettingsComponent {
     // Read the stored entry at save time (not the prefilled signal): the prefill is async and
     // must not turn an unchanged repo into a re-clone.
     const current = await this.connection.get();
-    this.conn.set(current);
     const storedToken = await this.connection.getToken();
     const repoChanged =
       !current || current.remoteUrl !== url || current.repoUsername !== repoUsername ||
@@ -241,7 +234,6 @@ export class SettingsComponent {
         tokenKey: tokenKeyFor(url),
       };
       await this.connection.save(info, token);
-      this.conn.set(info);
       this.busy.set(false);
       this.saved.set(true);
       return;
