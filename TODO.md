@@ -2,10 +2,14 @@
 
 ## High
 
-- [ ] Feat: Init the store
+- [x] Feat: Init the store
 - [x] Feat: Import the store
 - [x] Feat: Welcome message
 - [ ] CI: Setup github actions Android build + release
+- [ ] Feat: commit name
+- [ ] Feat: Can disconnect repo
+- [ ] Feat: Sync on startup
+- [ ] Feat: Can manually sync
 - [ ] Feat: Can see on home the "reading" books
 - [ ] Feat: Can open "to read" book list
 - [ ] Feat: Can see all books

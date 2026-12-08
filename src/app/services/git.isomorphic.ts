@@ -9,7 +9,7 @@ import {
   InitOutcome,
   PullRebaseOutcome,
 } from './git.service.ts';
-import { cloneError, pullError } from './git/errors.ts';
+import { cloneError, pullError, pushError } from './git/errors.ts';
 import { expoFsClient } from './git/expo-fs.ts';
 import { httpTraced } from './git/http-traced.ts';
 import { GIT_DIR, REPO_DIR, toUri, WORK_DIR } from './git/paths.ts';
@@ -252,10 +252,14 @@ export class IsomorphicGitService extends GitService {
         // push rejected: pull --rebase and retry once; a real conflict surfaces as such
         const retry = await this.pullRebase();
         if (!retry.ok) return { ok: false, error: retry.error === 'conflict' ? 'conflict' : 'push-failed' };
-        await push().catch((e) => {
-          logError('git.initUsername', e, { phase: 'push-retry' });
-          throw new Error('push failed');
-        });
+        try {
+          await push();
+          logInfo('git.initUsername', 'pushed');
+        } catch (retryErr) {
+          logError('git.initUsername', retryErr, { phase: 'push-retry' });
+          // 403/401 here: the token reads the repo but may not write to it.
+          return { ok: false, error: pushError(retryErr) };
+        }
       }
       return { ok: true };
     } catch (err) {

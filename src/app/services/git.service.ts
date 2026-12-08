@@ -21,7 +21,7 @@ export type PullRebaseOutcome =
 
 export type InitOutcome =
   | { readonly ok: true }
-  | { readonly ok: false; readonly error: 'push-failed' | 'conflict' | 'io' };
+  | { readonly ok: false; readonly error: 'push-failed' | 'auth' | 'conflict' | 'io' };
 
 export interface CloneRequest {
   readonly remoteUrl: string;

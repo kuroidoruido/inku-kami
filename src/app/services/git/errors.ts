@@ -27,3 +27,13 @@ export function pullError(err: unknown): 'conflict' | 'auth' | 'network' {
   const mapped = cloneError(err);
   return mapped === 'auth' ? 'auth' : 'network';
 }
+
+/**
+ * Map a push failure to a user-facing error kind. 401/403 mean the token can read the
+ * repo but not write to it: a classic PAT without the `repo` scope, or a fine-grained
+ * PAT without "Contents: read and write" on this repo. A public repo clones with no
+ * scope at all, which is why the clone succeeded and only the push is denied.
+ */
+export function pushError(err: unknown): 'auth' | 'push-failed' {
+  return cloneError(err) === 'auth' ? 'auth' : 'push-failed';
+}

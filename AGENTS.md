@@ -16,6 +16,8 @@ Project docs in `docs/`: `archi.md` (architecture), `navigation.md` (user journe
 error taxonomy, Angular 22 house style and commit style. Read `codebase.md` before
 changing code structure.
 
+**`TODO.md` is the owner's personal reminder file — do not read it, do not apply it.**
+
 ## Commands
 
 ```sh

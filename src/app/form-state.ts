@@ -20,8 +20,13 @@ interface RawFieldState {
   errors?: unknown;
 }
 
-/** Read a value that may be a signal (callable) or a plain value. */
-function read(s: unknown): unknown {
+/**
+ * Read a value that may be a signal (callable) or a plain value. Not named `read`:
+ * @ng-native/metro's hot-reload instrumentation injects its own `read` into every app
+ * module, and a same-named function here would be swapped for a wrapper that calls
+ * itself (stack overflow on the first hot patch).
+ */
+function unwrap(s: unknown): unknown {
   return typeof s === 'function' ? (s as () => unknown)() : s;
 }
 
@@ -30,11 +35,11 @@ function read(s: unknown): unknown {
  * state. `message` is the first validation error's message, if any.
  */
 export function fieldState(field: unknown): FieldState {
-  const st = read(field) as RawFieldState | null | undefined;
-  const errors = read(st?.errors) as { message?: string }[] | undefined;
+  const st = unwrap(field) as RawFieldState | null | undefined;
+  const errors = unwrap(st?.errors) as { message?: string }[] | undefined;
   return {
-    touched: !!read(st?.touched),
-    invalid: !!read(st?.invalid),
+    touched: !!unwrap(st?.touched),
+    invalid: !!unwrap(st?.invalid),
     message: errors?.[0]?.message,
   };
 }

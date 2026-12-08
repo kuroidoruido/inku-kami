@@ -8,7 +8,7 @@ vi.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///data/user/0/com.foo%40bar/files/Documents/',
 }));
 
-import { cloneError, pullError } from './errors.ts';
+import { cloneError, pullError, pushError } from './errors.ts';
 import {
   decodeUriPath,
   DOCUMENT_PATH,
@@ -114,6 +114,16 @@ test('pullError keeps auth and maps everything else to network', () => {
   expect(pullError(new Error('Network request failed'))).toBe('network');
   expect(pullError(new Error('NotFoundError: could not find ref'))).toBe('network'); // internal collapses too
   expect(pullError(null)).toBe('network');
+});
+
+test('pushError maps 401/403 to auth (token may read but not write), everything else to push-failed', () => {
+  expect(pushError({ data: { statusCode: 403 } })).toBe('auth');
+  expect(pushError({ data: { statusCode: 401 } })).toBe('auth');
+  expect(pushError({ code: 403 })).toBe('auth');
+  expect(pushError({ data: { statusCode: 404 } })).toBe('push-failed');
+  expect(pushError({ data: { statusCode: 500 } })).toBe('push-failed');
+  expect(pushError(new Error('Network request failed'))).toBe('push-failed');
+  expect(pushError(null)).toBe('push-failed');
 });
 
 test('toUri still percent-encodes when documentDirectory is undefined', async () => {

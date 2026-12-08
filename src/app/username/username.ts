@@ -22,6 +22,8 @@ import { showInvalid as isInvalid } from '../form-state.ts';
         }
         @if (error() === 'conflict') {
           <text class="error">Conflit avec le dépôt distant : résolvez-le puis réessayez.</text>
+        } @else if (error() === 'auth') {
+          <text class="error">Accès refusé (403) : le token n'a pas les droits d'écriture sur ce dépôt (PAT classique : scope « repo » ; PAT fine-grained : « Contents: read and write » sur ce dépôt).</text>
         } @else if (error() === 'io') {
           <text class="error">Erreur locale lors de l'écriture des fichiers. Réessayez.</text>
         } @else if (error()) {
@@ -64,7 +66,7 @@ export class UsernameComponent {
 
   protected readonly busy = signal(false);
   protected readonly attempted = signal(false);
-  protected readonly error = signal<null | 'push-failed' | 'conflict' | 'io'>(null);
+  protected readonly error = signal<null | 'push-failed' | 'auth' | 'conflict' | 'io'>(null);
 
   protected showInvalid(field: unknown): boolean {
     return isInvalid(field);

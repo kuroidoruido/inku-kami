@@ -47,8 +47,9 @@ logged as `hasToken: true/false`.
   'invalid-url' | 'internal'`, with an optional `detail` shown in the UI (mapped by the
   pure `cloneError()` in `git/errors.ts` from HTTP status or message).
 - `pullRebase()` → `'conflict' | 'auth' | 'network'` via the pure `pullError()`.
-- `initUsername()` → `'push-failed' | 'conflict' | 'io'` (each has its own message on
-  `/init/username`).
+- `initUsername()` → `'push-failed' | 'auth' | 'conflict' | 'io'` (each has its own message on
+  `/init/username`; `'auth'` is a 401/403 on push — the token may read the repo but not write,
+  mapped by the pure `pushError()`).
 - UI strings are French; every user-facing failure names its stage.
 
 ## 4. Angular 22 practices (house style)
