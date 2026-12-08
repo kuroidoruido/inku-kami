@@ -3,7 +3,9 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { Router } from '@angular/router';
 import { expect, test, vi } from 'vitest';
 import { HomeComponent } from './home/home.ts';
-import { initialRedirect, usernameResolver } from './routes.ts';
+import { initialRedirect, routes, usernameResolver } from './routes.ts';
+import { SettingsComponent } from './settings/settings.ts';
+import { TabsComponent } from './tabs/tabs.ts';
 import { InitComponent, normalizeHttpsUrl, normalizeRootPath } from './init/init.ts';
 import { UsernameComponent } from './username/username.ts';
 import { ConnectionService } from './services/connection.service.ts';
@@ -241,4 +243,41 @@ test('username: conflict is reported distinctly', async () => {
 
   await waitFor(() => expect(screen.getByText(/Conflit avec le dépôt distant/)).toBeTruthy());
   expect(navigate).not.toHaveBeenCalled();
+});
+
+test('routes: /home and /settings are the two tabs, /init stays outside the bar', () => {
+  const tabs = routes.find((r) => r.component === TabsComponent);
+  expect(tabs?.children?.map((c) => c.path)).toEqual(['home', 'settings']);
+  expect(routes.some((r) => r.path === 'init')).toBe(true);
+});
+
+test('settings: prefilled with the resolved username, save writes it via initUsername', async () => {
+  const { git, providers } = mocks();
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  const input = screen.getByPlaceholderText('ex. Camille') as any;
+  await waitFor(() => expect(input.props.text).toBe('Camille'));
+
+  const user = userEvent.setup();
+  await user.clear(input);
+  await user.type(input, 'Kuroi');
+  await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
+
+  await waitFor(() => expect(git.initUsername).toHaveBeenCalledWith('Kuroi'));
+  await waitFor(() => expect(screen.getByText('Enregistré.')).toBeTruthy());
+});
+
+test('settings: empty username is rejected client-side, no save', async () => {
+  const { git, providers } = mocks();
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  const input = screen.getByPlaceholderText('ex. Camille') as any;
+  await waitFor(() => expect(input.props.text).toBe('Camille'));
+
+  const user = userEvent.setup();
+  await user.clear(input);
+  await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
+
+  await waitFor(() => expect(screen.getByText('Nom requis')).toBeTruthy());
+  expect(git.initUsername).not.toHaveBeenCalled();
 });

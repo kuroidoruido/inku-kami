@@ -17,7 +17,11 @@ it is a native `<modal>` shown on top of the init screen.
 | --- | --- |
 | `/init` | First-launch form: git repo to use. |
 | `/init/username` | Second step, only for a repo where Inku Kami is not initialized yet: ask the person's display name. |
-| `/home` | Home screen. For now only a greeting; PAL lists come later. |
+| `/home` | Home tab. For now only a greeting; PAL lists come later. |
+| `/settings` | Settings tab: one section per settings group (currently only "Profil": change the display name, with a sticky save button at the top). |
+
+`/home` and `/settings` live under a tab bar (`TabsComponent`'s `<native-tabs-outlet>`, one
+`<native-tab>` per child route); the onboarding screens are outside it and show no bar.
 
 The path-missing question is **not** a route: it is a native `<modal>` inside the
 `/init` component (see §2.2).

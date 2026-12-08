@@ -17,6 +17,8 @@ src/
     ├── init/init.ts            # /init onboarding form + path-missing <modal>
     ├── username/username.ts    # /init/username display-name step
     ├── home/home.ts            # /home greeting (username via resolver input)
+    ├── settings/settings.ts    # /settings: sections per settings group, sticky save button
+    ├── tabs/tabs.ts            # tab bar: <native-tabs-outlet> with one <native-tab> per child route
     └── services/
         ├── logger.ts           # logInfo/logError, [inku-kami:<scope>] prefix
         ├── greeting.ts         # greetingAt(): Bonjour before 18:00, Bonsoir from 18:00
@@ -30,6 +32,7 @@ src/
             ├── http-traced.ts  # http client wrapper logging info/refs + upload-pack traffic
             ├── errors.ts       # pure cloneError()/pullError()/pushError() mapping to user-facing kinds
             ├── commit-message.ts  # pure defaultCommitMessage(rootPath): chore(<scope>): update
+            ├── sync.test.ts    # Node tests for GitService.sync() (pull --rebase then push)
             └── paths.test.ts   # Node unit tests for the pure helpers
 ```
 

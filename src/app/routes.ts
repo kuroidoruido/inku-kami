@@ -2,9 +2,11 @@ import { inject } from '@angular/core';
 import { CanMatchFn, ResolveFn, Router, Routes } from '@angular/router';
 import { HomeComponent } from './home/home.ts';
 import { InitComponent } from './init/init.ts';
+import { SettingsComponent } from './settings/settings.ts';
 import { ConnectionService } from './services/connection.service.ts';
 import { GitService } from './services/git.service.ts';
 import { logInfo } from './services/logger.ts';
+import { TabsComponent } from './tabs/tabs.ts';
 import { UsernameComponent } from './username/username.ts';
 
 /**
@@ -38,7 +40,15 @@ export const usernameResolver: ResolveFn<string> = async () => {
 export const routes: Routes = [
   { path: 'init', component: InitComponent },
   { path: 'init/username', component: UsernameComponent },
-  { path: 'home', component: HomeComponent, resolve: { username: usernameResolver } },
   { path: '', pathMatch: 'full', canMatch: [initialRedirect], children: [] },
+  {
+    // The tab bar (TabsComponent's <native-tabs-outlet>): one <native-tab> per child route.
+    path: '',
+    component: TabsComponent,
+    children: [
+      { path: 'home', component: HomeComponent, resolve: { username: usernameResolver } },
+      { path: 'settings', component: SettingsComponent, resolve: { username: usernameResolver } },
+    ],
+  },
   { path: '**', redirectTo: '' },
 ];

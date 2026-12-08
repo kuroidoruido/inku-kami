@@ -9,7 +9,7 @@
 - [x] Feat: commit name
 - [ ] Feat: Can disconnect repo
 - [x] Feat: Sync on startup
-- [ ] Feat: Can change username
+- [x] Feat: Can change username
 - [ ] Feat: Can manually sync
 - [ ] Feat: Can see on home the "reading" books
 - [ ] Feat: Can open "to read" book list
