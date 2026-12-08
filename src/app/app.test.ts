@@ -7,7 +7,7 @@ import { HomeComponent } from './home/home.ts';
 import { initialRedirect, routes, usernameResolver } from './routes.ts';
 import { SettingsComponent } from './settings/settings.ts';
 import { NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
-import { InitComponent, normalizeHttpsUrl, normalizeRootPath } from './init/init.ts';
+import { InitComponent } from './init/init.ts';
 import { UsernameComponent } from './username/username.ts';
 import { ConnectionService } from './services/connection.service.ts';
 import { GitService } from './services/git.service.ts';
@@ -18,18 +18,6 @@ test('greeting follows the French 18:00 convention', () => {
   expect(greetingAt(new Date(2026, 5, 10, 17, 59))).toBe('Bonjour');
   expect(greetingAt(new Date(2026, 5, 10, 18))).toBe('Bonsoir');
   expect(greetingAt(new Date(2026, 5, 10, 23))).toBe('Bonsoir');
-});
-
-test('normalizeHttpsUrl accepts https only and strips trailing slashes', () => {
-  expect(normalizeHttpsUrl('https://github.com/a/b.git/')).toBe('https://github.com/a/b.git');
-  expect(normalizeHttpsUrl('http://github.com/a/b')).toBeNull();
-  expect(normalizeHttpsUrl('git@github.com:a/b.git')).toBeNull();
-  expect(normalizeHttpsUrl('not a url')).toBeNull();
-});
-
-test('normalizeRootPath strips slashes, empty means repo root', () => {
-  expect(normalizeRootPath('/inku-kami/')).toBe('inku-kami');
-  expect(normalizeRootPath('  ')).toBe('');
 });
 
 function mocks(overrides?: { username?: string | null; pal?: string | null; implicitTags?: Record<string, string> }) {

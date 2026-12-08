@@ -4,7 +4,7 @@ import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-
 import { ConnectionInfo, ConnectionService, tokenKeyFor } from '../services/connection.service.ts';
 import { Keyboard } from '@ng-native/device';
 import { GitService } from '../services/git.service.ts';
-import { CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath } from '../init/init.ts';
+import { CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { showFieldError as shouldShowFieldError, fieldErrorMessage as fieldErrorMessageOf } from '../form-state.ts';
 
 /**
