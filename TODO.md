@@ -6,7 +6,7 @@
 - [x] Feat: Import the store
 - [x] Feat: Welcome message
 - [ ] CI: Setup github actions Android build + release
-- [ ] Feat: commit name
+- [x] Feat: commit name
 - [ ] Feat: Can disconnect repo
 - [ ] Feat: Sync on startup
 - [ ] Feat: Can manually sync

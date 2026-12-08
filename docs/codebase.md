@@ -28,7 +28,8 @@ src/
             ├── paths.ts        # DOCUMENT/GIT_DIR/WORK_DIR, toUri/resolvePath/decodeUriPath
             ├── expo-fs.ts      # expo-file-system/legacy adapter (expoFsClient) for isomorphic-git
             ├── http-traced.ts  # http client wrapper logging info/refs + upload-pack traffic
-            ├── errors.ts       # pure cloneError()/pullError() mapping to user-facing kinds
+            ├── errors.ts       # pure cloneError()/pullError()/pushError() mapping to user-facing kinds
+            ├── commit-message.ts  # pure defaultCommitMessage(rootPath): chore(<scope>): update
             └── paths.test.ts   # Node unit tests for the pure helpers
 ```
 

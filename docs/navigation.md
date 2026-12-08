@@ -90,7 +90,8 @@ On submit:
 
 1. Read `<root>/config.json` if present, merge, and set `username` (plus the `auth.tokenKey`
    reference, see §4). Write `<root>/config.json`.
-2. Commit (e.g. `chore: init Inku Kami config`) then sync with the canonical flow from
+2. Commit (default message `chore(inku-kami): update`, or `chore(<rootPath>): update` when the
+   app works in a subfolder — see `file-format.md` §5) then sync with the canonical flow from
    `file-format.md` §5: **`commit` → `pull --rebase` → `push`** (the pull is a no-op right
    after a fresh clone, but keeping one flow avoids special cases). Push rejected →
    `pull --rebase` and retry once; still rejected → error on the screen, allow retry.

@@ -144,6 +144,9 @@ interface PalItem {
 - Transport **Smart HTTP(S)** only (compatible with GitHub, GitLab, Gitea, Forgejo, any `git http-backend`).
 - Auth: PAT token per server, stored in `expo-secure-store`, referenced from the repository's `config.json` (never the token itself).
 - Sync flow: `commit` → `pull --rebase` → `push`; if push is rejected, `pull --rebase` and retry once; real conflict = user alert.
+- Default commit message: `chore(inku-kami): update`, or `chore(<rootPath>): update` when the app
+  syncs a subfolder of the repo — the scope names the synced folder (`defaultCommitMessage()` in
+  `git/commit-message.ts`).
 - One file per year = isolated annual diffs, conflicts across years virtually impossible.
 
 ## 6. Settled decisions

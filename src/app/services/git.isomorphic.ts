@@ -9,6 +9,7 @@ import {
   InitOutcome,
   PullRebaseOutcome,
 } from './git.service.ts';
+import { defaultCommitMessage } from './git/commit-message.ts';
 import { cloneError, pullError, pushError } from './git/errors.ts';
 import { expoFsClient } from './git/expo-fs.ts';
 import { httpTraced } from './git/http-traced.ts';
@@ -226,7 +227,7 @@ export class IsomorphicGitService extends GitService {
       await git.commit({
         fs,
         dir: WORK_DIR, gitdir: GIT_DIR,
-        message: 'chore: init Inku Kami config',
+        message: defaultCommitMessage(info.rootPath),
         author: { name: info.repoUsername, email: `${info.repoUsername}@localhost` },
       });
       // The single canonical sync flow: commit → pull --rebase → push (docs/file-format.md §5).
