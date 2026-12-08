@@ -13,8 +13,31 @@ permissions:
   contents: write # attach the APK to the release on tag pushes
 
 jobs:
+  # Pushing a commit and its tag together fires two runs (branch + tag). When the pushed
+  # main commit is tagged, the tag run does the work — skip the branch run entirely.
+  gate:
+    name: Is the pushed commit tagged?
+    runs-on: ubuntu-latest
+    outputs:
+      tagged: ${{ steps.tag.outputs.tagged }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        run: |
+          tagged=false
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            # List all tags and look for the pushed commit's sha: lightweight tags point at
+            # it directly, annotated tags via the peeled <t>^{} entry. Any match = tagged.
+            if git ls-remote --tags origin | grep -q "$GITHUB_SHA"; then
+              tagged=true
+            fi
+          fi
+          echo "tagged=$tagged" >> "$GITHUB_OUTPUT"
+
   test:
     name: Test & typecheck
+    needs: gate
+    if: needs.gate.outputs.tagged != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +51,8 @@ jobs:
 
   build-apk:
     name: Build release APK
-    needs: test
+    needs: [gate, test]
+    if: needs.gate.outputs.tagged != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -81,8 +105,8 @@ jobs:
 
   release:
     name: Publish GitHub release
-    needs: build-apk
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [gate, build-apk]
+    if: startsWith(github.ref, 'refs/tags/v') && needs.gate.outputs.tagged != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
