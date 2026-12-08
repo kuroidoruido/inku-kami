@@ -56,6 +56,8 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle', 'package-lock.json') }}
           restore-keys: gradle-${{ runner.os }}-
       - run: npm ci
+      # android/ is gitignored (generated): produce it from app.json before building.
+      - run: npx expo prebuild --platform android
       # On a tag, the tag is the version: v1.2.3 → versionName 1.2.3 (and the GitHub release
       # is named after the tag). versionCode is the build timestamp so it always increases.
       - name: Set version from tag
