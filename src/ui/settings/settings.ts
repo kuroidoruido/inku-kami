@@ -31,7 +31,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
         </pressable>
       </view>
 
-      <scroll-view class="body" keyboardDismissMode="on-drag">
+      <scroll-view class="body" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
         <view class="section">
           <text class="section-title">Profil</text>
           <text class="label">Votre nom</text>

@@ -19,6 +19,7 @@ import { AppInfoPort } from './domain/ports/app-info.port.ts';
 import { ClockPort } from './domain/ports/clock.port.ts';
 import { ConnectionStorePort } from './domain/ports/connection-store.port.ts';
 import { GitPort } from './domain/ports/git.port.ts';
+import { AddItem } from './domain/workflows/add-item.ts';
 import { CloneRepo } from './domain/workflows/clone-repo.ts';
 import { CommitAndSync } from './domain/workflows/commit-and-sync.ts';
 import { InitUsername } from './domain/workflows/init-username.ts';
@@ -48,6 +49,7 @@ const mountOptions = () => ({
     { provide: ClockPort, useClass: SystemClockAdapter },
     { provide: AppInfoPort, useClass: ExpoAppInfoAdapter },
     // Domain use cases.
+    AddItem,
     CloneRepo,
     Sync,
     CommitAndSync,

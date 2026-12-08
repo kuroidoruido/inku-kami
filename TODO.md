@@ -21,7 +21,7 @@
 - [x] Feat: Can see all books
 - [x] Feat: Can see book count in a section on home
 - [x] Feat: Can navigate to a previous year
-- [ ] Feat: Can add a book using one text field and correct formatting
+- [x] Feat: Can add a book using one text field and correct formatting
 - [ ] Feat: Can copy a book entry in the clipboard
 - [x] Feat: Can change status of an entry (available transitions: "to read" => "reading", "reading" => "read", "reading" => "abandoned")
 - [x] Feat: Add About section with app version

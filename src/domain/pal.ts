@@ -94,6 +94,53 @@ export function moveItemToStatus(source: string, lineNo: number, target: ReadSta
   return lines.join('\n');
 }
 
+/**
+ * Add one item to a status section ("Ajouter un livre" on /pal): at the TOP of the section's
+ * list ("en haut de la pile") or at its END ("en bas de la pile"); the section is created at
+ * the end of the file when absent. `text` is the PAL line WITHOUT the leading "- " — the dash
+ * is added here (a text that already starts with "-" is kept as-is). Returns the new file
+ * source, or null when `text` is blank.
+ */
+export function addItemToStatus(
+  source: string,
+  text: string,
+  target: ReadStatus,
+  position: 'top' | 'bottom',
+): string | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const itemLine = trimmed.startsWith('-') ? trimmed : `- ${trimmed}`;
+  const lines = source.split('\n');
+
+  let header = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^##\s+(.*)$/.exec(lines[i]);
+    if (m && SECTION_STATUS[m[1].trim()] === target) {
+      header = i;
+      break;
+    }
+  }
+  if (header < 0) {
+    while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+    lines.push('', `## ${STATUS_HEADER[target]}`, '', itemLine, '');
+    return lines.join('\n');
+  }
+  if (position === 'top') {
+    // First item of the section, keeping the blank line under the header.
+    let insertAt = header + 1;
+    if (insertAt < lines.length && lines[insertAt].trim() === '') insertAt++;
+    lines.splice(insertAt, 0, itemLine);
+    return lines.join('\n');
+  }
+  // Bottom: end of the section, before its trailing blanks (as moveItemToStatus).
+  let end = header + 1;
+  while (end < lines.length && !/^##\s+/.test(lines[end])) end++;
+  let insertAt = end;
+  while (insertAt > header + 1 && lines[insertAt - 1].trim() === '') insertAt--;
+  lines.splice(insertAt, 0, itemLine);
+  return lines.join('\n');
+}
+
 /** One metadata block after the title: `((..))`, `[[..]]`, `{..}`, `[k = v]` (space before). */
 const META =
   /\s+(?:\(\((?<t>[^)]*)\)\)|\[\[(?<s>[^\]]*)\]\]|\{(?<src>[^}]*)\}|\[(?<k>[^\]=]+)=\s*(?<v>[^\]]*)\])/g;

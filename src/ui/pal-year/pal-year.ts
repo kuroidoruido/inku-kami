@@ -1,7 +1,9 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
-import type { PalItem, ReadStatus } from '../../domain/pal.ts';
+import { Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect } from '@ng-native/components';
+import { Keyboard } from '@ng-native/device';
+import { parsePal, type PalItem, type ReadStatus } from '../../domain/pal.ts';
+import { AddItem } from '../../domain/workflows/add-item.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
@@ -35,12 +37,12 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
  * shows that year's full PAL.
  */
 @Component({
-  imports: [Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
+  imports: [Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
   selector: 'app-pal-year',
   styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
-    <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
-      <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: 24 }">
+    <safe-area-view class="screen" [edges]="{ bottom: 'off' }" [style]="screenStyle()">
+      <scroll-view class="body" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" [contentContainerStyle]="{ paddingBottom: 24 }">
         <view class="topbar">
           <pressable accessibilityRole="button" accessibilityLabel="Retour" class="back-button" (press)="goBack()">
             <text class="back-arrow">←</text>
@@ -80,6 +82,38 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
             }
           }
         }
+        @if (sections().length > 0) {
+          <view class="divider" testID="pal-section-divider" />
+        }
+        <view class="add-section">
+          <text class="section-title">Ajouter un livre</text>
+          <text-input
+            class="add-input"
+            testID="add-item-input"
+            [(value)]="newItem"
+            placeholder="Titre ((type)) [auteur = …]"
+            accessibilityLabel="Ligne du livre à ajouter, sans le tiret"
+          />
+          @if (addError()) {
+            <text class="error" testID="add-item-error">L'ajout a échoué, réessaie.</text>
+          }
+          <pressable
+            accessibilityRole="button"
+            class="add-button"
+            [disabled]="addBusy() || !newItem().trim()"
+            (press)="add('top')"
+          >
+            <text class="add-label">Ajouter en haut de la pile</text>
+          </pressable>
+          <pressable
+            accessibilityRole="button"
+            class="add-button"
+            [disabled]="addBusy() || !newItem().trim()"
+            (press)="add('bottom')"
+          >
+            <text class="add-label">Ajouter en bas de la pile</text>
+          </pressable>
+        </view>
       </scroll-view>
 
       <modal [visible]="menuOpen()" transparent animationType="fade" (requestClose)="menuOpen.set(false)">
@@ -126,11 +160,34 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .menu-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: 8px; }
     .menu-item { padding: 10px; border-radius: 8px; }
     .menu-item-label { font-size: 16px; color: var(--color--text); }
+    .add-section { gap: var(--size--half); padding-top: 12px; margin-bottom: var(--size--1); }
+    .add-input {
+      padding: 12px; border-radius: 10px;
+      background-color: var(--color--input-bg);
+      border: 1px solid var(--color--border);
+      color: var(--color--text); font-size: 16px;
+    }
+    .add-button { align-items: center; padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
+    .add-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
+    .error { color: var(--color--error); font-size: 14px; }
   `,
 })
 export class PalYearComponent {
   private readonly router = inject(Router);
   private readonly loadHome = inject(LoadHome);
+  private readonly addItem = inject(AddItem);
+  private readonly keyboard = inject(Keyboard);
+
+  /**
+   * While the keyboard is up (the "Ajouter un livre" field focused), pad the page's bottom by
+   * the keyboard height: Expo Go pans the window rather than resizing it, so without this the
+   * scroll view keeps the full window height and the focused field ends up under the keyboard.
+   * Padding (not a height bound) keeps the view's own background painted over the whole window,
+   * so no black band appears behind the keyboard. Same rule as the settings screen.
+   */
+  protected readonly screenStyle = computed(() => ({
+    paddingBottom: this.keyboard.visible() ? this.keyboard.height() + this.keyboard.windowTop : 0,
+  }));
 
   /** Resolved by `palResolver` on the /pal route (routes.ts): the current PAL year's data. */
   protected readonly pal = input.required<PalData>();
@@ -196,5 +253,40 @@ export class PalYearComponent {
   /** The round back button: back to /home. */
   protected goBack(): void {
     void this.router.navigate(['/home']);
+  }
+
+  /** The "Ajouter un livre" form: the typed PAL line (without the dash) and its state. */
+  protected readonly newItem = signal('');
+  protected readonly addBusy = signal(false);
+  protected readonly addError = signal(false);
+
+  /**
+   * "Ajouter en haut/bas de la pile": the typed line joins the TO READ section of the shown
+   * year's file at the top or the end (AddItem use case → commit → pull --rebase → push).
+   * The new item shows immediately (optimistic local add); when the sync ends the year's PAL
+   * is reloaded. A failure reloads the real PAL and shows the error line.
+   */
+  protected async add(position: 'top' | 'bottom'): Promise<void> {
+    const pal = this.current();
+    const text = this.newItem().trim();
+    if (!pal || !text || this.addBusy()) return;
+    this.addBusy.set(true);
+    this.addError.set(false);
+    this.applyLocalAdd(text, position);
+    this.newItem.set('');
+    const outcome = await this.addItem.run(Number(pal.year), text, position);
+    this.addBusy.set(false);
+    if (!outcome.ok) this.addError.set(true);
+    this.current.set(await this.loadHome.palFor(Number(pal.year)));
+  }
+
+  /** Optimistic add: parse the typed line and put the item at the top or end of the à lire list. */
+  private applyLocalAdd(text: string, position: 'top' | 'bottom'): void {
+    const cur = this.current();
+    if (!cur) return;
+    const parsed = parsePal(`## TO READ\n\n- ${text}\n`, `${cur.year}.md`);
+    const item = parsed.items[0];
+    if (!item) return;
+    this.current.set({ ...cur, toRead: position === 'top' ? [item, ...cur.toRead] : [...cur.toRead, item] });
   }
 }

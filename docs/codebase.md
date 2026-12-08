@@ -13,7 +13,7 @@ src/
 ├── shims.ts                    # global Buffer / process.platform for isomorphic-git
 ├── architecture.test.ts        # ArchUnitTS rules (node project): domain purity + layer directions, via toPassAsync()
 ├── domain/                     # pure: no imports of expo-*, isomorphic-git, react-native, @ng-native/* (@angular/core only for @Injectable)
-│   ├── pal.ts                  # PAL file parser (docs/file-format.md §4) + PalItem/PalYear types + STATUS_TRANSITIONS + moveItemToStatus (pure line move to the end of the target section)
+│   ├── pal.ts                  # PAL file parser (docs/file-format.md §4) + PalItem/PalYear types + STATUS_TRANSITIONS + moveItemToStatus / addItemToStatus (pure line edits: move to end of target section, insert top/bottom of a section)
 │   ├── pal.test.ts             # parser tests against the spec example
 │   ├── pal-year.ts             # PAL-year selection rule: coversDate-based pick among year-1..year+1, calendar-year fallback
 │   ├── greeting.ts             # greetingAt(date): Bonjour before 18:00, Bonsoir from 18:00
@@ -31,6 +31,7 @@ src/
 │       ├── clone-repo.ts       # clone + default-branch detection + rootPathExists
 │       ├── sync.ts             # the pull --rebase algorithm (fetch, resolveRef, merge base, fast-forward, cherry-pick replay) + push + sync
 │       ├── sync.test.ts        # Node tests for the Sync use case against a fake GitPort
+│       ├── add-item.ts         # "Ajouter un livre" on /pal: addItemToStatus into the TO READ pile of the shown year, write, then CommitAndSync
 │       ├── commit-and-sync.ts  # stage everything under the root + commit + sync (the Sync button)
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername
 │       ├── last-sync.ts        # LastSync: committer date of HEAD's newest commit (GitPort.log), null when no commit — the "Dernier sync" line of /settings
@@ -50,7 +51,7 @@ src/
 │   ├── init/init.ts            # /init onboarding form + path-missing <modal>
 │   ├── username/username.ts    # /init/username display-name step
 │   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all) + Voir plus → /pal + ⋮ per-item move menu (MoveItem)
-│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼), back button (Retour) + year, resolved pal input
+│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼), back button (Retour) + year picker, resolved pal input + "Ajouter un livre" form (AddItem)
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit)
 │   ├── pal-status.ts           # STATUS_LABEL: French label per ReadStatus, shared by home, /pal and the move menu
 │   ├── settings/settings.ts    # /settings: Profil + Dépôt (Sync via CommitAndSync) + À propos de (version via AppInfoPort), sticky save button

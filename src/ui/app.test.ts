@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { expect, test, vi } from 'vitest';
 import { Subject } from 'rxjs';
 import { greetingAt } from '../domain/greeting.ts';
+import { AddItem } from '../domain/workflows/add-item.ts';
 import type { ConnectionInfo } from '../domain/connection.ts';
 import { AppInfoPort } from '../domain/ports/app-info.port.ts';
 import { ClockPort } from '../domain/ports/clock.port.ts';
@@ -70,6 +71,9 @@ function mocks(overrides?: {
   const lastSync = {
     at: vi.fn().mockResolvedValue(overrides?.lastSyncAt ?? null),
   };
+  const addItem = {
+    run: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
+  };
   // Port fake behind the real LoadHome: PAL files come from readWorkFile(`<year>.md`),
   // implicitTags from readWorkFile('config.json').
   const git = {
@@ -109,6 +113,7 @@ function mocks(overrides?: {
     { provide: CommitAndSync, useValue: commitAndSync },
     { provide: MoveItem, useValue: moveItem },
     { provide: LastSync, useValue: lastSync },
+    { provide: AddItem, useValue: addItem },
     // Real use cases over the fake ports: SaveSettings exercises the repoChanged decision,
     // LoadHome the PAL-year selection and parsing.
     SaveSettings,
@@ -119,7 +124,7 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -463,8 +468,8 @@ test('/pal: all four sections with counts, finis/abandonnés collapsed by defaul
   expect(screen.getByRole('button', { name: 'Année : 2026' })).toBeTruthy();
   const back = screen.getByRole('button', { name: 'Retour' });
 
-  // A horizontal divider between sections (3 dividers for 4 sections).
-  expect(screen.getAllByTestId('pal-section-divider')).toHaveLength(3);
+  // A horizontal divider between sections, plus one before the "Ajouter un livre" section.
+  expect(screen.getAllByTestId('pal-section-divider')).toHaveLength(4);
 
   // Section headers with their counts; triangle ◀ when collapsed, ▼ when open.
   expect(screen.getByRole('button', { name: /Finis, 1/ })).toBeTruthy();
@@ -546,6 +551,51 @@ test('/pal: when en cours and à lire are empty, finis and abandonnés start ope
   expect(screen.getByText('Livre fini')).toBeTruthy();
   expect(screen.getByText('Autre livre fini')).toBeTruthy();
   expect(screen.getByText('Livre abandonné')).toBeTruthy();
+});
+
+test('/pal: "Ajouter un livre" sends the typed line (no dash) to the à lire pile, bottom, and shows it optimistically', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [],
+    abandoned: [],
+    reading: [],
+    toRead: [palItem('TO_READ', 'Livre à lire', 5)],
+    implicitSource: null,
+  };
+  const { addItem, providers } = mocks({ username: 'Camille' });
+  let resolveAdd!: (v: unknown) => void;
+  addItem.run.mockReturnValue(new Promise((r) => (resolveAdd = r)));
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByTestId('add-item-input'), 'Nouveau livre ((roman))');
+  await user.press(screen.getByRole('button', { name: 'Ajouter en bas de la pile' }));
+  expect(addItem.run).toHaveBeenCalledWith(2026, 'Nouveau livre ((roman))', 'bottom');
+  // The sync has not resolved yet, but the new item is already listed under "À lire".
+  await waitFor(() => expect(screen.getByText('Nouveau livre')).toBeTruthy());
+
+  resolveAdd({ ok: true, committed: true, result: 'up-to-date' });
+  await waitFor(() => expect(screen.queryByTestId('add-item-error')).toBeNull());
+});
+
+test('/pal: "Ajouter en haut de la pile" passes position top; a failed add shows the error line', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [],
+    abandoned: [],
+    reading: [],
+    toRead: [palItem('TO_READ', 'Livre à lire', 5)],
+    implicitSource: null,
+  };
+  const { addItem, providers } = mocks({ username: 'Camille' });
+  addItem.run.mockResolvedValue({ ok: false, error: 'io' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+
+  const user = userEvent.setup();
+  await user.type(screen.getByTestId('add-item-input'), 'Nouveau livre ((roman))');
+  await user.press(screen.getByRole('button', { name: 'Ajouter en haut de la pile' }));
+  expect(addItem.run).toHaveBeenCalledWith(2026, 'Nouveau livre ((roman))', 'top');
+  await waitFor(() => expect(screen.getByTestId('add-item-error')).toBeTruthy());
 });
 
 test('usernameResolver: config username wins, connection repoUsername is the fallback, empty otherwise', async () => {

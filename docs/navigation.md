@@ -156,6 +156,15 @@ on the left and, on the right, the item count followed by a triangle (◀ collap
 pressing the header toggles the section. Items render as on `/home` (title + authors/type/source
 meta line).
 
+At the end of the view, after a divider, an **Ajouter un livre** section: one text field (the
+PAL line of the book **without the leading "- "**, e.g. `Titre ((roman)) [auteur = X]` — the
+dash is added when writing) and two buttons, **Ajouter en haut de la pile** (first item of
+the À lire section) and **Ajouter en bas de la pile** (end of the section; the section is
+created at the end of the year's file when absent). The add rewrites the PAL file, commits and
+syncs (`AddItem` use case → commit → pull --rebase → push); the new item shows immediately
+(optimistic local add) and the year's PAL is reloaded when the sync ends — a failure reloads
+the real PAL and shows an error line.
+
 ### 2.6 Subsequent launches
 
 Connection entry present in `expo-secure-store` → straight to `/home`, greeting from the repo

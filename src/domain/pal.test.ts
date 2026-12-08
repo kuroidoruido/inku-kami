@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { coversDate, itemsOf, moveItemToStatus, parsePal } from './pal.ts';
+import { addItemToStatus, coversDate, itemsOf, moveItemToStatus, parsePal } from './pal.ts';
 
 const EXAMPLE = `---
 startOfYear: 2026-03-01
@@ -117,4 +117,31 @@ test('moveItemToStatus returns null for a non-item line and keeps the source oth
   expect(moveItemToStatus(src, 1, 'READ')).toBeNull(); // header line
   expect(moveItemToStatus(src, 2, 'READ')).toBeNull(); // blank line
   expect(moveItemToStatus(src, 99, 'READ')).toBeNull(); // out of range
+});
+
+test('addItemToStatus "top" inserts the line as first item of the section, keeping the blank under the header', () => {
+  const src = ['## TO READ', '', '- A ((roman))', '- B ((roman))', ''].join('\n');
+  // The typed text has no leading dash; it is added.
+  const next = addItemToStatus(src, 'C ((roman))', 'TO_READ', 'top');
+  expect(next).toBe(['## TO READ', '', '- C ((roman))', '- A ((roman))', '- B ((roman))', ''].join('\n'));
+});
+
+test('addItemToStatus "bottom" appends the line at the end of the section', () => {
+  const src = ['## TO READ', '', '- A ((roman))', '', '## READING', '', '- D ((roman))', ''].join('\n');
+  const next = addItemToStatus(src, 'C ((roman)) [auteur = X]', 'TO_READ', 'bottom');
+  expect(next).toBe(['## TO READ', '', '- A ((roman))', '- C ((roman)) [auteur = X]', '', '## READING', '', '- D ((roman))', ''].join('\n'));
+});
+
+test('addItemToStatus creates a missing section at the end of the file', () => {
+  const src = ['## READING', '', '- D ((roman))', ''].join('\n');
+  const next = addItemToStatus(src, 'C ((roman))', 'TO_READ', 'bottom');
+  expect(next).toBe(['## READING', '', '- D ((roman))', '', '## TO READ', '', '- C ((roman))', ''].join('\n'));
+});
+
+test('addItemToStatus returns null for blank text and keeps a leading dash as-is', () => {
+  const src = ['## TO READ', '', '- A ((roman))', ''].join('\n');
+  expect(addItemToStatus(src, '   ', 'TO_READ', 'top')).toBeNull();
+  expect(addItemToStatus(src, '- C ((roman))', 'TO_READ', 'top')).toBe(
+    ['## TO READ', '', '- C ((roman))', '- A ((roman))', ''].join('\n'),
+  );
 });
