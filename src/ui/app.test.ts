@@ -440,9 +440,28 @@ test('/pal: the year picker lists the years that have a file and shows the chose
   await waitFor(() => expect(screen.getByRole('button', { name: `Année : ${year - 1}` })).toBeTruthy());
   expect(screen.queryByText('Livre année en cours')).toBeNull();
   expect(git.readWorkFile).toHaveBeenCalledWith(`${year - 1}.md`);
-  // The previous year's book is under "Finis", collapsed by default: open it.
-  await user.press(screen.getByRole('button', { name: /Finis, 1/ }));
+  // 2025 has no READING/TO_READ items, so "Finis" starts OPEN by default.
   expect(screen.getByText('Vieux livre fini')).toBeTruthy();
+});
+
+test('/pal: when en cours and à lire are empty, finis and abandonnés start open', async () => {
+  const palData: PalData = {
+    year: '2025',
+    read: [palItem('READ', 'Livre fini', 1), palItem('READ', 'Autre livre fini', 2)],
+    abandoned: [palItem('ABANDONED', 'Livre abandonné', 3)],
+    reading: [],
+    toRead: [],
+    implicitSource: null,
+  };
+  const { providers } = mocks({ username: 'Camille' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2025] } });
+
+  // No active sections → both default-collapsed sections are open (▼, items visible).
+  expect(screen.getAllByText('▼')).toHaveLength(2);
+  expect(screen.queryByText('◀')).toBeNull();
+  expect(screen.getByText('Livre fini')).toBeTruthy();
+  expect(screen.getByText('Autre livre fini')).toBeTruthy();
+  expect(screen.getByText('Livre abandonné')).toBeTruthy();
 });
 
 test('usernameResolver: config username wins, connection repoUsername is the fallback, empty otherwise', async () => {

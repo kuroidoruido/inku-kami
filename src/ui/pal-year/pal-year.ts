@@ -20,12 +20,19 @@ const SECTIONS: readonly { status: ReadStatus; label: string }[] = [
   { status: 'TO_READ', label: 'À lire' },
 ];
 
-/** Finis and abandonnés start collapsed; en cours and à lire start open. */
-const COLLAPSED_BY_DEFAULT: ReadonlySet<ReadStatus> = new Set(['READ', 'ABANDONED']);
+/**
+ * The sections collapsed by default for a given year: finis and abandonnés, unless nothing
+ * is in progress and nothing to read — then they start open (en cours and à lire always do).
+ */
+function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
+  const hasActive = pal.reading.length > 0 || pal.toRead.length > 0;
+  return hasActive ? new Set<ReadStatus>(['READ', 'ABANDONED']) : new Set<ReadStatus>();
+}
 
 /**
  * The full current-year PAL (docs/navigation.md §2.5), reached from the home's "Voir plus"
- * button: one collapsible section per status — finis and abandonnés collapsed by default —
+ * button: one collapsible section per status — finis and abandonnés collapsed by default,
+ * unless en cours and à lire are both empty, in which case they start open —
  * each header showing the item count and a triangle (◀ collapsed, ▼ open). The top bar has
  * a round back button (accessibility label "Retour") to /home and, on the right, a year
  * picker (dropdown of the years that have a `<year>.md` file in the repo) — choosing a year
@@ -140,14 +147,17 @@ export class PalYearComponent {
   /** The PAL data shown — starts as the resolved current year, changes with the year picker. */
   protected readonly current = signal<PalData | null>(null);
   private readonly init = effect(() => {
-    if (!this.current()) this.current.set(this.pal());
+    if (!this.current()) {
+      this.current.set(this.pal());
+      this.collapsed.set(defaultCollapsed(this.pal()));
+    }
   });
 
   /** Whether the year dropdown (modal) is open. */
   protected readonly menuOpen = signal(false);
 
-  /** Collapsed state per status; finis and abandonnés start collapsed. */
-  private readonly collapsed = signal<ReadonlySet<ReadStatus>>(COLLAPSED_BY_DEFAULT);
+  /** Collapsed state per status; defaults re-apply on every year change (defaultCollapsed). */
+  private readonly collapsed = signal<ReadonlySet<ReadStatus>>(new Set());
 
   /** The shown year's non-empty sections, in display order. */
   protected readonly sections = computed<PalSection[]>(() => {
@@ -166,10 +176,12 @@ export class PalYearComponent {
     }));
   });
 
-  /** The year picker: show the PAL of the chosen year. */
+  /** The year picker: show the PAL of the chosen year, with that year's default collapse state. */
   protected async selectYear(year: number): Promise<void> {
     this.menuOpen.set(false);
-    this.current.set(await this.loadHome.palFor(year));
+    const data = await this.loadHome.palFor(year);
+    this.current.set(data);
+    this.collapsed.set(defaultCollapsed(data));
   }
 
   protected isCollapsed(status: ReadStatus): boolean {

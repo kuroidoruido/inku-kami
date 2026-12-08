@@ -138,8 +138,10 @@ by `palYearsResolver`), shown as a dropdown over the full view: a transparent mo
 Android) and the menu card at the top right; tapping the backdrop or Android back closes it.
 Choosing a year loads that year's PAL (`LoadHome.palFor`). Below, one
 collapsible section per status, in order **Finis**
-(READ), **Abandonnés** (ABANDONED), **En cours** (READING), **À lire** (TO READ) — finis and
-abandonnés collapsed by default, en cours and à lire open. Each section header shows the title
+(READ), **Abandonnés** (ABANDONED), **En cours** (READING), **À lire** (TO READ) — en cours and
+à lire always open by default; finis and abandonnés collapsed by default, **unless both en
+cours and à lire are empty, in which case they start open**. The defaults re-apply on every
+year change. Each section header shows the title
 on the left and, on the right, the item count followed by a triangle (◀ collapsed, ▼ open);
 pressing the header toggles the section. Items render as on `/home` (title + authors/type/source
 meta line).
