@@ -40,7 +40,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      # The ubuntu runner ships the Android SDK; make sure the platform/build-tools are there.
       # The ubuntu runner ships the Android SDK preinstalled: this only accepts licenses and
       # fills any missing package, it is not the slow part.
       - name: Setup Android SDK
@@ -61,13 +60,15 @@ jobs:
       # is named after the tag). versionCode is the build timestamp so it always increases.
       - name: Set version from tag
         if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: ${{ github.workspace }}
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          node -e "const fs=require('fs');const p='app.json';const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[1];fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')" "$VER"
-          sed -i "s/versionName \".*\"/versionName \"$VER\"/" android/app/build.gradle
-          sed -i "s/versionCode .*/versionCode $(date +%s)/" android/app/build.gradle
+          node -e "const fs=require('fs');const p=process.env.GITHUB_WORKSPACE+'/app.json';const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[1];fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')" "$VER"
+          sed -i "s/versionName \".*\"/versionName \"$VER\"/" "$GITHUB_WORKSPACE/android/app/build.gradle"
+          sed -i "s/versionCode .*/versionCode $(date +%s)/" "$GITHUB_WORKSPACE/android/app/build.gradle"
       # Bundles the JS into the APK (Expo's gradle task runs as part of assembleRelease).
-      - run: cd android && ./gradlew assembleRelease
+      - run: ./gradlew assembleRelease
+        working-directory: ${{ github.workspace }}/android
       # On PRs this is what validates the build: the APK is downloadable from the run.
       - uses: actions/upload-artifact@v4
         with:
