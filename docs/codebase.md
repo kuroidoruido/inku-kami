@@ -46,13 +46,14 @@ src/
 │   ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
 │   ├── init/init.ts            # /init onboarding form + path-missing <modal>
 │   ├── username/username.ts    # /init/username display-name step
-│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + En cours / À lire PAL sections (pal input) + Voir plus → /pal
+│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all) + Voir plus → /pal
 │   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼), back button (Retour) + year, resolved pal input
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit)
 │   ├── settings/settings.ts    # /settings: save via the SaveSettings use case, Sync button via CommitAndSync, sticky save button
 │   ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
 │   └── styles/
-│       └── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
+│       ├── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
+│       └── pal-sections.css    # shared PAL section CSS (collapsible header, count, ◀/▼ triangle, item lines), in styleUrls of home and pal-year
 └── infrastructure/             # driven adapters implementing the domain ports; wired only in main.ts
     ├── git/
     │   ├── git.adapter.ts      # GitPort over isomorphic-git: primitives only (dir+gitdir always passed); raw errors mapped to GitError

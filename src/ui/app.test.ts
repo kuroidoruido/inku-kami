@@ -307,6 +307,46 @@ test('home: Voir plus at the end of À lire navigates to /pal', async () => {
   expect(navigate).toHaveBeenCalledWith(['/pal']);
 });
 
+test('home: section headers show the item count and collapse on press', async () => {
+  const year = new Date().getFullYear();
+  const pal = [
+    `# ${year}`, '', '## READING', '',
+    '- Le Halo des Ombres ((roman)) [auteur = Viviane De Clairval]', '',
+    '## TO READ', '',
+    '- Sandman Tome 1 ((comics))', '- One Piece Tome 9 ((manga))', '',
+  ].join('\n');
+  const { providers } = mocks({ username: 'Camille', pal });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
+
+  // Headers with counts, open by default (▼, items visible).
+  expect(screen.getByRole('button', { name: /En cours, 1/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /À lire, 2/ })).toBeTruthy();
+  expect(screen.getByText('Le Halo des Ombres')).toBeTruthy();
+  expect(screen.getAllByText('▼')).toHaveLength(2);
+
+  // Collapsing "En cours" hides its items and flips the triangle to ◀.
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: /En cours, 1/ }));
+  expect(screen.queryByText('Le Halo des Ombres')).toBeNull();
+  expect(screen.getAllByText('◀')).toHaveLength(1);
+  expect(screen.getByText('One Piece Tome 9')).toBeTruthy();
+});
+
+test('home: À lire shows only the first 10 items, the header counts them all', async () => {
+  const year = new Date().getFullYear();
+  const lines = Array.from({ length: 12 }, (_, i) => `- Livre ${String(i + 1).padStart(2, '0')}`);
+  const pal = [`# ${year}`, '', '## TO READ', '', ...lines, ''].join('\n');
+  const { providers } = mocks({ username: 'Camille', pal });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
+
+  expect(screen.getByRole('button', { name: /À lire, 12/ })).toBeTruthy();
+  expect(screen.getByText('Livre 10')).toBeTruthy();
+  expect(screen.queryByText('Livre 11')).toBeNull();
+  expect(screen.queryByText('Livre 12')).toBeNull();
+});
+
 /** One PAL item, for building PalData by hand. */
 function palItem(status: 'READ' | 'ABANDONED' | 'READING' | 'TO_READ', title: string, line: number) {
   return { status, title, authors: [] as string[], extra: {}, origin: { file: '2026.md', line } };

@@ -19,7 +19,7 @@
 - [x] CI: optimize apk ?
 - [x] Feat: Can open "to read" book list
 - [x] Feat: Can see all books
-- [ ] Feat: Can see book count in a section on home
+- [x] Feat: Can see book count in a section on home
 - [ ] Feat: Can navigate to a previous year
 - [ ] Feat: Can add a book using one text field and correct formatting
 - [ ] Feat: Can copy a book entry in the clipboard

@@ -33,6 +33,7 @@ const COLLAPSED_BY_DEFAULT: ReadonlySet<ReadStatus> = new Set(['READ', 'ABANDONE
 @Component({
   imports: [Pressable, SafeAreaView, ScrollView, Text, View],
   selector: 'app-pal-year',
+  styleUrls: ['../styles/pal-sections.css'],
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
       <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: 24 }">
@@ -84,17 +85,6 @@ const COLLAPSED_BY_DEFAULT: ReadonlySet<ReadStatus> = new Set(['READ', 'ABANDONE
     }
     .back-arrow { font-size: 18px; line-height: 40px; text-align: center; color: var(--color--text); }
     .year { font-size: 18px; font-weight: 700; color: var(--color--text); }
-    .section-header {
-      flex-direction: row; align-items: center; justify-content: space-between;
-      padding: var(--size--half) 0;
-    }
-    .section-title { font-size: 18px; font-weight: 700; color: var(--color--text); }
-    .section-right { flex-direction: row; align-items: center; gap: 6px; }
-    .section-count { font-size: 15px; color: var(--color--text-muted); }
-    .triangle { font-size: 12px; color: var(--color--text-muted); }
-    .item { padding: var(--size--half) 0; }
-    .item-title { font-size: 16px; color: var(--color--text); }
-    .item-meta { font-size: 13px; color: var(--color--text-muted); }
   `,
 })
 export class PalYearComponent {

@@ -114,9 +114,12 @@ route resolver on `/home` (delivered to the component as an `input()`):
 *Bonsoir* from 18:00 local time (device clock). French typography: narrow no-break space
 before `!`.
 
-Below the greeting, two sections from the **current PAL year's** file (read via
-`GitService.readPal`, parsed by `pal/pal.ts`): **En cours** (READING items) then
-**À lire** (TO READ items), separated by a horizontal divider, each line showing the
+Below the greeting, two **collapsible** sections from the **current PAL year's** file
+(read via `GitService.readPal`, parsed by `pal/pal.ts`): **En cours** (READING items) then
+**À lire** (TO READ items), separated by a horizontal divider. Each section header shows
+the title on the left and, on the right, the item count and a triangle (◀ collapsed, ▼
+open); both start open. **À lire** lists only the first 10 items — the header still counts
+them all — and ends with a **Voir plus** button to `/pal` (§2.5). Each item line shows the
 title and, when present, the authors, type and source — the source only when it differs
 from the implicit `source` of `config.json`'s `implicitTags` (`GitService.readImplicitTags`).
 The PAL year does not coincide with the calendar year (docs/file-format.md §4):
