@@ -33,13 +33,13 @@ src/
 │       ├── sync.test.ts        # Node tests for the Sync use case against a fake GitPort
 │       ├── commit-and-sync.ts  # stage everything under the root + commit + sync (the Sync button)
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername
-│       ├── load-home.ts        # PalData: readPal(year-1..year+1) + pickPalYear(ClockPort.now()) + parse + implicitTags
+│       ├── load-home.ts        # PalData: pal() picks the covering year (year-1..year+1), palFor(year) reads one year, years() lists the <year>.md files in the repo, + implicitTags
 │       └── save-settings.ts    # the repoChanged ? re-clone : initUsername rule
 ├── ui/                         # components/screens: inject the domain use cases / port tokens, never an infrastructure class
 │   ├── app.ts                  # root shell: <native-stack-outlet />
 │   ├── app.device.ts           # on-device smoke test (vitest --project android)
 │   ├── global-styles.ts        # never-rendered carrier component whose styleUrls (../theme.css) compile to the sheet main.ts passes as globalStyles
-│   ├── routes.ts               # routes + initialRedirect (startup sync via the Sync use case) + usernameResolver + palResolver (LoadHome; /home and /pal)
+│   ├── routes.ts               # routes + initialRedirect (startup sync via the Sync use case) + usernameResolver + palResolver/palYearsResolver (LoadHome; /home and /pal)
 │   ├── form-state.ts           # shared Signal Forms field-state helpers + FormPage base class (attempted + error wrappers) extended by init/settings/username
 │   ├── app.test.ts             # Node tests (render/screen/userEvent); fakes at the use-case/port seams, real SaveSettings/LoadHome over fake ports
 │   ├── repo-config.ts          # UI helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath, cloneErrorMessage, initErrorMessage) — kind→French-message mapping only

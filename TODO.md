@@ -20,7 +20,7 @@
 - [x] Feat: Can open "to read" book list
 - [x] Feat: Can see all books
 - [x] Feat: Can see book count in a section on home
-- [ ] Feat: Can navigate to a previous year
+- [x] Feat: Can navigate to a previous year
 - [ ] Feat: Can add a book using one text field and correct formatting
 - [ ] Feat: Can copy a book entry in the clipboard
 - [ ] Feat: Can change status of an entry (available transitions: "to read" => "reading", "reading" => "read", "reading" => "abandoned")
@@ -48,3 +48,5 @@
 - [ ] Feat: Can see the app in French/English
 - [ ] Feat: Detect series
 - [ ] Feat: "Order game" (put 2 books on screen, decide your preference, make comparison up to reading stack is sorted)
+- [ ] Feat: Can init a new year from the app
+- [ ] Feat: Can write the .md files in French or English (specifying the language in the fontmatter section)

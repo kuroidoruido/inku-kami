@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { itemsOf, parsePal, type PalItem } from '../pal.ts';
+import { itemsOf, parsePal, type PalItem, type PalYear } from '../pal.ts';
 import { pickPalYearIndex } from '../pal-year.ts';
 import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
@@ -43,10 +43,34 @@ export class LoadHome {
     const sources = await Promise.all(years.map((y) => this.readPalSource(y)));
     const pals = sources.map((source, i) => (source ? parsePal(source, `${years[i]}.md`) : null));
     const index = pickPalYearIndex(pals, now);
-    const current = index >= 0 ? pals[index] : null;
+    return this.buildPalData(years[index >= 0 ? index : 1], index >= 0 ? pals[index] : null);
+  }
+
+  /** The PAL of one explicit year (`<root>/<year>.md`), for the year picker of /pal. */
+  async palFor(year: number): Promise<PalData> {
+    const source = await this.readPalSource(year);
+    return this.buildPalData(year, source ? parsePal(source, `${year}.md`) : null);
+  }
+
+  /**
+   * The years that have a PAL file in the repo (`<root>/<4-digit-year>.md`), most recent
+   * first — the choices of the year picker on /pal.
+   */
+  async years(): Promise<number[]> {
+    const info = await this.store.get();
+    if (!info) return [];
+    const prefix = info.rootPath ? `${info.rootPath}/` : '';
+    const files = await this.git.listWorkFiles();
+    return files
+      .filter((f) => f.startsWith(prefix) && /^\d{4}\.md$/.test(f.slice(prefix.length)))
+      .map((f) => Number(f.slice(prefix.length, -3)))
+      .sort((a, b) => b - a);
+  }
+
+  private async buildPalData(year: number, current: PalYear | null): Promise<PalData> {
     const tags = await this.readImplicitTags();
     return {
-      year: `${years[index >= 0 ? index : 1]}`,
+      year: `${year}`,
       read: current ? itemsOf(current, 'READ') : [],
       abandoned: current ? itemsOf(current, 'ABANDONED') : [],
       reading: current ? itemsOf(current, 'READING') : [],

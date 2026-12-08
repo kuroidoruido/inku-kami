@@ -1,8 +1,8 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Pressable, SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
+import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
 import type { PalItem, ReadStatus } from '../../domain/pal.ts';
-import type { PalData } from '../../domain/workflows/load-home.ts';
+import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { palMetaLine } from '../pal-meta.ts';
 
 /** One collapsible section of the full-year view: a status, its French label, its items. */
@@ -27,11 +27,12 @@ const COLLAPSED_BY_DEFAULT: ReadonlySet<ReadStatus> = new Set(['READ', 'ABANDONE
  * The full current-year PAL (docs/navigation.md §2.5), reached from the home's "Voir plus"
  * button: one collapsible section per status — finis and abandonnés collapsed by default —
  * each header showing the item count and a triangle (◀ collapsed, ▼ open). The top bar has
- * a round back button (accessibility label "Retour") to /home and the PAL year (the file
- * name without .md) on the right.
+ * a round back button (accessibility label "Retour") to /home and, on the right, a year
+ * picker (dropdown of the years that have a `<year>.md` file in the repo) — choosing a year
+ * shows that year's full PAL.
  */
 @Component({
-  imports: [Pressable, SafeAreaView, ScrollView, Text, View],
+  imports: [Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
   selector: 'app-pal-year',
   styleUrls: ['../styles/pal-sections.css'],
   template: `
@@ -41,7 +42,14 @@ const COLLAPSED_BY_DEFAULT: ReadonlySet<ReadStatus> = new Set(['READ', 'ABANDONE
           <pressable accessibilityRole="button" accessibilityLabel="Retour" class="back-button" (press)="goBack()">
             <text class="back-arrow">←</text>
           </pressable>
-          <text class="year">{{ pal().year }}</text>
+          <pressable
+            accessibilityRole="button"
+            class="year-picker"
+            [accessibilityLabel]="'Année : ' + current()?.year"
+            (press)="menuOpen.set(true)"
+          >
+            <text class="year">{{ current()?.year }} ▼</text>
+          </pressable>
         </view>
         @for (section of sections(); track section.status) {
           @if (!$first) {
@@ -70,6 +78,26 @@ const COLLAPSED_BY_DEFAULT: ReadonlySet<ReadStatus> = new Set(['READ', 'ABANDONE
           }
         }
       </scroll-view>
+
+      <modal [visible]="menuOpen()" transparent animationType="fade" (requestClose)="menuOpen.set(false)">
+        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="menuOpen.set(false)">
+          <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
+        </pressable>
+        <view class="menu-card">
+          <text class="menu-title">Année</text>
+          @for (y of years(); track y) {
+            <pressable
+              accessibilityRole="button"
+              class="menu-item"
+              [accessibilityLabel]="'Année ' + y"
+              [accessibilityState]="{ selected: current()?.year === '' + y }"
+              (press)="selectYear(y)"
+            >
+              <text class="menu-item-label">{{ y }}</text>
+            </pressable>
+          }
+        </view>
+      </modal>
     </safe-area-view>
   `,
   styles: `
@@ -85,20 +113,46 @@ const COLLAPSED_BY_DEFAULT: ReadonlySet<ReadStatus> = new Set(['READ', 'ABANDONE
     }
     .back-arrow { font-size: 18px; line-height: 40px; text-align: center; color: var(--color--text); }
     .year { font-size: 18px; font-weight: 700; color: var(--color--text); }
+    .year-picker { padding: var(--size--half); }
+    .backdrop { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+    .backdrop-blur { flex: 1; background-color: rgba(16, 16, 20, 0.45); }
+    .menu-card {
+      position: absolute; top: 72px; right: 24px; min-width: 140px;
+      gap: 4px; padding: 12px; border-radius: 14px;
+      background-color: var(--color--surface);
+      border: 1px solid var(--color--border-strong);
+    }
+    .menu-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: 8px; }
+    .menu-item { padding: 10px; border-radius: 8px; }
+    .menu-item-label { font-size: 16px; color: var(--color--text); }
   `,
 })
 export class PalYearComponent {
   private readonly router = inject(Router);
+  private readonly loadHome = inject(LoadHome);
 
-  /** Resolved by `palResolver` on the /pal route (routes.ts). */
+  /** Resolved by `palResolver` on the /pal route (routes.ts): the current PAL year's data. */
   protected readonly pal = input.required<PalData>();
+
+  /** Resolved by `palYearsResolver`: the years that have a `<year>.md` file in the repo. */
+  protected readonly years = input.required<number[]>();
+
+  /** The PAL data shown — starts as the resolved current year, changes with the year picker. */
+  protected readonly current = signal<PalData | null>(null);
+  private readonly init = effect(() => {
+    if (!this.current()) this.current.set(this.pal());
+  });
+
+  /** Whether the year dropdown (modal) is open. */
+  protected readonly menuOpen = signal(false);
 
   /** Collapsed state per status; finis and abandonnés start collapsed. */
   private readonly collapsed = signal<ReadonlySet<ReadStatus>>(COLLAPSED_BY_DEFAULT);
 
-  /** The year's non-empty sections, in display order. */
+  /** The shown year's non-empty sections, in display order. */
   protected readonly sections = computed<PalSection[]>(() => {
-    const pal = this.pal();
+    const pal = this.current();
+    if (!pal) return [];
     const byStatus: Record<ReadStatus, PalItem[]> = {
       READ: pal.read,
       ABANDONED: pal.abandoned,
@@ -112,6 +166,12 @@ export class PalYearComponent {
     }));
   });
 
+  /** The year picker: show the PAL of the chosen year. */
+  protected async selectYear(year: number): Promise<void> {
+    this.menuOpen.set(false);
+    this.current.set(await this.loadHome.palFor(year));
+  }
+
   protected isCollapsed(status: ReadStatus): boolean {
     return this.collapsed().has(status);
   }
@@ -124,7 +184,7 @@ export class PalYearComponent {
   }
 
   protected meta(item: PalItem): string {
-    return palMetaLine(item, this.pal().implicitSource);
+    return palMetaLine(item, this.current()?.implicitSource ?? null);
   }
 
   /** The round back button: back to /home. */

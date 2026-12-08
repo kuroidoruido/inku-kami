@@ -131,8 +131,13 @@ At the end of **À lire**, a **Voir plus** button opens `/pal` (§2.5).
 ### 2.5 `/pal` — the full current-year PAL
 
 Reached from the home's **Voir plus** button. Top bar: a round back button (left, accessibility
-label **Retour**) navigating back to `/home`, and the current PAL **year** (the file name
-without `.md`) on the right. Below, one collapsible section per status, in order **Finis**
+label **Retour**) navigating back to `/home`, and on the right a **year picker** (dropdown of
+the years that have a `<year>.md` file in the repo, most recent first — resolved on the route
+by `palYearsResolver`), shown as a dropdown over the full view: a transparent modal with a
+`visual-effect` backdrop (blurred where the platform draws materials, translucent tint on
+Android) and the menu card at the top right; tapping the backdrop or Android back closes it.
+Choosing a year loads that year's PAL (`LoadHome.palFor`). Below, one
+collapsible section per status, in order **Finis**
 (READ), **Abandonnés** (ABANDONED), **En cours** (READING), **À lire** (TO READ) — finis and
 abandonnés collapsed by default, en cours and à lire open. Each section header shows the title
 on the left and, on the right, the item count followed by a triangle (◀ collapsed, ▼ open);

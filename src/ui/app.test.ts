@@ -17,7 +17,7 @@ import { SaveSettings } from '../domain/workflows/save-settings.ts';
 import { Sync } from '../domain/workflows/sync.ts';
 import { HomeComponent } from './home/home.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
-import { initialRedirect, palResolver, routes, usernameResolver } from './routes.ts';
+import { initialRedirect, palResolver, palYearsResolver, routes, usernameResolver } from './routes.ts';
 import { SettingsComponent } from './settings/settings.ts';
 import { NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
 import { InitComponent } from './init/init.ts';
@@ -75,6 +75,15 @@ function mocks(overrides?: {
         return Promise.resolve(overrides?.pal ?? null);
       }
       return Promise.resolve(null);
+    }),
+    // Repo-relative file list, for LoadHome.years() (the /pal year picker).
+    listWorkFiles: vi.fn().mockImplementation(() => {
+      const md = overrides?.palByYear
+        ? Object.keys(overrides.palByYear).map((y) => `${y}.md`)
+        : overrides?.pal
+          ? [`${new Date().getFullYear()}.md`]
+          : [];
+      return Promise.resolve([...md, 'config.json']);
     }),
   };
   const connection = {
@@ -364,10 +373,10 @@ test('/pal: all four sections with counts, finis/abandonnés collapsed by defaul
     implicitSource: null,
   };
   const { navigate, providers } = mocks({ username: 'Camille' });
-  await render(PalYearComponent, { providers, inputs: { pal: palData } });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026, 2025] } });
 
-  // Year (file name without .md) top-right, round back button labelled "Retour" top-left.
-  expect(screen.getByText('2026')).toBeTruthy();
+  // Year (file name without .md) top-right as a picker, round back button labelled "Retour" top-left.
+  expect(screen.getByRole('button', { name: 'Année : 2026' })).toBeTruthy();
   const back = screen.getByRole('button', { name: 'Retour' });
 
   // A horizontal divider between sections (3 dividers for 4 sections).
@@ -396,6 +405,44 @@ test('/pal: all four sections with counts, finis/abandonnés collapsed by defaul
   // Back button goes to /home.
   await user.press(back);
   expect(navigate).toHaveBeenCalledWith(['/home']);
+});
+
+test('/pal: the year picker lists the years that have a file and shows the chosen year', async () => {
+  const year = new Date().getFullYear();
+  const palByYear: Record<number, string> = {
+    [year]: ['## TO READ', '', '- Livre année en cours'].join('\n'),
+    [year - 1]: ['## READ', '', '- Vieux livre fini'].join('\n'),
+  };
+  const { git, providers } = mocks({ username: 'Camille', palByYear });
+  const palData = await resolvePal(providers);
+  const years = await runInInjectionContext(Injector.create({ providers: providers as never }), () =>
+    palYearsResolver({} as never, {} as never),
+  );
+  expect(years).toEqual([year, year - 1]);
+  expect(git.listWorkFiles).toHaveBeenCalled();
+
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: years as number[] } });
+  expect(screen.getByText('Livre année en cours')).toBeTruthy();
+
+  // Open the dropdown: a blurred backdrop covers the full view, the menu on top of it.
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: `Année : ${year}` }));
+  expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: `Année ${year - 1}` })).toBeTruthy();
+
+  // Tapping the backdrop closes the menu without changing the year.
+  await user.press(screen.getByRole('button', { name: 'Fermer' }));
+  expect(screen.queryByRole('button', { name: `Année ${year - 1}` })).toBeNull();
+  await user.press(screen.getByRole('button', { name: `Année : ${year}` }));
+
+  // Pick the previous year: the view shows that year's PAL.
+  await user.press(screen.getByRole('button', { name: `Année ${year - 1}` }));
+  await waitFor(() => expect(screen.getByRole('button', { name: `Année : ${year - 1}` })).toBeTruthy());
+  expect(screen.queryByText('Livre année en cours')).toBeNull();
+  expect(git.readWorkFile).toHaveBeenCalledWith(`${year - 1}.md`);
+  // The previous year's book is under "Finis", collapsed by default: open it.
+  await user.press(screen.getByRole('button', { name: /Finis, 1/ }));
+  expect(screen.getByText('Vieux livre fini')).toBeTruthy();
 });
 
 test('usernameResolver: config username wins, connection repoUsername is the fallback, empty otherwise', async () => {

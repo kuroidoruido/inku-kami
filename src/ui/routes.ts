@@ -46,11 +46,17 @@ export const usernameResolver: ResolveFn<string> = async () => {
  */
 export const palResolver: ResolveFn<PalData> = async () => inject(LoadHome).pal();
 
+/**
+ * The years that have a PAL file in the repo, for the year picker of /pal (most recent
+ * first): `<root>/<year>.md` files listed through the GitPort.
+ */
+export const palYearsResolver: ResolveFn<number[]> = async () => inject(LoadHome).years();
+
 export const routes: Routes = [
   { path: 'init', component: InitComponent },
   { path: 'init/username', component: UsernameComponent },
   { path: 'home', component: HomeComponent, resolve: { username: usernameResolver, pal: palResolver } },
-  { path: 'pal', component: PalYearComponent, resolve: { pal: palResolver } },
+  { path: 'pal', component: PalYearComponent, resolve: { pal: palResolver, years: palYearsResolver } },
   { path: 'settings', component: SettingsComponent, resolve: { username: usernameResolver } },
   { path: '', pathMatch: 'full', canMatch: [initialRedirect], children: [] },
   { path: '**', redirectTo: '' },
