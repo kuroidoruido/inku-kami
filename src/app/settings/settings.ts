@@ -38,8 +38,8 @@ import { showInvalid as isInvalid, showFieldError as shouldShowFieldError, field
 
         <view class="section">
           <text class="section-title">Dépôt</text>
-          <pressable accessibilityRole="button" class="button button-secondary" [disabled]="syncBusy()" (press)="onSync()">
-            <text class="button-label button-label-dark">{{ syncBusy() ? 'Synchronisation…' : 'Sync' }}</text>
+          <pressable accessibilityRole="button" class="button" [class.button-secondary]="syncBusy()" [disabled]="syncBusy()" (press)="onSync()">
+            <text class="button-label">{{ syncBusy() ? 'Synchronisation…' : 'Sync' }}</text>
           </pressable>
           @if (syncResult()) {
             <text class="saved">Synchronisé{{ syncResult()!.committed ? ' (commit envoyé)' : ' (à jour)' }} — {{ syncResult()!.result }}.</text>
