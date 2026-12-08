@@ -5,7 +5,7 @@ import { ConnectionInfo, ConnectionService, tokenKeyFor } from '../services/conn
 import { Keyboard } from '@ng-native/device';
 import { GitService } from '../services/git.service.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
-import { showFieldError as shouldShowFieldError, fieldErrorMessage as fieldErrorMessageOf } from '../form-state.ts';
+import { FormPage } from '../form-state.ts';
 
 /**
  * Settings screen: one section per settings group — "Profil" (display name) and "Dépôt"
@@ -110,7 +110,7 @@ import { showFieldError as shouldShowFieldError, fieldErrorMessage as fieldError
     }
   `,
 })
-export class SettingsComponent {
+export class SettingsComponent extends FormPage {
   private readonly git = inject(GitService);
   private readonly connection = inject(ConnectionService);
   private readonly keyboard = inject(Keyboard);
@@ -157,20 +157,11 @@ export class SettingsComponent {
   })();
 
   protected readonly busy = signal(false);
-  protected readonly attempted = signal(false);
   protected readonly saved = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly syncBusy = signal(false);
   protected readonly syncResult = signal<{ committed: boolean; result: string } | null>(null);
   protected readonly syncError = signal<null | 'conflict' | 'auth' | 'network' | 'io'>(null);
-
-  protected showFieldError(field: unknown): boolean {
-    return shouldShowFieldError(field, this.attempted());
-  }
-
-  protected fieldErrorMessage(field: unknown, fallback: string): string {
-    return fieldErrorMessageOf(field, fallback);
-  }
 
   /** Sync button: commit → pull --rebase → push (GitService.commitAndSync). */
   protected async onSync(): Promise<void> {

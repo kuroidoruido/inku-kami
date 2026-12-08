@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+
 /**
  * Typed helpers for reading Signal Forms (`@angular/forms/signals`) field state.
  *
@@ -58,4 +60,25 @@ export function fieldErrorMessage(field: unknown, fallback: string): string {
 /** Whether the field is invalid, regardless of touched or attempted. */
 export function showInvalid(field: unknown): boolean {
   return fieldState(field).invalid;
+}
+
+/**
+ * Base class for form pages (no DI, plain signals): the submit-attempted flag and
+ * the field-state wrappers shared by the onboarding and settings screens. Template
+ * references keep working unchanged through the inherited protected members.
+ */
+export abstract class FormPage {
+  protected readonly attempted = signal(false);
+
+  protected showFieldError(field: unknown): boolean {
+    return showFieldError(field, this.attempted());
+  }
+
+  protected fieldErrorMessage(field: unknown, fallback: string): string {
+    return fieldErrorMessage(field, fallback);
+  }
+
+  protected showInvalid(field: unknown): boolean {
+    return showInvalid(field);
+  }
 }

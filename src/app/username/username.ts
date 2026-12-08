@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Pressable, SafeAreaView, Text, TextInput, View } from '@ng-native/components';
 import { GitService } from '../services/git.service.ts';
-import { showInvalid as isInvalid } from '../form-state.ts';
+import { FormPage } from '../form-state.ts';
 import { initErrorMessage } from '../repo-config.ts';
 
 /** Second onboarding step for a repo where Inku Kami is not initialized yet. */
@@ -50,7 +50,7 @@ import { initErrorMessage } from '../repo-config.ts';
     }
   `,
 })
-export class UsernameComponent {
+export class UsernameComponent extends FormPage {
   private readonly git = inject(GitService);
   private readonly router = inject(Router);
 
@@ -60,12 +60,7 @@ export class UsernameComponent {
   });
 
   protected readonly busy = signal(false);
-  protected readonly attempted = signal(false);
   protected readonly error = signal<null | 'push-failed' | 'auth' | 'conflict' | 'io'>(null);
-
-  protected showInvalid(field: unknown): boolean {
-    return isInvalid(field);
-  }
 
   protected errorMessage(): string {
     const error = this.error();

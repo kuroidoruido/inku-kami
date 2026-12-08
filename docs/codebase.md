@@ -12,7 +12,7 @@ src/
 └── app/
     ├── app.ts                  # root shell: <native-stack-outlet />
     ├── routes.ts               # routes + initial-redirect guard + usernameResolver
-    ├── form-state.ts           # shared Signal Forms field-state helpers
+    ├── form-state.ts           # shared Signal Forms field-state helpers + FormPage base class (attempted + error wrappers) extended by init/settings/username
     ├── app.test.ts             # Node tests (render/screen/userEvent)
     ├── repo-config.ts          # pure repo-config helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath, cloneErrorMessage, initErrorMessage) — no component imports
     ├── repo-config.test.ts     # Node unit tests for the pure repo-config helpers

@@ -15,10 +15,7 @@ import {
   tokenKeyFor,
 } from '../services/connection.service.ts';
 import { GitService } from '../services/git.service.ts';
-import {
-  fieldErrorMessage as fieldErrorMessageOf,
-  showFieldError as shouldShowFieldError,
-} from '../form-state.ts';
+import { FormPage } from '../form-state.ts';
 import { CLONE_ERRORS, cloneErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 
 @Component({
@@ -104,7 +101,7 @@ import { CLONE_ERRORS, cloneErrorMessage, normalizeHttpsUrl, normalizeRootPath }
     }
   `,
 })
-export class InitComponent {
+export class InitComponent extends FormPage {
   private readonly git = inject(GitService);
   private readonly connection = inject(ConnectionService);
   private readonly router = inject(Router);
@@ -121,19 +118,10 @@ export class InitComponent {
 
   protected readonly busy = signal(false);
   protected readonly stage = signal('Connexion au serveur…');
-  protected readonly attempted = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly pathModal = signal(false);
   protected readonly pendingRootPath = signal('');
   private readonly pendingBranch = signal('');
-
-  protected showFieldError(field: unknown): boolean {
-    return shouldShowFieldError(field, this.attempted());
-  }
-
-  protected fieldErrorMessage(field: unknown, fallback: string): string {
-    return fieldErrorMessageOf(field, fallback);
-  }
 
   protected async onValidate(): Promise<void> {
     this.attempted.set(true);
