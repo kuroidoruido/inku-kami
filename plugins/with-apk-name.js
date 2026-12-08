@@ -19,8 +19,13 @@ const BLOCK = [
 
 module.exports = function withApkName(config) {
   return withAppBuildGradle(config, (cfg) => {
-    if (!cfg.modResults.includes('outputFileName = "inku-kami-v')) {
-      cfg.modResults += BLOCK;
+    // In SDK 58 the appBuildGradle base mod hands over { path, contents, language }, not a raw
+    // string (Paths.getFileInfo); tolerate both shapes.
+    const asString = typeof cfg.modResults === 'string';
+    const results = asString ? cfg.modResults : cfg.modResults.contents;
+    if (!results.includes('outputFileName = "inku-kami-v')) {
+      const updated = results + BLOCK;
+      cfg.modResults = asString ? updated : { ...cfg.modResults, contents: updated };
     }
     return cfg;
   });
