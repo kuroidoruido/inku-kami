@@ -40,9 +40,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android-sdk@v3
+      # The ubuntu runner ships the Android SDK; make sure the platform/build-tools are there.
+      # The ubuntu runner ships the Android SDK preinstalled: this only accepts licenses and
+      # fills any missing package, it is not the slow part.
+      - name: Setup Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - uses: actions/cache@v4
         with:
-          accept-licenses: true
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            android/.gradle
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle', 'package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
       - run: npm ci
       # On a tag, the tag is the version: v1.2.3 → versionName 1.2.3 (and the GitHub release
       # is named after the tag). versionCode is the build timestamp so it always increases.
