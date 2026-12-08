@@ -1,0 +1,23 @@
+/* Shared form-screen CSS (REFACTO.md §6), listed in styleUrls by init.ts,
+   username.ts and settings.ts; each component keeps its screen-specific rules
+   in its inline styles, which are compiled after this sheet.
+
+   Only the rules byte-identical in all three screens live here (.screen, .label,
+   .input, .error, .button-label + their dark variants). Rules that differ stay
+   local to each component: .body (settings has no gap/padding), .title/.hint
+   (absent from settings), .button (settings has no margin-top, it sits in
+   .sticky-header), .button-secondary (absent from username), and the
+   screen-specific rules (init's .modal-*, settings' .sticky-header/.section/
+   .section-title/.saved/.button-label-dark). :host { flex: 1; } also stays local.
+   A shared sheet must be a .css file in styleUrls: the OXC transform compiles
+   one file at a time and cannot evaluate an imported const in `styles`. */
+.screen { flex: 1; background-color: #f5f5f7; }
+.label { font-size: 13px; font-weight: 600; color: #101014; margin-top: 8px; }
+.input { background-color: #ffffff; border-radius: 8px; padding: 10px; font-size: 15px; color: #101014; }
+.error { color: #c0392b; font-size: 13px; }
+.button-label { color: #ffffff; font-size: 16px; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  .screen { background-color: #101014; }
+  .label { color: #ffffff; }
+  .input { background-color: #1d1d24; color: #ffffff; }
+}

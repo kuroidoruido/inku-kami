@@ -86,25 +86,19 @@ import { FormPage } from '../form-state.ts';
       </scroll-view>
     </safe-area-view>
   `,
+  styleUrls: ['../styles/common.css'],
   styles: `
     :host { flex: 1; }
-    .screen { flex: 1; background-color: #f5f5f7; }
     .sticky-header { padding: 12px 24px 0; }
     .body { flex: 1; }
     .section { gap: 8px; padding: 16px 24px 24px; }
     .section-title { font-size: 20px; font-weight: 700; color: #101014; }
-    .label { font-size: 13px; font-weight: 600; color: #101014; margin-top: 8px; }
-    .input { background-color: #ffffff; border-radius: 8px; padding: 10px; font-size: 15px; color: #101014; }
-    .error { color: #c0392b; font-size: 13px; }
     .saved { color: #1e8e3e; font-size: 13px; }
     .button { align-items: center; padding: 14px; border-radius: 10px; background-color: #3b6ef5; }
     .button-secondary { background-color: #d5d5dd; }
-    .button-label { color: #ffffff; font-size: 16px; font-weight: 600; }
     .button-label-dark { color: #101014; }
     @media (prefers-color-scheme: dark) {
-      .screen { background-color: #101014; }
-      .section-title, .label { color: #ffffff; }
-      .input { background-color: #1d1d24; color: #ffffff; }
+      .section-title { color: #ffffff; }
       .button-secondary { background-color: #3a3a44; }
       .button-label-dark { color: #ffffff; }
     }

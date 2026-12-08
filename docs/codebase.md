@@ -24,6 +24,8 @@ src/
     │   └── pal.test.ts         # parser tests against the spec example
     ├── settings/settings.ts    # /settings: sections per settings group, sticky save button
     ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
+    ├── styles/
+    │   └── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
     └── services/
         ├── logger.ts           # logInfo/logError, [inku-kami:<scope>] prefix
         ├── greeting.ts         # greetingAt(): Bonjour before 18:00, Bonsoir from 18:00

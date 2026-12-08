@@ -31,22 +31,16 @@ import { initErrorMessage } from '../repo-config.ts';
       </view>
     </safe-area-view>
   `,
+  styleUrls: ['../styles/common.css'],
   styles: `
     :host { flex: 1; }
-    .screen { flex: 1; background-color: #f5f5f7; }
     .body { flex: 1; gap: 8px; padding: 24px; }
     .title { font-size: 28px; font-weight: 700; color: #101014; }
     .hint { font-size: 15px; color: #5f5f6b; margin-bottom: 8px; }
-    .label { font-size: 13px; font-weight: 600; color: #101014; margin-top: 8px; }
-    .input { background-color: #ffffff; border-radius: 8px; padding: 10px; font-size: 15px; color: #101014; }
-    .error { color: #c0392b; font-size: 13px; }
     .button { align-items: center; margin-top: 16px; padding: 14px; border-radius: 10px; background-color: #3b6ef5; }
-    .button-label { color: #ffffff; font-size: 16px; font-weight: 600; }
     @media (prefers-color-scheme: dark) {
-      .screen { background-color: #101014; }
-      .title, .label { color: #ffffff; }
+      .title { color: #ffffff; }
       .hint { color: #8b8b96; }
-      .input { background-color: #1d1d24; color: #ffffff; }
     }
   `,
 })

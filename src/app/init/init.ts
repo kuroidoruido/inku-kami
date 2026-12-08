@@ -75,26 +75,20 @@ import { CLONE_ERRORS, cloneErrorMessage, normalizeHttpsUrl, normalizeRootPath }
       </modal>
     </safe-area-view>
   `,
+  styleUrls: ['../styles/common.css'],
   styles: `
     :host { flex: 1; }
-    .screen { flex: 1; background-color: #f5f5f7; }
     .body { flex: 1; gap: 8px; padding: 24px; }
     .title { font-size: 28px; font-weight: 700; color: #101014; }
     .hint { font-size: 15px; color: #5f5f6b; margin-bottom: 8px; }
-    .label { font-size: 13px; font-weight: 600; color: #101014; margin-top: 8px; }
-    .input { background-color: #ffffff; border-radius: 8px; padding: 10px; font-size: 15px; color: #101014; }
-    .error { color: #c0392b; font-size: 13px; }
     .button { align-items: center; margin-top: 16px; padding: 14px; border-radius: 10px; background-color: #3b6ef5; }
     .button-secondary { background-color: #d5d5dd; }
-    .button-label { color: #ffffff; font-size: 16px; font-weight: 600; }
     .modal-card { gap: 10px; margin: 32px; padding: 20px; border-radius: 14px; background-color: #ffffff; }
     .modal-title { font-size: 18px; font-weight: 700; color: #101014; }
     .modal-text { font-size: 15px; color: #5f5f6b; }
     @media (prefers-color-scheme: dark) {
-      .screen { background-color: #101014; }
-      .title, .label { color: #ffffff; }
+      .title { color: #ffffff; }
       .hint, .modal-text { color: #8b8b96; }
-      .input { background-color: #1d1d24; color: #ffffff; }
       .modal-card { background-color: #1d1d24; }
       .modal-title { color: #ffffff; }
       .button-secondary { background-color: #3a3a44; }
