@@ -44,3 +44,6 @@ yarn-error.*
 # Written beside a reference screenshot when a device test's capture differs from it
 **/__screenshots__/**/*-actual.png
 **/__screenshots__/**/*-diff.png
+
+# Local refactoring plan, never committed
+REFACTO.md
