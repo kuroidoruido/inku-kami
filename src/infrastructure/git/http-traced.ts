@@ -1,5 +1,5 @@
 import http from 'isomorphic-git/http/web';
-import { logInfo } from '../logger.ts';
+import { logInfo } from '../../domain/logger.ts';
 
 /**
  * Wrap the web http client to log the status and first bytes of every ref advertisement

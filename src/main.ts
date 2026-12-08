@@ -12,22 +12,43 @@ import { provideNativeRouter } from '@ng-native/router';
 import { currentConditions, deviceTokens, watchConditions } from '@ng-native/device';
 import { getFabricUIManager, registerPlatformComponents } from '@ng-native/fabric';
 import { styleSheetOf } from '@ng-native/fabric';
-import { App } from './app/app.ts';
-import { GlobalStyles } from './app/global-styles.ts';
-import { routes } from './app/routes.ts';
-import { ConnectionService } from './app/services/connection.service.ts';
-import { SecureStoreConnectionService } from './app/services/connection.secure-store.ts';
-import { GitService } from './app/services/git.service.ts';
-import { IsomorphicGitService } from './app/services/git.isomorphic.ts';
+import { App } from './ui/app.ts';
+import { GlobalStyles } from './ui/global-styles.ts';
+import { routes } from './ui/routes.ts';
+import { ClockPort } from './domain/ports/clock.port.ts';
+import { ConnectionStorePort } from './domain/ports/connection-store.port.ts';
+import { GitPort } from './domain/ports/git.port.ts';
+import { CloneRepo } from './domain/workflows/clone-repo.ts';
+import { CommitAndSync } from './domain/workflows/commit-and-sync.ts';
+import { InitUsername } from './domain/workflows/init-username.ts';
+import { LoadHome } from './domain/workflows/load-home.ts';
+import { SaveSettings } from './domain/workflows/save-settings.ts';
+import { Sync } from './domain/workflows/sync.ts';
+import { SystemClockAdapter } from './infrastructure/clock.adapter.ts';
+import { IsomorphicGitAdapter } from './infrastructure/git/git.adapter.ts';
+import { SecureStoreConnectionAdapter } from './infrastructure/secure-store/connection-store.adapter.ts';
 
 registerPlatformComponents(Platform.OS);
 
-/** What `mount` takes, for the app and for the tests that run inside it. */
+/**
+ * Composition root: the only place that wires ports to adapters. The domain (workflows,
+ * ports) and the UI (components, routes) never reference an infrastructure class — the
+ * architecture tests in src/architecture.test.ts enforce that.
+ */
 const mountOptions = () => ({
   providers: [
     provideNativeRouter(routes, withComponentInputBinding()),
-    { provide: ConnectionService, useClass: SecureStoreConnectionService },
-    { provide: GitService, useClass: IsomorphicGitService },
+    // Driven adapters behind the domain ports.
+    { provide: GitPort, useClass: IsomorphicGitAdapter },
+    { provide: ConnectionStorePort, useClass: SecureStoreConnectionAdapter },
+    { provide: ClockPort, useClass: SystemClockAdapter },
+    // Domain use cases.
+    CloneRepo,
+    Sync,
+    CommitAndSync,
+    InitUsername,
+    LoadHome,
+    SaveSettings,
   ],
   // Colours, as the integers the platform wants.
   processColor,

@@ -1,15 +1,12 @@
 import { Injectable } from '@angular/core';
 import * as SecureStore from 'expo-secure-store';
-import {
-  CONNECTION_KEY,
-  ConnectionInfo,
-  ConnectionService,
-} from './connection.service.ts';
+import { CONNECTION_KEY, type ConnectionInfo } from '../../domain/connection.ts';
+import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 
 /** Connection info + PAT token in expo-secure-store (Android keystore), never in a file. */
 @Injectable()
-export class SecureStoreConnectionService extends ConnectionService {
-  override async hasConnection(): Promise<boolean> {
+export class SecureStoreConnectionAdapter extends ConnectionStorePort {
+  override async has(): Promise<boolean> {
     return (await SecureStore.getItemAsync(CONNECTION_KEY)) !== null;
   }
 

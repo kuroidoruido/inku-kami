@@ -1,4 +1,4 @@
-import type { CloneError, CloneFailure } from './services/git.service.ts';
+import type { CloneError, CloneFailure, InitError } from '../domain/errors.ts';
 
 /** User-facing messages for clone failures (shared with the Settings screen). */
 export const CLONE_ERRORS: Record<Exclude<CloneError, 'internal'>, string> = {
@@ -33,7 +33,7 @@ export function cloneErrorMessage(outcome: CloneFailure): string {
 }
 
 /** Map an initUsername failure to its user-facing message (shared by /settings and /init/username). */
-export function initErrorMessage(error: 'push-failed' | 'auth' | 'conflict' | 'io'): string {
+export function initErrorMessage(error: InitError): string {
   switch (error) {
     case 'conflict':
       return 'Conflit avec le dépôt distant : résolvez-le puis réessayez.';

@@ -1,0 +1,55 @@
+import { inject } from '@angular/core';
+import { CanMatchFn, ResolveFn, Router, Routes } from '@angular/router';
+import { logInfo } from '../domain/logger.ts';
+import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
+import { InitUsername } from '../domain/workflows/init-username.ts';
+import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
+import { Sync } from '../domain/workflows/sync.ts';
+import { HomeComponent } from './home/home.ts';
+import { InitComponent } from './init/init.ts';
+import { SettingsComponent } from './settings/settings.ts';
+import { UsernameComponent } from './username/username.ts';
+
+/**
+ * First launch goes to /init unless a connection entry already exists in the secure store
+ * (docs/navigation.md §1). With a connection, the repo is synced at startup — pull --rebase,
+ * then push, via the domain's Sync use case — before going to /home; a sync failure is
+ * logged, not blocking. The guard returns the UrlTree itself: redirectTo and canMatch
+ * cannot be combined on one route (NG04014).
+ */
+export const initialRedirect: CanMatchFn = async () => {
+  const router = inject(Router);
+  const store = inject(ConnectionStorePort);
+  const sync = inject(Sync);
+  if (!(await store.has())) return router.createUrlTree(['/init']);
+  const outcome = await sync.sync();
+  logInfo('git.sync', outcome.ok ? `ok (${outcome.result})` : `failed (${outcome.error})`);
+  return router.createUrlTree(['/home']);
+};
+
+/**
+ * The screens' username, resolved before the route activates and handed to the component's
+ * `username` input (withComponentInputBinding): the repo's config.json first (InitUsername),
+ * falling back to the forge login stored in the connection.
+ */
+export const usernameResolver: ResolveFn<string> = async () => {
+  const initUsername = inject(InitUsername);
+  const store = inject(ConnectionStorePort);
+  return (await initUsername.readUsername()) ?? (await store.get())?.repoUsername ?? '';
+};
+
+/**
+ * The home screen's PAL, resolved before the route activates and handed to HomeComponent's
+ * `pal` input (withComponentInputBinding): the LoadHome use case reads the neighbouring
+ * years' files through the GitPort, picks the one covering today (ClockPort) and parses it.
+ */
+export const palResolver: ResolveFn<PalData> = async () => inject(LoadHome).pal();
+
+export const routes: Routes = [
+  { path: 'init', component: InitComponent },
+  { path: 'init/username', component: UsernameComponent },
+  { path: 'home', component: HomeComponent, resolve: { username: usernameResolver, pal: palResolver } },
+  { path: 'settings', component: SettingsComponent, resolve: { username: usernameResolver } },
+  { path: '', pathMatch: 'full', canMatch: [initialRedirect], children: [] },
+  { path: '**', redirectTo: '' },
+];

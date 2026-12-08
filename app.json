@@ -31,7 +31,7 @@
     "scheme": "inkukami",
     "extra": {
       "router": {
-        "root": "src/app"
+        "root": "src/ui"
       }
     },
     "plugins": [

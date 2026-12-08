@@ -8,12 +8,10 @@ import {
   Text,
   View,
 } from '@ng-native/components';
-import {
-  ConnectionInfo,
-  ConnectionService,
-  tokenKeyFor,
-} from '../services/connection.service.ts';
-import { GitService } from '../services/git.service.ts';
+import { type ConnectionInfo, tokenKeyFor } from '../../domain/connection.ts';
+import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
+import { CloneRepo } from '../../domain/workflows/clone-repo.ts';
+import { InitUsername } from '../../domain/workflows/init-username.ts';
 import { FormPage } from '../form-state.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 import { CLONE_ERRORS, cloneErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
@@ -67,8 +65,9 @@ import { CLONE_ERRORS, cloneErrorMessage, normalizeHttpsUrl, normalizeRootPath }
   `,
 })
 export class InitComponent extends FormPage {
-  private readonly git = inject(GitService);
-  private readonly connection = inject(ConnectionService);
+  private readonly cloneRepo = inject(CloneRepo);
+  private readonly initUsername = inject(InitUsername);
+  private readonly store = inject(ConnectionStorePort);
   private readonly router = inject(Router);
 
   protected readonly model = signal({ remoteUrl: '', repoUsername: '', token: '', rootPath: '' });
@@ -103,7 +102,7 @@ export class InitComponent extends FormPage {
 
     this.busy.set(true);
     this.stage.set('Connexion au serveur…');
-    const outcome = await this.git.clone({ remoteUrl: url, repoUsername, token });
+    const outcome = await this.cloneRepo.run({ remoteUrl: url, repoUsername, token });
     if (!outcome.ok) {
       this.busy.set(false);
       this.error.set(cloneErrorMessage(outcome));
@@ -112,7 +111,7 @@ export class InitComponent extends FormPage {
     this.pendingBranch.set(outcome.branch);
 
     this.stage.set('Vérification du chemin…');
-    const pathExists = root ? await this.git.rootPathExists(root) : true;
+    const pathExists = root ? await this.cloneRepo.rootPathExists(root) : true;
     this.busy.set(false);
     if (root && !pathExists) {
       this.pendingRootPath.set(root);
@@ -144,8 +143,8 @@ export class InitComponent extends FormPage {
       repoUsername,
       tokenKey: tokenKeyFor(url),
     };
-    await this.connection.save(info, token);
-    const username = await this.git.readUsername();
+    await this.store.save(info, token);
+    const username = await this.initUsername.readUsername();
     this.busy.set(false);
     await this.router.navigate(username ? ['/home'] : ['/init/username']);
   }

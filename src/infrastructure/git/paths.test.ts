@@ -8,7 +8,7 @@ vi.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///data/user/0/com.foo%40bar/files/Documents/',
 }));
 
-import { cloneError, pullError, pushError } from './errors.ts';
+import { cloneError, pullError, pushError } from './git-errors.ts';
 import {
   decodeUriPath,
   DOCUMENT_PATH,

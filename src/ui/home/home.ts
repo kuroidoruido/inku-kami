@@ -1,8 +1,9 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
-import { PalItem } from '../pal/pal.ts';
-import { greetingAt } from '../services/greeting.ts';
-import { PalData } from './home-data.ts';
+import { greetingAt } from '../../domain/greeting.ts';
+import { PalItem } from '../../domain/pal.ts';
+import { ClockPort } from '../../domain/ports/clock.port.ts';
+import type { PalData } from '../../domain/workflows/load-home.ts';
 
 /**
  * Home screen: the greeting, then the current year's PAL (docs/file-format.md §4) —
@@ -52,6 +53,8 @@ import { PalData } from './home-data.ts';
   `,
 })
 export class HomeComponent {
+  private readonly clock = inject(ClockPort);
+
   /** Resolved by `usernameResolver` on the /home route (routes.ts). */
   protected readonly username = input.required<string>();
 
@@ -65,10 +68,10 @@ export class HomeComponent {
   /** `implicitTags.source` from config.json: the source value not worth displaying. */
   private readonly implicitSource = computed(() => this.pal().implicitSource);
 
-  /** French typography: narrow no-break space before "!". */
+  /** French typography: narrow no-break space before "!". The clock is the ClockPort, so tests fix the time. */
   protected readonly line = computed(() => {
     const name = this.username();
-    return `${greetingAt(new Date())}, ${name} !`;
+    return `${greetingAt(this.clock.now())}, ${name} !`;
   });
 
   /**

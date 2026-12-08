@@ -1,5 +1,5 @@
 import * as LegacyFS from 'expo-file-system/legacy';
-import { logError } from '../logger.ts';
+import { logError } from '../../domain/logger.ts';
 import { parentDir, resolvePath, toUri } from './paths.ts';
 
 /** Map an expo-file-system failure to a Node-style error isomorphic-git understands. */

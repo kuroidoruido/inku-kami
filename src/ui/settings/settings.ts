@@ -1,9 +1,10 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
-import { ConnectionInfo, ConnectionService, tokenKeyFor } from '../services/connection.service.ts';
+import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
+import { CommitAndSync } from '../../domain/workflows/commit-and-sync.ts';
+import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { Keyboard } from '@ng-native/device';
-import { GitService } from '../services/git.service.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { FormPage } from '../form-state.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
@@ -80,8 +81,9 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
   `,
 })
 export class SettingsComponent extends FormPage {
-  private readonly git = inject(GitService);
-  private readonly connection = inject(ConnectionService);
+  private readonly commitAndSync = inject(CommitAndSync);
+  private readonly saveSettings = inject(SaveSettings);
+  private readonly store = inject(ConnectionStorePort);
   private readonly keyboard = inject(Keyboard);
 
   /**
@@ -117,11 +119,11 @@ export class SettingsComponent extends FormPage {
   });
   // Prefill the repo fields with the stored connection entry and token.
   private readonly prefillRepo = (async () => {
-    const info = await this.connection.get();
+    const info = await this.store.get();
     if (info) {
       this.model.update((m) => ({ ...m, remoteUrl: info.remoteUrl, repoUsername: info.repoUsername, rootPath: info.rootPath }));
     }
-    const token = await this.connection.getToken();
+    const token = await this.store.getToken();
     if (token) this.model.update((m) => ({ ...m, token }));
   })();
 
@@ -132,12 +134,12 @@ export class SettingsComponent extends FormPage {
   protected readonly syncResult = signal<{ committed: boolean; result: string } | null>(null);
   protected readonly syncError = signal<null | 'conflict' | 'auth' | 'network' | 'io'>(null);
 
-  /** Sync button: commit → pull --rebase → push (GitService.commitAndSync). */
+  /** Sync button: commit → pull --rebase → push (the CommitAndSync use case). */
   protected async onSync(): Promise<void> {
     this.syncBusy.set(true);
     this.syncError.set(null);
     this.syncResult.set(null);
-    const outcome = await this.git.commitAndSync();
+    const outcome = await this.commitAndSync.run();
     this.syncBusy.set(false);
     if (!outcome.ok) {
       this.syncError.set(outcome.error);
@@ -147,9 +149,9 @@ export class SettingsComponent extends FormPage {
   }
 
   /**
-   * Save. When the repo info (URL, forge login, token, root path) changed, the repo is
-   * reloaded: re-clone from the new remote, then store the new connection entry. Otherwise
-   * only the display name is written (commit → pull --rebase → push via initUsername).
+   * Save. The repoChanged decision (re-clone vs write the display name only) is the domain's:
+   * the SaveSettings use case reads the stored entry at save time — not the prefilled
+   * signal, whose prefill is async and must not turn an unchanged repo into a re-clone.
    */
   protected async onSave(): Promise<void> {
     this.attempted.set(true);
@@ -165,40 +167,17 @@ export class SettingsComponent extends FormPage {
       return;
     }
 
-    // Read the stored entry at save time (not the prefilled signal): the prefill is async and
-    // must not turn an unchanged repo into a re-clone.
-    const current = await this.connection.get();
-    const storedToken = await this.connection.getToken();
-    const repoChanged =
-      !current || current.remoteUrl !== url || current.repoUsername !== repoUsername ||
-      current.rootPath !== root || storedToken !== token;
-
     this.busy.set(true);
-    if (repoChanged) {
-      // Reload the repo: fresh clone from the new remote, then the new connection entry.
-      const outcome = await this.git.clone({ remoteUrl: url, repoUsername, token });
-      if (!outcome.ok) {
-        this.busy.set(false);
-        this.error.set(cloneErrorMessage(outcome));
-        return;
-      }
-      const info: ConnectionInfo = {
-        remoteUrl: url,
-        branch: outcome.branch,
-        rootPath: root,
-        repoUsername,
-        tokenKey: tokenKeyFor(url),
-      };
-      await this.connection.save(info, token);
-      this.busy.set(false);
-      this.saved.set(true);
-      return;
-    }
-
-    const outcome = await this.git.initUsername(username.trim());
+    const outcome = await this.saveSettings.run({
+      username,
+      remoteUrl: url,
+      repoUsername,
+      token,
+      rootPath: root,
+    });
     this.busy.set(false);
     if (!outcome.ok) {
-      this.error.set(initErrorMessage(outcome.error));
+      this.error.set(outcome.stage === 'clone' ? cloneErrorMessage(outcome.failure) : initErrorMessage(outcome.error));
       return;
     }
     this.saved.set(true);

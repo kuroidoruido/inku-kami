@@ -3,16 +3,23 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { Router } from '@angular/router';
 import { expect, test, vi } from 'vitest';
 import { Subject } from 'rxjs';
+import { greetingAt } from '../domain/greeting.ts';
+import type { ConnectionInfo } from '../domain/connection.ts';
+import { ClockPort } from '../domain/ports/clock.port.ts';
+import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
+import { GitPort } from '../domain/ports/git.port.ts';
+import { CloneRepo } from '../domain/workflows/clone-repo.ts';
+import { CommitAndSync } from '../domain/workflows/commit-and-sync.ts';
+import { InitUsername } from '../domain/workflows/init-username.ts';
+import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
+import { SaveSettings } from '../domain/workflows/save-settings.ts';
+import { Sync } from '../domain/workflows/sync.ts';
 import { HomeComponent } from './home/home.ts';
-import { PalData } from './home/home-data.ts';
 import { initialRedirect, palResolver, routes, usernameResolver } from './routes.ts';
 import { SettingsComponent } from './settings/settings.ts';
 import { NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
 import { InitComponent } from './init/init.ts';
 import { UsernameComponent } from './username/username.ts';
-import { ConnectionService } from './services/connection.service.ts';
-import { GitService } from './services/git.service.ts';
-import { greetingAt } from './services/greeting.ts';
 
 test('greeting follows the French 18:00 convention', () => {
   expect(greetingAt(new Date(2026, 5, 10, 9))).toBe('Bonjour');
@@ -21,32 +28,75 @@ test('greeting follows the French 18:00 convention', () => {
   expect(greetingAt(new Date(2026, 5, 10, 23))).toBe('Bonsoir');
 });
 
-function mocks(overrides?: { username?: string | null; pal?: string | null; implicitTags?: Record<string, string> }) {
-  const git = {
-    clone: vi.fn().mockResolvedValue({ ok: true, branch: 'main' }),
+const INFO: ConnectionInfo = {
+  remoteUrl: 'https://github.com/a/b.git',
+  branch: 'main',
+  rootPath: '',
+  repoUsername: 'camille-dev',
+  tokenKey: 'inku-kami.github.com.pat',
+};
+
+function mocks(overrides?: {
+  username?: string | null;
+  pal?: string | null;
+  palByYear?: Record<number, string | null>;
+  implicitTags?: Record<string, string>;
+}) {
+  // Use-case fakes: the components inject these, never an infrastructure class.
+  const cloneRepo = {
+    run: vi.fn().mockResolvedValue({ ok: true, branch: 'main' }),
     rootPathExists: vi.fn().mockResolvedValue(true),
+  };
+  const initUsername = {
+    run: vi.fn().mockResolvedValue({ ok: true }),
     readUsername: vi.fn().mockResolvedValue(overrides?.username ?? null),
-    readPal: vi.fn().mockResolvedValue(overrides?.pal ?? null),
-    readImplicitTags: vi.fn().mockResolvedValue(overrides?.implicitTags ?? {}),
+  };
+  const sync = {
+    sync: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
     pullRebase: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
     push: vi.fn().mockResolvedValue({ ok: true }),
-    sync: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }),
-    commitAndSync: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
-    initUsername: vi.fn().mockResolvedValue({ ok: true }),
+  };
+  const commitAndSync = {
+    run: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
+  };
+  // Port fake behind the real LoadHome: PAL files come from readWorkFile(`<year>.md`),
+  // implicitTags from readWorkFile('config.json').
+  const git = {
+    readWorkFile: vi.fn().mockImplementation((rel: string) => {
+      if (rel === 'config.json') {
+        return Promise.resolve(JSON.stringify({ implicitTags: overrides?.implicitTags ?? {} }));
+      }
+      if (rel.endsWith('.md')) {
+        if (overrides?.palByYear) {
+          return Promise.resolve(overrides.palByYear[Number(rel.replace(/\.md$/, ''))] ?? null);
+        }
+        return Promise.resolve(overrides?.pal ?? null);
+      }
+      return Promise.resolve(null);
+    }),
   };
   const connection = {
-    hasConnection: vi.fn().mockResolvedValue(false),
+    has: vi.fn().mockResolvedValue(false),
     save: vi.fn().mockResolvedValue(undefined),
-    get: vi.fn().mockResolvedValue(null),
+    get: vi.fn().mockResolvedValue(INFO),
     getToken: vi.fn().mockResolvedValue(null),
   };
   const navigate = vi.fn();
   const providers = [
-    { provide: GitService, useValue: git },
-    { provide: ConnectionService, useValue: connection },
+    { provide: CloneRepo, useValue: cloneRepo },
+    { provide: InitUsername, useValue: initUsername },
+    { provide: Sync, useValue: sync },
+    { provide: CommitAndSync, useValue: commitAndSync },
+    // Real use cases over the fake ports: SaveSettings exercises the repoChanged decision,
+    // LoadHome the PAL-year selection and parsing.
+    SaveSettings,
+    LoadHome,
+    { provide: GitPort, useValue: git },
+    { provide: ConnectionStorePort, useValue: connection },
+    { provide: ClockPort, useValue: { now: () => new Date() } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -59,17 +109,8 @@ function resolvePal(providers: unknown[]): Promise<PalData> {
 /** Empty PAL data, for rendering HomeComponent without exercising the resolver. */
 const EMPTY_PAL: PalData = { reading: [], toRead: [], implicitSource: null };
 
-async function fillAndSubmit() {
-  const user = userEvent.setup();
-  await user.type(screen.getByPlaceholderText('https://github.com/…/mon-second-brain.git'), 'https://github.com/a/b.git');
-  await user.type(screen.getByPlaceholderText('ex. camille-dev'), 'camille-dev');
-  await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
-  await user.type(screen.getByPlaceholderText('ex. inku-kami'), '');
-  await user.press(screen.getByRole('button', { name: 'Valider' }));
-}
-
 test('init: http URL is rejected client-side, no clone', async () => {
-  const { git, providers } = mocks();
+  const { cloneRepo, providers } = mocks();
   await render(InitComponent, { providers });
 
   const user = userEvent.setup();
@@ -78,12 +119,12 @@ test('init: http URL is rejected client-side, no clone', async () => {
   await user.type(screen.getByPlaceholderText('ghp_…'), 'tok');
   await user.press(screen.getByRole('button', { name: 'Valider' }));
 
-  expect(git.clone).not.toHaveBeenCalled();
+  expect(cloneRepo.run).not.toHaveBeenCalled();
   expect(screen.getByText('HTTPS uniquement')).toBeTruthy();
 });
 
 test('init: valid form clones, saves the connection, goes to /init/username when uninitialized', async () => {
-  const { git, connection, navigate, providers } = mocks({ username: null });
+  const { cloneRepo, connection, navigate, providers } = mocks({ username: null });
   await render(InitComponent, { providers });
 
   const user = userEvent.setup();
@@ -93,7 +134,7 @@ test('init: valid form clones, saves the connection, goes to /init/username when
   await user.press(screen.getByRole('button', { name: 'Valider' }));
 
   await waitFor(() => expect(navigate).toHaveBeenCalledWith(['/init/username']));
-  expect(git.clone).toHaveBeenCalledWith({
+  expect(cloneRepo.run).toHaveBeenCalledWith({
     remoteUrl: 'https://github.com/a/b.git',
     repoUsername: 'camille-dev',
     token: 'tok',
@@ -118,8 +159,8 @@ test('init: initialized repo goes straight to /home', async () => {
 });
 
 test('init: clone failure shows the mapped error and stays', async () => {
-  const { git, navigate, providers } = mocks();
-  git.clone.mockResolvedValue({ ok: false, error: 'auth' });
+  const { cloneRepo, navigate, providers } = mocks();
+  cloneRepo.run.mockResolvedValue({ ok: false, error: 'auth' });
   await render(InitComponent, { providers });
 
   const user = userEvent.setup();
@@ -133,8 +174,8 @@ test('init: clone failure shows the mapped error and stays', async () => {
 });
 
 test('init: internal error shows the underlying detail', async () => {
-  const { git, navigate, providers } = mocks();
-  git.clone.mockResolvedValue({ ok: false, error: 'internal', detail: "Cannot read property 'valueOf' of undefined" });
+  const { cloneRepo, navigate, providers } = mocks();
+  cloneRepo.run.mockResolvedValue({ ok: false, error: 'internal', detail: "Cannot read property 'valueOf' of undefined" });
   await render(InitComponent, { providers });
 
   const user = userEvent.setup();
@@ -148,8 +189,8 @@ test('init: internal error shows the underlying detail', async () => {
 });
 
 test('init: unknown root path opens the modal, create continues the flow', async () => {
-  const { git, navigate, providers } = mocks({ username: 'Camille' });
-  git.rootPathExists.mockResolvedValue(false);
+  const { cloneRepo, navigate, providers } = mocks({ username: 'Camille' });
+  cloneRepo.rootPathExists.mockResolvedValue(false);
   await render(InitComponent, { providers });
 
   const user = userEvent.setup();
@@ -204,7 +245,7 @@ test('home: shows En cours and À lire sections from the current year PAL', asyn
   await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
 
   await waitFor(() => expect(screen.getByText('En cours')).toBeTruthy());
-  expect(git.readPal).toHaveBeenCalledWith(year);
+  expect(git.readWorkFile).toHaveBeenCalledWith(`${year}.md`);
   expect(screen.getByText('Le Halo des Ombres')).toBeTruthy();
   expect(screen.getByText('À lire')).toBeTruthy();
   expect(screen.getByText('Sandman Tome 1')).toBeTruthy();
@@ -221,15 +262,14 @@ test('home: the PAL year is the file whose frontmatter range covers today, not t
   const start = day(new Date(now.getTime() - 30 * 864e5));
   const end = day(new Date(now.getTime() + 30 * 864e5));
   const pal = [`---`, `startOfYear: ${start}`, `endOfYear: ${end}`, `---`, '', `## READING`, '', '- Livre en cours ((roman))', ''].join('\n');
-  const { git, providers } = mocks({ username: 'Camille' });
-  git.readPal.mockImplementation((y: number) => Promise.resolve(y === year - 1 ? pal : null));
+  const { git, providers } = mocks({ username: 'Camille', palByYear: { [year - 1]: pal } });
   const palData = await resolvePal(providers);
   await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
 
   await waitFor(() => expect(screen.getByText('Livre en cours')).toBeTruthy());
-  expect(git.readPal).toHaveBeenCalledWith(year - 1);
-  expect(git.readPal).toHaveBeenCalledWith(year);
-  expect(git.readPal).toHaveBeenCalledWith(year + 1);
+  expect(git.readWorkFile).toHaveBeenCalledWith(`${year - 1}.md`);
+  expect(git.readWorkFile).toHaveBeenCalledWith(`${year}.md`);
+  expect(git.readWorkFile).toHaveBeenCalledWith(`${year + 1}.md`);
 });
 
 test('home: divider between the two sections; source shown only when not the implicit one', async () => {
@@ -254,47 +294,48 @@ test('home: divider between the two sections; source shown only when not the imp
   expect(screen.queryByText('Ma bibliothèque')).toBeNull();
 });
 
-test('usernameResolver: git username wins, connection repoUsername is the fallback, empty otherwise', async () => {
+test('usernameResolver: config username wins, connection repoUsername is the fallback, empty otherwise', async () => {
   const run = (providers: unknown[]) =>
     runInInjectionContext(Injector.create({ providers: providers as never }), () => usernameResolver({} as never, {} as never));
 
-  const { git, connection, providers } = mocks({ username: 'Camille' });
+  const { initUsername, providers } = mocks({ username: 'Camille' });
   await expect(run(providers)).resolves.toBe('Camille');
-  expect(git.readUsername).toHaveBeenCalled();
+  expect(initUsername.readUsername).toHaveBeenCalled();
 
   const fallback = mocks({ username: null });
   fallback.connection.get.mockResolvedValue({ repoUsername: 'camille-dev' } as never);
   await expect(run(fallback.providers)).resolves.toBe('camille-dev');
 
   const empty = mocks({ username: null });
+  empty.connection.get.mockResolvedValue(null);
   await expect(run(empty.providers)).resolves.toBe('');
 });
 
 test('initialRedirect: with a connection, syncs the repo (pull --rebase then push) then goes to /home', async () => {
-  const { git, connection, providers } = mocks();
-  connection.hasConnection.mockResolvedValue(true);
+  const { sync, connection, providers } = mocks();
+  connection.has.mockResolvedValue(true);
   const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
   const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
   const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
     initialRedirect({} as never, {} as never, {} as never),
   );
-  expect(git.sync).toHaveBeenCalled();
+  expect(sync.sync).toHaveBeenCalled();
   expect(tree).toEqual({ commands: ['/home'] });
 });
 
 test('initialRedirect: without a connection, no sync, goes to /init', async () => {
-  const { git, providers } = mocks();
+  const { sync, providers } = mocks();
   const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
   const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
   const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
     initialRedirect({} as never, {} as never, {} as never),
   );
-  expect(git.sync).not.toHaveBeenCalled();
+  expect(sync.sync).not.toHaveBeenCalled();
   expect(tree).toEqual({ commands: ['/init'] });
 });
 
 test('username: submits, writes config and goes to /home', async () => {
-  const { git, navigate, providers } = mocks();
+  const { initUsername, navigate, providers } = mocks();
   await render(UsernameComponent, { providers });
 
   const user = userEvent.setup();
@@ -302,12 +343,12 @@ test('username: submits, writes config and goes to /home', async () => {
   await user.press(screen.getByRole('button', { name: 'Valider' }));
 
   await waitFor(() => expect(navigate).toHaveBeenCalledWith(['/home']));
-  expect(git.initUsername).toHaveBeenCalledWith('Camille');
+  expect(initUsername.run).toHaveBeenCalledWith('Camille');
 });
 
 test('username: conflict is reported distinctly', async () => {
-  const { git, navigate, providers } = mocks();
-  git.initUsername.mockResolvedValue({ ok: false, error: 'conflict' });
+  const { initUsername, navigate, providers } = mocks();
+  initUsername.run.mockResolvedValue({ ok: false, error: 'conflict' });
   await render(UsernameComponent, { providers });
 
   const user = userEvent.setup();
@@ -348,18 +389,12 @@ test('navigation-bar: renders one item per entry and navigates with replaceUrl o
 
 /** Connection entry matching the prefilled repo fields, so "save" takes the username path. */
 function storedConnection(connection: ReturnType<typeof mocks>['connection']) {
-  connection.get.mockResolvedValue({
-    remoteUrl: 'https://github.com/a/b.git',
-    branch: 'main',
-    rootPath: '',
-    repoUsername: 'camille-dev',
-    tokenKey: 'inku-kami.github.com.pat',
-  } as never);
+  connection.get.mockResolvedValue(INFO as never);
   connection.getToken.mockResolvedValue('tok');
 }
 
-test('settings: prefilled with the resolved username, save writes it via initUsername', async () => {
-  const { git, connection, providers } = mocks();
+test('settings: prefilled with the resolved username, save writes it via the initUsername use case', async () => {
+  const { initUsername, connection, providers } = mocks();
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
@@ -371,12 +406,12 @@ test('settings: prefilled with the resolved username, save writes it via initUse
   await user.type(input, 'Kuroi');
   await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
 
-  await waitFor(() => expect(git.initUsername).toHaveBeenCalledWith('Kuroi'));
+  await waitFor(() => expect(initUsername.run).toHaveBeenCalledWith('Kuroi'));
   await waitFor(() => expect(screen.getByText('Enregistré.')).toBeTruthy());
 });
 
 test('settings: empty username is rejected client-side, no save', async () => {
-  const { git, connection, providers } = mocks();
+  const { initUsername, connection, providers } = mocks();
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
@@ -388,23 +423,23 @@ test('settings: empty username is rejected client-side, no save', async () => {
   await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
 
   await waitFor(() => expect(screen.getByText('Nom requis')).toBeTruthy());
-  expect(git.initUsername).not.toHaveBeenCalled();
+  expect(initUsername.run).not.toHaveBeenCalled();
 });
 
 test('settings: Sync button commits then pulls/pushes and shows the result', async () => {
-  const { git, connection, providers } = mocks();
+  const { commitAndSync, connection, providers } = mocks();
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
   const user = userEvent.setup();
   await user.press(screen.getByRole('button', { name: 'Sync' }));
 
-  await waitFor(() => expect(git.commitAndSync).toHaveBeenCalled());
+  await waitFor(() => expect(commitAndSync.run).toHaveBeenCalled());
   await waitFor(() => expect(screen.getByText(/Synchronisé \(commit envoyé\)/)).toBeTruthy());
 });
 
 test('settings: changed repo info reloads the repo (clone + save), no initUsername', async () => {
-  const { git, connection, providers } = mocks();
+  const { cloneRepo, initUsername, connection, providers } = mocks();
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
@@ -416,12 +451,12 @@ test('settings: changed repo info reloads the repo (clone + save), no initUserna
   await user.type(urlInput, 'https://github.com/a/autre.git');
   await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
 
-  await waitFor(() => expect(git.clone).toHaveBeenCalledWith({
+  await waitFor(() => expect(cloneRepo.run).toHaveBeenCalledWith({
     remoteUrl: 'https://github.com/a/autre.git',
     repoUsername: 'camille-dev',
     token: 'tok',
   }));
   await waitFor(() => expect(connection.save).toHaveBeenCalled());
-  expect(git.initUsername).not.toHaveBeenCalled();
+  expect(initUsername.run).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByText('Enregistré.')).toBeTruthy());
 });

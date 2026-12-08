@@ -29,8 +29,10 @@ npx vitest --project android   # tests in src/**/*.device.ts, inside the running
 npm run typecheck
 ```
 
-`src/main.ts` mounts the root component, `src/app/app.ts`. Run `npm test` and `npm run typecheck` after a
-change; both are fast.
+`src/main.ts` mounts the root component, `src/ui/app.ts`. The code is layered hexagonally:
+`src/domain` (pure rules, ports, use cases), `src/ui` (components/routes), `src/infrastructure`
+(adapters, wired only in `src/main.ts`) — `src/architecture.test.ts` enforces the directions.
+Run `npm test` and `npm run typecheck` after a change; both are fast.
 
 ## Rules that are easy to get wrong
 

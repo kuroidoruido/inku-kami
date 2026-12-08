@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Pressable, SafeAreaView, Text, TextInput, View } from '@ng-native/components';
-import { GitService } from '../services/git.service.ts';
+import { InitUsername } from '../../domain/workflows/init-username.ts';
 import { FormPage } from '../form-state.ts';
 import { initErrorMessage } from '../repo-config.ts';
 
@@ -41,7 +41,7 @@ import { initErrorMessage } from '../repo-config.ts';
   `,
 })
 export class UsernameComponent extends FormPage {
-  private readonly git = inject(GitService);
+  private readonly initUsername = inject(InitUsername);
   private readonly router = inject(Router);
 
   protected readonly model = signal({ username: '' });
@@ -62,7 +62,7 @@ export class UsernameComponent extends FormPage {
     this.error.set(null);
     if (this.f().invalid()) return;
     this.busy.set(true);
-    const outcome = await this.git.initUsername(this.model().username.trim());
+    const outcome = await this.initUsername.run(this.model().username.trim());
     this.busy.set(false);
     if (!outcome.ok) {
       this.error.set(outcome.error);
