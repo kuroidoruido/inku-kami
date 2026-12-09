@@ -39,6 +39,9 @@ export type SyncNowOutcome =
   | { readonly ok: true; readonly committed: boolean; readonly result: RebaseResult }
   | { readonly ok: false; readonly error: SyncNowError };
 
+/** Copying a PAL line to the clipboard: only a read/clipboard failure can make it fail. */
+export type CopyItemOutcome = { readonly ok: true } | { readonly ok: false; readonly error: 'io' };
+
 export type InitError = 'push-failed' | 'auth' | 'conflict' | 'io';
 
 export type InitOutcome =

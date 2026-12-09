@@ -5,6 +5,7 @@ import { expect, test, vi } from 'vitest';
 import { Subject } from 'rxjs';
 import { greetingAt } from '../domain/greeting.ts';
 import { AddItem } from '../domain/workflows/add-item.ts';
+import { CopyItem } from '../domain/workflows/copy-item.ts';
 import type { ConnectionInfo } from '../domain/connection.ts';
 import { AppInfoPort } from '../domain/ports/app-info.port.ts';
 import { ClockPort } from '../domain/ports/clock.port.ts';
@@ -74,6 +75,9 @@ function mocks(overrides?: {
   const addItem = {
     run: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
   };
+  const copyItem = {
+    run: vi.fn().mockResolvedValue({ ok: true }),
+  };
   // Port fake behind the real LoadHome: PAL files come from readWorkFile(`<year>.md`),
   // implicitTags from readWorkFile('config.json').
   const git = {
@@ -114,6 +118,7 @@ function mocks(overrides?: {
     { provide: MoveItem, useValue: moveItem },
     { provide: LastSync, useValue: lastSync },
     { provide: AddItem, useValue: addItem },
+    { provide: CopyItem, useValue: copyItem },
     // Real use cases over the fake ports: SaveSettings exercises the repoChanged decision,
     // LoadHome the PAL-year selection and parsing.
     SaveSettings,
@@ -124,7 +129,7 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -607,7 +612,7 @@ test('/pal: the ⋮ menu of a fini item (only one, so no position move) is just 
     toRead: [palItem('TO_READ', 'Livre à lire', 5)],
     implicitSource: null,
   };
-  const { moveItem, providers } = mocks({ username: 'Camille' });
+  const { moveItem, copyItem, providers } = mocks({ username: 'Camille' });
   let resolveMove!: (v: unknown) => void;
   moveItem.move.mockReturnValue(new Promise((r) => (resolveMove = r)));
   await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
@@ -620,9 +625,14 @@ test('/pal: the ⋮ menu of a fini item (only one, so no position move) is just 
   expect(screen.queryByRole('button', { name: /^Déplacer vers/ })).toBeNull();
   expect(screen.getByRole('button', { name: 'Remettre à En cours' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Remettre à À lire' })).toBeTruthy();
-  // One group only: no separator at all.
-  expect(screen.queryAllByTestId('menu-sep')).toHaveLength(0);
+  // Last group, after one separator (reset group + copy group).
+  expect(screen.getAllByTestId('menu-sep')).toHaveLength(1);
+  const copy = screen.getByRole('button', { name: 'Copier dans le presse-papier' });
+  await user.press(copy);
+  expect(copyItem.run).toHaveBeenCalledWith(expect.objectContaining({ title: 'Livre fini', status: 'READ' }));
+  expect(screen.queryByRole('button', { name: 'Copier dans le presse-papier' })).toBeNull();
 
+  await user.press(screen.getByRole('button', { name: 'Actions pour Livre fini' }));
   await user.press(screen.getByRole('button', { name: 'Remettre à À lire' }));
   expect(moveItem.move).toHaveBeenCalledWith(expect.objectContaining({ title: 'Livre fini', status: 'READ' }), 'TO_READ', 'top');
   // Optimistic: while the sync is pending, the item is already listed under "À lire".
@@ -651,7 +661,9 @@ test('/pal: the ⋮ menu orders position moves, a separator, then "Déplacer ver
   expect(screen.getByRole('button', { name: 'Déplacer vers Finis' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Déplacer vers Abandonnés' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Remettre à En cours' })).toBeNull();
-  expect(screen.getAllByTestId('menu-sep')).toHaveLength(1);
+  // Three groups (position, transitions, copy): two separators, none at the ends.
+  expect(screen.getAllByTestId('menu-sep')).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Copier dans le presse-papier' })).toBeTruthy();
   await user.press(screen.getByRole('button', { name: 'Fermer' }));
 
   // "Second" is last of En cours: no "vers le bas"; "vers le haut" moves it within its section.

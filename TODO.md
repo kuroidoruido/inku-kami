@@ -22,13 +22,14 @@
 - [x] Feat: Can see book count in a section on home
 - [x] Feat: Can navigate to a previous year
 - [x] Feat: Can add a book using one text field and correct formatting
-- [ ] Feat: Can copy a book entry in the clipboard
+- [x] Feat: Can copy a book entry in the clipboard
 - [x] Feat: Can change status of an entry (available transitions: "to read" => "reading", "reading" => "read", "reading" => "abandoned")
 - [x] Feat: Add About section with app version
 
 ## Medium
 
 - [x] CI: changelog in release note
+- [ ] Feat: Optimize commits
 - [ ] CI: apk signature
 - [ ] Feat: Can set a color on each book type in settings
 - [ ] Feat: Can define implicit tags

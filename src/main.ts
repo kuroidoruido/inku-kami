@@ -16,12 +16,14 @@ import { App } from './ui/app.ts';
 import { GlobalStyles } from './ui/global-styles.ts';
 import { routes } from './ui/routes.ts';
 import { AppInfoPort } from './domain/ports/app-info.port.ts';
+import { ClipboardPort } from './domain/ports/clipboard.port.ts';
 import { ClockPort } from './domain/ports/clock.port.ts';
 import { ConnectionStorePort } from './domain/ports/connection-store.port.ts';
 import { GitPort } from './domain/ports/git.port.ts';
 import { AddItem } from './domain/workflows/add-item.ts';
 import { CloneRepo } from './domain/workflows/clone-repo.ts';
 import { CommitAndSync } from './domain/workflows/commit-and-sync.ts';
+import { CopyItem } from './domain/workflows/copy-item.ts';
 import { InitUsername } from './domain/workflows/init-username.ts';
 import { LastSync } from './domain/workflows/last-sync.ts';
 import { LoadHome } from './domain/workflows/load-home.ts';
@@ -29,6 +31,7 @@ import { MoveItem } from './domain/workflows/move-item.ts';
 import { SaveSettings } from './domain/workflows/save-settings.ts';
 import { Sync } from './domain/workflows/sync.ts';
 import { ExpoAppInfoAdapter } from './infrastructure/app-info.adapter.ts';
+import { ExpoClipboardAdapter } from './infrastructure/clipboard.adapter.ts';
 import { SystemClockAdapter } from './infrastructure/clock.adapter.ts';
 import { IsomorphicGitAdapter } from './infrastructure/git/git.adapter.ts';
 import { SecureStoreConnectionAdapter } from './infrastructure/secure-store/connection-store.adapter.ts';
@@ -48,9 +51,11 @@ const mountOptions = () => ({
     { provide: ConnectionStorePort, useClass: SecureStoreConnectionAdapter },
     { provide: ClockPort, useClass: SystemClockAdapter },
     { provide: AppInfoPort, useClass: ExpoAppInfoAdapter },
+    { provide: ClipboardPort, useClass: ExpoClipboardAdapter },
     // Domain use cases.
     AddItem,
     CloneRepo,
+    CopyItem,
     Sync,
     CommitAndSync,
     InitUsername,

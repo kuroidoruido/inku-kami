@@ -26,13 +26,16 @@ src/
 │   │   ├── git.port.ts         # GitPort: git primitives (fetch, resolveRef, cherryPick, statusMatrix…) + types ServerRef/Commit (oid + committedAt)/StatusRow/Credentials
 │   │   ├── connection-store.port.ts  # ConnectionStorePort: has/save/get/getToken
 │   │   ├── clock.port.ts       # ClockPort: now(): Date
-│   │   └── app-info.port.ts    # AppInfoPort: version() — the bundled manifest's version
+│   │   ├── app-info.port.ts    # AppInfoPort: version() — the bundled manifest's version
+│   │   └── clipboard.port.ts   # ClipboardPort: setText(text) — the "Copier dans le presse-papier" menu entry
 │   └── workflows/              # @Injectable() use cases injecting the ports (the business rules)
 │       ├── clone-repo.ts       # clone + default-branch detection + rootPathExists
 │       ├── sync.ts             # the pull --rebase algorithm (fetch, resolveRef, merge base, fast-forward, cherry-pick replay) + push + sync
 │       ├── sync.test.ts        # Node tests for the Sync use case against a fake GitPort
 │       ├── add-item.ts         # "Ajouter un livre" on /pal: addItemToStatus into the TO READ pile of the shown year, write, then CommitAndSync
 │       ├── commit-and-sync.ts  # stage everything under the root + commit + sync (the Sync button)
+│       ├── copy-item.ts        # "Copier dans le presse-papier": the item's raw PAL line (no dash) onto the clipboard, no commit
+│       ├── copy-item.test.ts   # Node tests for CopyItem against fake ports
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername
 │       ├── last-sync.ts        # LastSync: committer date of HEAD's newest commit (GitPort.log), null when no commit — the "Dernier sync" line of /settings
 │       ├── load-home.ts        # PalData: pal() picks the covering year (year-1..year+1), palFor(year) reads one year, years() lists the <year>.md files in the repo, + implicitTags
@@ -70,7 +73,8 @@ src/
     │   └── git-errors.ts       # cloneError/pullError/pushError/toGitError: raw isomorphic-git error → domain kind
     ├── secure-store/connection-store.adapter.ts  # expo-secure-store behind ConnectionStorePort
     ├── clock.adapter.ts        # SystemClockAdapter: new Date()
-    └── app-info.adapter.ts     # ExpoAppInfoAdapter: Constants.expoConfig.version (expo-constants)
+    ├── app-info.adapter.ts     # ExpoAppInfoAdapter: Constants.expoConfig.version (expo-constants)
+    └── clipboard.adapter.ts    # ExpoClipboardAdapter: expo-clipboard setStringAsync behind ClipboardPort
 ```
 
 The hexagonal rules are enforced by `src/architecture.test.ts` (ArchUnitTS, run in the node

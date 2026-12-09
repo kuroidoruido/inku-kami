@@ -4,6 +4,7 @@ import { Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, Visu
 import { Keyboard } from '@ng-native/device';
 import { parsePal, STATUS_TRANSITIONS, type PalItem, type ReadStatus } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
+import { CopyItem } from '../../domain/workflows/copy-item.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { palMetaLine } from '../pal-meta.ts';
@@ -19,9 +20,10 @@ interface PalSection {
 /** The statuses in display order: finis, abandonnés, en cours, à lire (labels: pal-status.ts). */
 const SECTIONS: readonly ReadStatus[] = ['READ', 'ABANDONED', 'READING', 'TO_READ'];
 
-/** One entry of a book's ⋮ move menu: an action, or a horizontal separator between groups. */
+/** One entry of a book's ⋮ menu: a move action, the copy action, or a separator between groups. */
 type MoveMenuEntry =
   | { readonly kind: 'item'; readonly label: string; readonly target: ReadStatus; readonly position: 'top' | 'bottom' }
+  | { readonly kind: 'copy'; readonly label: string }
   | { readonly kind: 'sep' };
 
 /**
@@ -172,6 +174,15 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
                 >
                   <text class="menu-item-label">{{ opt.label }}</text>
                 </pressable>
+              } @else if (opt.kind === 'copy') {
+                <pressable
+                  accessibilityRole="button"
+                  class="menu-item"
+                  [accessibilityLabel]="opt.label"
+                  (press)="copyLine(item)"
+                >
+                  <text class="menu-item-label">{{ opt.label }}</text>
+                </pressable>
               } @else {
                 <view class="menu-sep" testID="menu-sep" />
               }
@@ -229,6 +240,7 @@ export class PalYearComponent {
   private readonly loadHome = inject(LoadHome);
   private readonly addItem = inject(AddItem);
   private readonly moveItem = inject(MoveItem);
+  private readonly copyItem = inject(CopyItem);
   private readonly keyboard = inject(Keyboard);
 
   /**
@@ -362,8 +374,10 @@ export class PalYearComponent {
    * each only when the item is not already first/last of it — then the state transitions
    * "Déplacer vers <état>" (STATUS_TRANSITIONS, as on the home, landing at the end of the
    * target section), then on Finis/Abandonnés only "Remettre à En cours"/"Remettre à À lire"
-   * (top of the reading / to-read list). Groups are separated by one horizontal trait, and
-   * empty groups vanish with their trait: never a trait at the start/end or two in a row.
+   * (top of the reading / to-read list), and last "Copier dans le presse-papier" (the raw PAL
+   * line without the dash, to paste into the "Ajouter un livre" field). Groups are separated
+   * by one horizontal trait, and empty groups vanish with their trait: never a trait at the
+   * start/end or two in a row.
    */
   protected menuOptionsOf(item: PalItem): MoveMenuEntry[] {
     const siblings = this.sections().find((s) => s.status === item.status)?.items ?? [];
@@ -386,8 +400,9 @@ export class PalYearComponent {
             { kind: 'item', label: 'Remettre à À lire', target: 'TO_READ', position: 'top' },
           ]
         : [];
+    const copyGroup: MoveMenuEntry[] = [{ kind: 'copy', label: 'Copier dans le presse-papier' }];
     const entries: MoveMenuEntry[] = [];
-    for (const group of [positionGroup, transitionGroup, resetGroup].filter((g) => g.length > 0)) {
+    for (const group of [positionGroup, transitionGroup, resetGroup, copyGroup].filter((g) => g.length > 0)) {
       if (entries.length > 0) entries.push({ kind: 'sep' });
       entries.push(...group);
     }
@@ -408,6 +423,15 @@ export class PalYearComponent {
     const outcome = await this.moveItem.move(item, target, position);
     if (!outcome.ok) this.moveError.set(true);
     if (pal) this.current.set(await this.loadHome.palFor(Number(pal.year)));
+  }
+
+  /**
+   * "Copier dans le presse-papier": put the item's raw PAL line (without the leading dash) on
+   * the clipboard via the CopyItem use case, then close the menu. No file change, no commit.
+   */
+  protected async copyLine(item: PalItem): Promise<void> {
+    this.closeMenu();
+    await this.copyItem.run(item);
   }
 
   /** Optimistic move: the item leaves its status list and lands at the top or end of the target's. */
