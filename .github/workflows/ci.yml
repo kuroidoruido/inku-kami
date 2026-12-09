@@ -80,20 +80,26 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle', 'package-lock.json') }}
           restore-keys: gradle-${{ runner.os }}-
       - run: npm ci
-      # android/ is gitignored (generated): produce it from app.json before building. The local
-      # config plugin plugins/with-apk-name.js makes Gradle name the release APK itself,
-      # inku-kami-vX.Y.Z.apk from versionName, in the generated android/app/build.gradle.
-      - run: npx expo prebuild --platform android
-      # On a tag, the tag is the version: v1.2.3 → versionName 1.2.3 (and the GitHub release
-      # is named after the tag). versionCode is the build timestamp so it always increases.
+      # On a tag, the tag is the version: v1.2.3 → app.json version 1.2.3 BEFORE prebuild. The
+      # embedded expoConfig (what the app's "À propos de" shows via expo-constants) and the
+      # generated android versionName are both read from app.json at prebuild time — patching
+      # after prebuild left the APK's versionName right but expoConfig stale (1.0.0).
       - name: Set version from tag
         if: startsWith(github.ref, 'refs/tags/v')
         working-directory: ${{ github.workspace }}
         run: |
           VER="${GITHUB_REF_NAME#v}"
           node -e "const fs=require('fs');const p=process.env.GITHUB_WORKSPACE+'/app.json';const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[1];fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')" "$VER"
-          sed -i "s/versionName \".*\"/versionName \"$VER\"/" "$GITHUB_WORKSPACE/android/app/build.gradle"
-          sed -i "s/versionCode .*/versionCode $(date +%s)/" "$GITHUB_WORKSPACE/android/app/build.gradle"
+      # android/ is gitignored (generated): produce it from app.json before building. The local
+      # config plugin plugins/with-apk-name.js makes Gradle name the release APK itself,
+      # inku-kami-vX.Y.Z.apk from versionName, in the generated android/app/build.gradle.
+      - run: npx expo prebuild --platform android
+      # versionCode is the build timestamp so it always increases (versionName now comes from
+      # the patched app.json via prebuild).
+      - name: Bump versionCode
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: ${{ github.workspace }}/android
+        run: sed -i "s/versionCode .*/versionCode $(date +%s)/" app/build.gradle
       # Bundles the JS into the APK (Expo's gradle task runs as part of assembleRelease).
       - run: ./gradlew assembleRelease
         working-directory: ${{ github.workspace }}/android
