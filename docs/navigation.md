@@ -146,7 +146,11 @@ the years that have a `<year>.md` file in the repo, most recent first — resolv
 by `palYearsResolver`), shown as a dropdown over the full view: a transparent modal with a
 `visual-effect` backdrop (blurred where the platform draws materials, translucent tint on
 Android) and the menu card at the top right; tapping the backdrop or Android back closes it.
-Choosing a year loads that year's PAL (`LoadHome.palFor`). Below, one
+Choosing a year loads that year's PAL (`LoadHome.palFor`). Above the sections, one line
+gives the shown year's bounds — `startOfYear` left-aligned, `endOfYear` right-aligned, as
+`dd/MM/yyyy`: the file frontmatter's `startOfYear` / `endOfYear`, defaulting to `01/01/<year>`
+and `31/12/<year>` when absent (`PalData.startOfYear`/`endOfYear` from `LoadHome`, formatted
+by `formatDateDMY`). Below, one
 collapsible section per status, in order **Finis**
 (READ), **Abandonnés** (ABANDONED), **En cours** (READING), **À lire** (TO READ) — en cours and
 à lire always open by default; finis and abandonnés collapsed by default, **unless both en

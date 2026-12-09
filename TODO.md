@@ -35,7 +35,7 @@
 - [x] Feat: Optimize commits
 - [x] Feat: Sync in background on startup
 - [ ] CI: apk signature
-- [ ] Feat: Show start/end year date on complete view
+- [x] Feat: Show start/end year date on complete view
 - [ ] Feat: Can edit a book entry
 - [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)
 - [ ] Feat: Can set a color on each book source in settings (used on stats)

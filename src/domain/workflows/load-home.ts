@@ -24,6 +24,10 @@ export interface PalData {
   toRead: PalItem[];
   /** `implicitTags.source` from config.json: the source value not worth displaying. */
   implicitSource: string | null;
+  /** The year file's frontmatter `startOfYear` (ISO), null when absent — /pal shows 01/01/<year>. */
+  startOfYear?: string | null;
+  /** The year file's frontmatter `endOfYear` (ISO), null when absent — /pal shows 31/12/<year>. */
+  endOfYear?: string | null;
 }
 
 /**
@@ -76,6 +80,8 @@ export class LoadHome {
       reading: current ? itemsOf(current, 'READING') : [],
       toRead: current ? itemsOf(current, 'TO_READ') : [],
       implicitSource: tags['source'] ?? null,
+      startOfYear: current?.frontmatter['startOfYear'] ?? null,
+      endOfYear: current?.frontmatter['endOfYear'] ?? null,
     };
   }
 

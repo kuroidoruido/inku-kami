@@ -488,9 +488,15 @@ test('/pal: all four sections with counts, finis/abandonnés collapsed by defaul
     reading: [palItem('READING', 'Livre en cours', 4)],
     toRead: [palItem('TO_READ', 'Livre à lire', 5)],
     implicitSource: null,
+    startOfYear: '2026-03-01',
+    endOfYear: '2027-02-28',
   };
   const { navigate, providers } = mocks({ username: 'Camille' });
   await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026, 2025] } });
+
+  // Year bounds above the sections: frontmatter range as dd/MM/yyyy, left-aligned lines.
+  expect(screen.getByText('Début : 01/03/2026')).toBeTruthy();
+  expect(screen.getByText('Fin : 28/02/2027')).toBeTruthy();
 
   // Year (file name without .md) top-right as a picker, round back button labelled "Retour" top-left.
   expect(screen.getByRole('button', { name: 'Année : 2026' })).toBeTruthy();
@@ -522,6 +528,22 @@ test('/pal: all four sections with counts, finis/abandonnés collapsed by defaul
   // Back button goes to /home.
   await user.press(back);
   expect(navigate).toHaveBeenCalledWith(['/home']);
+});
+
+test('/pal: without a frontmatter range, the year bounds default to 01/01/<year> and 31/12/<year>', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [],
+    abandoned: [],
+    reading: [palItem('READING', 'Livre en cours', 1)],
+    toRead: [],
+    implicitSource: null,
+  };
+  const { providers } = mocks({ username: 'Camille' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+
+  expect(screen.getByText('Début : 01/01/2026')).toBeTruthy();
+  expect(screen.getByText('Fin : 31/12/2026')).toBeTruthy();
 });
 
 test('/pal: the year picker lists the years that have a file and shows the chosen year', async () => {

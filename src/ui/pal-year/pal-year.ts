@@ -7,6 +7,7 @@ import { AddItem } from '../../domain/workflows/add-item.ts';
 import { CopyItem } from '../../domain/workflows/copy-item.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
+import { formatDateDMY } from '../format-date.ts';
 import { palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
@@ -42,7 +43,9 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
  * each header showing the item count and a triangle (◀ collapsed, ▼ open). The top bar has
  * a round back button (accessibility label "Retour") to /home and, on the right, a year
  * picker (dropdown of the years that have a `<year>.md` file in the repo) — choosing a year
- * shows that year's full PAL.
+ * shows that year's full PAL. Above the sections, one line gives the shown year's bounds:
+ * startOfYear left-aligned, endOfYear right-aligned, as "dd/MM/yyyy" — the frontmatter's
+ * startOfYear/endOfYear, defaulting to 01/01/<year> and 31/12/<year> when absent.
  */
 @Component({
   imports: [Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
@@ -67,6 +70,10 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
         @if (moveError()) {
           <text class="error" testID="move-error">Le déplacement a échoué, réessaie.</text>
         }
+        <view class="year-bounds">
+          <text class="year-bound">Début : {{ startOfYearLabel() }}</text>
+          <text class="year-bound">Fin : {{ endOfYearLabel() }}</text>
+        </view>
         @for (section of sections(); track section.status) {
           @if (!$first) {
             <view class="divider" testID="pal-section-divider" />
@@ -206,6 +213,8 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .back-arrow { font-size: 18px; line-height: 40px; text-align: center; color: var(--color--text); }
     .year { font-size: 18px; font-weight: 700; color: var(--color--text); }
     .year-picker { padding: var(--size--half); }
+    .year-bounds { flex-direction: row; justify-content: space-between; margin-bottom: var(--size--half); }
+    .year-bound { font-size: 14px; color: var(--color--text-muted); }
     .menu-card {
       position: absolute; top: 72px; right: 24px; min-width: 140px;
       gap: 4px; padding: 12px; border-radius: 14px;
@@ -314,6 +323,18 @@ export class PalYearComponent {
   protected meta(item: PalItem): string {
     return palMetaLine(item, this.current()?.implicitSource ?? null);
   }
+
+  /** The shown year's start, "dd/MM/yyyy": frontmatter startOfYear, else 01/01/<year>. */
+  protected readonly startOfYearLabel = computed(() => {
+    const pal = this.current();
+    return pal ? formatDateDMY(pal.startOfYear ?? `${pal.year}-01-01`) : '';
+  });
+
+  /** The shown year's end, "dd/MM/yyyy": frontmatter endOfYear, else 31/12/<year>. */
+  protected readonly endOfYearLabel = computed(() => {
+    const pal = this.current();
+    return pal ? formatDateDMY(pal.endOfYear ?? `${pal.year}-12-31`) : '';
+  });
 
   /** The round back button: back to /home. */
   protected goBack(): void {
