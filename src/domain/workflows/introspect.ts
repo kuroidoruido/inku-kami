@@ -2,12 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { treeLines } from '../tree.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { WriteScheduler } from './write-scheduler.ts';
 
-/** One commit entry of the debug view's history: 6-char hash, committer date (ms), first message line. */
+/** One commit entry of the debug view's history: 6-char hash, committer date (ms), first message line, pushed flag. */
 export interface CommitLine {
   readonly hash: string;
   readonly at: number;
   readonly message: string;
+  /** False when the commit is local-only (not on the remote-tracking ref): shown orange in /debug. */
+  readonly pushed: boolean;
 }
 
 /** The debug view's content: the target directory's label, its `tree`-style lines, and the commits touching it. */
@@ -18,6 +21,8 @@ export interface IntrospectResult {
   readonly lines: readonly string[];
   /** The commits that touch the inspected directory, newest first (short hash + message). */
   readonly commits: readonly CommitLine[];
+  /** Write actions waiting for the debounced commit — the /debug "pending" pseudo-commit. */
+  readonly pendingActions: number;
 }
 
 /**
@@ -30,6 +35,7 @@ export interface IntrospectResult {
 export class Introspect {
   private readonly git = inject(GitPort);
   private readonly store = inject(ConnectionStorePort);
+  private readonly scheduler = inject(WriteScheduler);
 
   async run(): Promise<IntrospectResult> {
     const info = await this.store.get();
@@ -39,10 +45,16 @@ export class Introspect {
       .filter((f) => f.startsWith(prefix))
       .map((f) => f.slice(prefix.length));
     const commits = await this.git.logPath('HEAD', prefix);
+    // Unpushed = not reachable from the remote-tracking ref (written after each successful push).
+    const remoteRef = `refs/remotes/origin/${info?.branch ?? 'main'}`;
+    const pushedOids = new Set(
+      (await this.git.resolveRefOrNull(remoteRef)) === null ? [] : (await this.git.log(remoteRef)).map((c) => c.oid),
+    );
     return {
       root: root || '.',
       lines: treeLines(root || '.', files),
-      commits: commits.map((c) => ({ hash: c.oid.slice(0, 6), at: c.committedAt, message: c.message })),
+      commits: commits.map((c) => ({ hash: c.oid.slice(0, 6), at: c.committedAt, message: c.message, pushed: pushedOids.has(c.oid) })),
+      pendingActions: this.scheduler.pendingCount,
     };
   }
 }

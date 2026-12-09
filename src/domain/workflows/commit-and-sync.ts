@@ -1,16 +1,24 @@
 import { Injectable, inject } from '@angular/core';
 import { defaultCommitMessage } from '../commit-message.ts';
-import { asPullError, type SyncNowOutcome } from '../errors.ts';
+import { asPullError, type CommitOutcome, type SyncNowOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
 import { Sync } from './sync.ts';
 
 /**
- * The Sync button (ui/settings): stage every change under the Inku Kami root (the app never
- * touches the rest of the repo), commit it with the default message (`defaultCommitMessage`),
- * then pull --rebase and push via {@link Sync}. Nothing to commit is not an error:
- * `committed` is false and the pull/push still runs.
+ * Stage + commit + sync, split in two so the local-first scheduler (write-scheduler.ts) can
+ * commit without pushing:
+ *
+ * - `commitOnly(message?)`: stage every change under the Inku Kami root (the app never
+ *   touches the rest of the repo) and commit it — no network. Nothing to commit is not an
+ *   error: `committed` is false.
+ * - `run(message?)`: `commitOnly` then pull --rebase and push via {@link Sync} — the Sync
+ *   button and the flush on app hide/startup.
+ *
+ * `message` names the commit when the caller is a book action (add/move/reorder,
+ * commit-message.ts, one line per action); omitted, the default `chore(<rootPath>): update`
+ * is used.
  */
 @Injectable()
 export class CommitAndSync {
@@ -18,11 +26,7 @@ export class CommitAndSync {
   private readonly store = inject(ConnectionStorePort);
   private readonly sync = inject(Sync);
 
-  /**
-   * `message` names the commit when the caller is a book action (add/move/reorder,
-   * commit-message.ts); omitted, the default `chore(<rootPath>): update` is used.
-   */
-  async run(message?: string): Promise<SyncNowOutcome> {
+  async commitOnly(message?: string): Promise<CommitOutcome> {
     const info = await this.store.get();
     const token = await this.store.getToken();
     if (!info || !token) return { ok: false, error: 'io' };
@@ -47,11 +51,22 @@ export class CommitAndSync {
           message: commitMessage,
         });
       }
-      const outcome = await this.sync.sync();
-      if (!outcome.ok) return { ok: false, error: outcome.error };
-      return { ok: true, committed, result: outcome.result };
+      return { ok: true, committed };
     } catch (err) {
       logError('git.commitAndSync', err, { rootPath: info.rootPath });
+      return { ok: false, error: asPullError(err) };
+    }
+  }
+
+  async run(message?: string): Promise<SyncNowOutcome> {
+    const committed = await this.commitOnly(message);
+    if (!committed.ok) return { ok: false, error: committed.error };
+    try {
+      const outcome = await this.sync.sync();
+      if (!outcome.ok) return { ok: false, error: outcome.error };
+      return { ok: true, committed: committed.committed, result: outcome.result };
+    } catch (err) {
+      logError('git.commitAndSync', err);
       return { ok: false, error: asPullError(err) };
     }
   }

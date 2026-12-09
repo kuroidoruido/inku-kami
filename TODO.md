@@ -32,7 +32,7 @@
 - [x] Feat: add debug view with file tree
 - [x] Feat: add latest commits history in debug view
 - [x] Feat: better commit naming
-- [ ] Feat: Optimize commits
+- [x] Feat: Optimize commits
 - [x] Feat: Sync in background on startup
 - [ ] CI: apk signature
 - [ ] Feat: Show start/end year date on complete view

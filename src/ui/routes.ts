@@ -5,7 +5,7 @@ import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
 import { Introspect, type IntrospectResult } from '../domain/workflows/introspect.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
-import { Sync } from '../domain/workflows/sync.ts';
+import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
 import { DebugComponent } from './debug/debug.ts';
 import { HomeComponent } from './home/home.ts';
 import { PalDataStore } from './pal-data.ts';
@@ -17,19 +17,20 @@ import { UsernameComponent } from './username/username.ts';
 /**
  * First launch goes to /init unless a connection entry already exists in the secure store
  * (docs/navigation.md §1). With a connection, /home is shown AT ONCE with the LOCAL PAL (the
- * palResolver reads the worktree), while the repo syncs in parallel in the background —
- * pull --rebase then push, via the domain's Sync use case. When it succeeds, the pulled data
- * reloads the PalDataStore, which the home listens to: the display refreshes with the remote
- * changes without relaunching. A sync failure is only logged. The guard returns the UrlTree
- * itself: redirectTo and canMatch cannot be combined on one route (NG04014).
+ * palResolver reads the worktree), while a flush runs in parallel in the background — commit
+ * any pending write NOW (debounce ignored), then pull --rebase and push (WriteScheduler) —
+ * so unpushed local commits from a killed session are pushed too. When it succeeds, the
+ * pulled data reloads the PalDataStore, which the home listens to: the display refreshes with
+ * the remote changes without relaunching. A failure is only logged. The guard returns the
+ * UrlTree itself: redirectTo and canMatch cannot be combined on one route (NG04014).
  */
 export const initialRedirect: CanMatchFn = async () => {
   const router = inject(Router);
   const store = inject(ConnectionStorePort);
-  const sync = inject(Sync);
+  const scheduler = inject(WriteScheduler);
   const palData = inject(PalDataStore);
   if (!(await store.has())) return router.createUrlTree(['/init']);
-  void sync.sync().then((outcome) => {
+  void scheduler.flush().then((outcome) => {
     logInfo('git.sync', outcome.ok ? `ok (${outcome.result})` : `failed (${outcome.error})`);
     if (outcome.ok) void palData.load();
   });

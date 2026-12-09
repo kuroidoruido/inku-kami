@@ -62,6 +62,8 @@ test('sync pulls --rebase then pushes, and reports the pull result', async () =>
   expect(git.fetch).toHaveBeenCalledWith('main', { username: 'camille-dev', password: 'tok' });
   expect(git.push).toHaveBeenCalledWith('main', { username: 'camille-dev', password: 'tok' });
   expect(git.fetch.mock.invocationCallOrder[0]).toBeLessThan(git.push.mock.invocationCallOrder[0]);
+  // The remote-tracking ref is (re)written with force: it already exists from the previous push.
+  expect(git.writeRef).toHaveBeenCalledWith('refs/remotes/origin/main', 'X', { force: true });
 });
 
 test('sync does not push when the pull fails', async () => {

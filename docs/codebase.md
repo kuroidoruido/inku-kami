@@ -33,10 +33,12 @@ src/
 │   │   └── toast.port.ts       # ToastPort: show(message) — system toasts ("Mode développeur activé"…), AndroidToastAdapter (ToastAndroid) in infrastructure
 │   └── workflows/              # @Injectable() use cases injecting the ports (the business rules)
 │       ├── clone-repo.ts       # clone + default-branch detection + rootPathExists
-│       ├── sync.ts             # the pull --rebase algorithm (fetch, resolveRef, merge base, fast-forward, cherry-pick replay) + push + sync
+│       ├── sync.ts             # the pull --rebase algorithm (fetch, resolveRef, merge base, fast-forward, cherry-pick replay) + push (then marks the remote-tracking ref) + sync
 │       ├── sync.test.ts        # Node tests for the Sync use case against a fake GitPort
 │       ├── add-item.ts         # "Ajouter un livre" on /pal: addItemToStatus into the TO READ pile of the shown year, write, then CommitAndSync
-│       ├── commit-and-sync.ts  # stage everything under the root + commit + sync (the Sync button)
+│       ├── commit-and-sync.ts  # commitOnly (stage under the root + commit, no network) + run (commitOnly then pull --rebase + push: the Sync button, flush)
+│       ├── write-scheduler.ts  # local-first: record() debounces the commit 1 min (message = one line per action), push debounced 3 min after the last commit; flush() = commit now + push once (app hide / startup)
+│       ├── write-scheduler.test.ts  # Node tests (fake timers) for the debounces and the flush
 │       ├── copy-item.ts        # "Copier dans le presse-papier": the item's raw PAL line (no dash) onto the clipboard, no commit
 │       ├── copy-item.test.ts   # Node tests for CopyItem against fake ports
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername

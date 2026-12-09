@@ -75,6 +75,11 @@ export class Sync {
     const { info, creds } = auth;
     try {
       await this.git.push(info.branch, creds);
+      // Mark the local tip as pushed: the remote-tracking ref is what "unpushed commits"
+      // (the /debug view's orange hashes) reads.
+      const oid = await this.git.resolveRef(`refs/heads/${info.branch}`);
+      // force: the remote-tracking ref already exists after the first push.
+      await this.git.writeRef(`refs/remotes/${ORIGIN}/${info.branch}`, oid, { force: true });
       logInfo('git.push', 'ok', { branch: info.branch });
       return { ok: true };
     } catch (err) {

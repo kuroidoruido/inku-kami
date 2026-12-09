@@ -33,6 +33,7 @@ import { LoadHome } from './domain/workflows/load-home.ts';
 import { MoveItem } from './domain/workflows/move-item.ts';
 import { SaveSettings } from './domain/workflows/save-settings.ts';
 import { Sync } from './domain/workflows/sync.ts';
+import { WriteScheduler } from './domain/workflows/write-scheduler.ts';
 import { ExpoAppInfoAdapter } from './infrastructure/app-info.adapter.ts';
 import { ExpoClipboardAdapter } from './infrastructure/clipboard.adapter.ts';
 import { SystemClockAdapter } from './infrastructure/clock.adapter.ts';
@@ -69,6 +70,7 @@ const mountOptions = () => ({
     LoadHome,
     MoveItem,
     SaveSettings,
+    WriteScheduler,
     // UI-level state.
     PalDataStore,
   ],

@@ -193,7 +193,7 @@ export class IsomorphicGitAdapter extends GitPort {
       return entries.map((c) => ({
         oid: c.oid,
         committedAt: c.commit.committer.timestamp * 1000,
-        message: c.commit.message.trim().split('\n')[0],
+        message: c.commit.message.trim(),
       }));
     });
   }
@@ -210,7 +210,7 @@ export class IsomorphicGitAdapter extends GitPort {
       return entries.map((c) => ({
         oid: c.oid,
         committedAt: c.commit.committer.timestamp * 1000,
-        message: c.commit.message.trim().split('\n')[0],
+        message: c.commit.message.trim(),
       }));
     });
   }

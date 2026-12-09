@@ -185,6 +185,29 @@ the home listens to — the display refreshes with the remote changes without re
 sync failure is only logged. Greeting from the repo config (re-read after each sync). Changing
 the repo later is a settings screen — out of scope here.
 
+### 2.7 Local-first commit/push scheduling
+
+Write actions (add/move/reorder a book) write the PAL file **at once** and only RECORD their
+message on the `WriteScheduler` (domain/workflows/write-scheduler.ts) — the UI is instant,
+nothing waits for the network:
+
+- the **commit** is debounced **1 min** after the last action: one commit per burst, its
+  message being the list of the actions' messages (one line each, commit-message.ts);
+- the **push** is debounced **3 min** after the last commit, decoupled from the commit:
+  unpushed commits can sit locally for a while (offline-first);
+- when the app is hidden/closed/asleep (`AppState` in ui/app.ts) and at startup, a **flush**
+  commits NOW (debounce ignored) then tries to push once (pull --rebase → push). If the push
+  fails (network), the commits stay local and the next flush/startup retries — no change is
+  lost to the network.
+
+In the `/debug` view, the commits of the target directory that are NOT on the remote-tracking
+ref yet (local-only) show their head line in orange (`--color--warning`) with a `  (local)`
+suffix after the date. When write actions are
+waiting for the debounced commit (`WriteScheduler.pendingCount > 0`), a blue
+(`--color--primary`) pseudo-commit sits at the TOP of the list: hash `------`, date `pending`,
+and the pending-action count as its message. Commit messages are shown in full: each line of a
+multi-line message (one line per write action) gets its own bold line under the head line.
+
 ## 3. State machine
 
 ```mermaid

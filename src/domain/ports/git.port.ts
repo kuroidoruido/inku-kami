@@ -18,7 +18,7 @@ export interface ServerRef {
 export interface Commit {
   readonly oid: string;
   readonly committedAt: number;
-  /** First line of the commit message. */
+  /** Full commit message — may span several lines (the scheduler commits one line per action). */
   readonly message: string;
 }
 

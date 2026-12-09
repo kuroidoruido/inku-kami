@@ -1,10 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SafeAreaProvider, SafeAreaView } from '@ng-native/components';
 import { NativeStackOutlet } from '@ng-native/router';
-import { Keyboard, StatusBar } from '@ng-native/device';
+import { AppState, Keyboard, StatusBar } from '@ng-native/device';
 import { filter, map } from 'rxjs';
+import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
 import { NavigationBarComponent, NavItem } from './navigation-bar/navigation-bar.ts';
 import logoBlack from '../../assets/logo_black.png';
 
@@ -42,6 +43,20 @@ export class App {
   private readonly statusBar = inject(StatusBar);
   private readonly router = inject(Router);
   private readonly keyboard = inject(Keyboard);
+  private readonly appState = inject(AppState);
+  private readonly scheduler = inject(WriteScheduler);
+
+  /**
+   * When the app leaves the foreground — hidden, closed, device asleep — flush the pending
+   * writes: commit NOW (debounce ignored), then try to push once. If the push fails
+   * (network), the commits stay local and the next flush/startup retries: no change is lost
+   * to the network. Fire and forget.
+   */
+  private readonly flushOnHide = effect(() => {
+    if (this.appState.current() !== 'active') {
+      void this.scheduler.flush();
+    }
+  });
 
   protected readonly navItems = NAV_ITEMS;
 

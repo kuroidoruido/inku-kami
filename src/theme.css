@@ -22,6 +22,7 @@
   --color--on-primary: #ffffff;
   --color--error: #c0392b;
   --color--success: #1e8e3e;
+  --color--warning: #e67e22;
   --color--border: #d4d4d8;
   --color--border-strong: #d5d5dd;
   --color--secondary: #d5d5dd;
@@ -47,6 +48,7 @@
     --color--secondary: #3a3a44;
     --color--input-bg: #1d1d24;
     --color--navbar-bg: #101014;
+    --color--warning: #f39c12;
     --color--backdrop: rgba(0, 0, 0, 0.72);
   }
 }

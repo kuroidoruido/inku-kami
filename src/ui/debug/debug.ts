@@ -1,6 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { Pressable, SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
-import type { IntrospectResult } from '../../domain/workflows/introspect.ts';
+import type { CommitLine, IntrospectResult } from '../../domain/workflows/introspect.ts';
 import { formatDateTime } from '../format-date.ts';
 
 /** The commits section shows this many commits at first; the button reveals 10 more each time. */
@@ -10,8 +10,11 @@ const COMMITS_PAGE = 10;
  * The debug view (`/debug`, reached from the Settings' développeur section when debug mode is
  * on): the raw `tree`-like listing of the directory the app works in inside the repo (the
  * connection's rootPath), then a "Commits" section with the commits touching that directory
- * (short hash + message), 10 at a time — "Voir 10 commits de plus" appends 10 more until the
- * beginning of the history. A normal tab route, so the navigation bar stays visible.
+ * (short hash + full message, every line of a multi-line message on its own bold line),
+ * 10 at a time — "Voir 10 commits de plus" appends 10 more until the
+ * beginning of the history. Unpushed commits get an orange hash; when write actions are waiting
+ * for the debounced commit, a blue pseudo-commit ("------  pending") sits at the top of the list.
+ * A normal tab route, so the navigation bar stays visible.
  */
 @Component({
   imports: [Pressable, SafeAreaView, ScrollView, Text, View],
@@ -25,10 +28,18 @@ const COMMITS_PAGE = 10;
         }
         <view class="divider" />
         <text class="section-title">Commits ({{ tree().commits.length }})</text>
+        @if (tree().pendingActions > 0) {
+          <view class="commit">
+            <text class="commit-head commit-pending">------  pending</text>
+            <text class="commit-msg commit-pending">{{ tree().pendingActions }} changement(s) en attente</text>
+          </view>
+        }
         @for (c of visibleCommits(); track c.hash + c.message) {
           <view class="commit">
-            <text class="commit-head">{{ c.hash }}  {{ formatAt(c.at) }}</text>
-            <text class="commit-msg">{{ c.message }}</text>
+            <text class="commit-head" [class.commit-head-unpushed]="!c.pushed">{{ c.hash }}  {{ formatAt(c.at) }}{{ c.pushed ? '' : '  (local)' }}</text>
+            @for (line of messageLines(c); track $index) {
+              <text class="commit-msg">{{ line }}</text>
+            }
           </view>
         }
         @if (hasMoreCommits()) {
@@ -49,6 +60,8 @@ const COMMITS_PAGE = 10;
     .section-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: var(--size--half); }
     .commit { padding: 4px 0; }
     .commit-head { font-size: 14px; color: var(--color--text); }
+    .commit-head-unpushed { color: var(--color--warning); }
+    .commit-pending { color: var(--color--primary); }
     .commit-msg { font-size: 14px; font-weight: 700; color: var(--color--text); }
     .more-button { align-items: center; margin-top: var(--size--half); margin-bottom: var(--size--half); padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
     .more-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
@@ -69,6 +82,11 @@ export class DebugComponent {
 
   protected showMoreCommits(): void {
     this.visibleCount.update((n) => n + COMMITS_PAGE);
+  }
+
+  /** The commit message's lines — multi-line messages (one line per action) are all shown. */
+  protected messageLines(c: CommitLine): string[] {
+    return c.message.split('\n');
   }
 
   /** The commit's date as "yyyy-MM-dd HH:mm" (format-date.ts, shared with /settings). */

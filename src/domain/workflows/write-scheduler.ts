@@ -1,0 +1,85 @@
+import { Injectable, inject } from '@angular/core';
+import type { SyncNowOutcome } from '../errors.ts';
+import { logError, logInfo } from '../logger.ts';
+import { CommitAndSync } from './commit-and-sync.ts';
+import { Sync } from './sync.ts';
+
+/** A write action schedules the commit this long after the LAST action (debounced). */
+const COMMIT_DEBOUNCE_MS = 60_000;
+
+/** A commit schedules the push this long after the LAST commit (debounced). Push and commit are decoupled. */
+const PUSH_DEBOUNCE_MS = 180_000;
+
+/**
+ * Local-first write scheduling (docs/navigation.md §2.7): write actions (add/move/reorder)
+ * only RECORD their message — the PAL file is already written locally, so the UI is instant.
+ *
+ * - The commit is debounced 1 min: one commit per burst of actions, its message being the
+ *   list of the actions' messages (one line each, commit-message.ts).
+ * - The push is debounced 3 min after the last commit, decoupled from the commit: unpushed
+ *   commits can sit locally for a while (offline-first).
+ * - `flush()` — app hidden/closed/asleep (AppState in ui/app.ts) and startup — commits NOW,
+ *   ignoring the debounce, then tries to push once. If the push fails (network), the commits
+ *   stay local and the next flush/startup retries: no change is lost to the network.
+ */
+@Injectable()
+export class WriteScheduler {
+  private readonly commitAndSync = inject(CommitAndSync);
+  private readonly sync = inject(Sync);
+
+  /** Action messages since the last commit; they become the commit message's lines. */
+  private pendingMessages: string[] = [];
+  private commitTimer: ReturnType<typeof setTimeout> | undefined;
+  private pushTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** How many write actions are waiting for the debounced commit (the /debug "pending" pseudo-commit). */
+  get pendingCount(): number {
+    return this.pendingMessages.length;
+  }
+
+  /** Record a write action: its message joins the next (debounced) commit. */
+  record(message: string): void {
+    this.pendingMessages.push(message);
+    clearTimeout(this.commitTimer);
+    this.commitTimer = setTimeout(() => void this.commitNow(), COMMIT_DEBOUNCE_MS);
+    logInfo('git.writeScheduler', 'recorded', { message, pending: this.pendingMessages.length });
+  }
+
+  /** The debounced commit: all pending action messages, one line per action; then debounce the push 3 min. */
+  private async commitNow(): Promise<void> {
+    const message = this.pendingMessages.join('\n');
+    this.pendingMessages = [];
+    const outcome = await this.commitAndSync.commitOnly(message || undefined);
+    if (!outcome.ok) {
+      logError('git.writeScheduler', 'commit failed', { error: outcome.error });
+      return;
+    }
+    if (outcome.committed) logInfo('git.writeScheduler', 'committed', { message });
+    this.schedulePush();
+  }
+
+  private schedulePush(): void {
+    clearTimeout(this.pushTimer);
+    this.pushTimer = setTimeout(() => void this.pushNow(), PUSH_DEBOUNCE_MS);
+  }
+
+  /** The debounced push: pull --rebase then push. A failure leaves the commits local (retry at the next flush). */
+  private async pushNow(): Promise<void> {
+    const outcome = await this.sync.sync();
+    logInfo('git.writeScheduler', outcome.ok ? `pushed (${outcome.result})` : `push failed (${outcome.error})`);
+  }
+
+  /**
+   * Commit NOW (debounce ignored) with all pending action messages as the commit message,
+   * then try to push once (pull --rebase + push). Used when the app goes to the background
+   * and at startup. If the commit succeeds but the push fails, the commits stay local and a
+   * later flush/startup pushes them.
+   */
+  async flush(): Promise<SyncNowOutcome> {
+    clearTimeout(this.commitTimer);
+    clearTimeout(this.pushTimer);
+    const message = this.pendingMessages.join('\n');
+    this.pendingMessages = [];
+    return this.commitAndSync.run(message || undefined);
+  }
+}

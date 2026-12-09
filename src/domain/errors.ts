@@ -42,6 +42,18 @@ export type SyncNowOutcome =
 /** Copying a PAL line to the clipboard: only a read/clipboard failure can make it fail. */
 export type CopyItemOutcome = { readonly ok: true } | { readonly ok: false; readonly error: 'io' };
 
+/**
+ * A write action (add/move/reorder) whose file edit succeeded: the commit is only SCHEDULED
+ * (debounced, write-scheduler.ts), so the outcome is about the local file write, not the
+ * network. `ok: false` ('io') means the PAL file could not be read/written.
+ */
+export type WriteOutcome = { readonly ok: true } | { readonly ok: false; readonly error: 'io' };
+
+/** Stage + commit under the root, no network. `committed: false` when there was nothing to commit. */
+export type CommitOutcome =
+  | { readonly ok: true; readonly committed: boolean }
+  | { readonly ok: false; readonly error: SyncNowError };
+
 export type InitError = 'push-failed' | 'auth' | 'conflict' | 'io';
 
 export type InitOutcome =
