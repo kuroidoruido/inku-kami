@@ -927,29 +927,32 @@ test('settings: 6 taps on the version toggle debug mode (secure store + native t
 
 test('/debug: shows the tree-like listing of the target directory and its commits, 10 at a time with "Voir 10 commits de plus"', async () => {
   const { providers } = mocks({ username: 'Camille' });
-  // Local time 2026-06-10 14:05 → rendered "2026-06-10 14:05" between hash and message.
+  // Local time 2026-06-10 14:05 → rendered "2026-06-10 14:05" on the commit's head line.
   const at = new Date(2026, 5, 10, 14, 5).getTime();
-  const commits = Array.from({ length: 25 }, (_, i) => ({ hash: `c${String(i).padStart(3, '0')}`, at, message: `commit ${i + 1}` }));
+  const commits = Array.from({ length: 25 }, (_, i) => ({ hash: `c0${String(i).padStart(3, '0')}`, at, message: `commit ${i + 1}` }));
   const tree = { root: 'books', lines: ['books', '├── 2026.md', '└── config.json'], commits };
   await render(DebugComponent, { providers, inputs: { tree } });
 
   expect(screen.getByText('Dépôt : books')).toBeTruthy();
   expect(screen.getByText('├── 2026.md')).toBeTruthy();
   expect(screen.getByText('└── config.json')).toBeTruthy();
-  // Commits section: total in the title, first 10 visible (hash + date + message), older ones not yet.
+  // Commits section: total in the title, first 10 visible — one head line (6-char hash + date)
+  // then the message on its own line — older ones not yet.
   expect(screen.getByText('Commits (25)')).toBeTruthy();
-  expect(screen.getByText('c000  2026-06-10 14:05  commit 1')).toBeTruthy();
-  expect(screen.getByText('c009  2026-06-10 14:05  commit 10')).toBeTruthy();
-  expect(screen.queryByText('c010  2026-06-10 14:05  commit 11')).toBeNull();
+  expect(screen.getByText('c0000  2026-06-10 14:05')).toBeTruthy();
+  expect(screen.getByText('commit 1')).toBeTruthy();
+  expect(screen.getByText('c0009  2026-06-10 14:05')).toBeTruthy();
+  expect(screen.getByText('commit 10')).toBeTruthy();
+  expect(screen.queryByText('commit 11')).toBeNull();
 
   const user = userEvent.setup();
   await user.press(screen.getByRole('button', { name: 'Voir 10 commits de plus' }));
-  expect(screen.getByText('c019  2026-06-10 14:05  commit 20')).toBeTruthy();
-  expect(screen.queryByText('c020  2026-06-10 14:05  commit 21')).toBeNull();
+  expect(screen.getByText('commit 20')).toBeTruthy();
+  expect(screen.queryByText('commit 21')).toBeNull();
 
   await user.press(screen.getByRole('button', { name: 'Voir 10 commits de plus' }));
   // All 25 shown: the button is gone (beginning of history reached).
-  expect(screen.getByText('c024  2026-06-10 14:05  commit 25')).toBeTruthy();
+  expect(screen.getByText('commit 25')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Voir 10 commits de plus' })).toBeNull();
 });
 

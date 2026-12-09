@@ -3,7 +3,7 @@ import { treeLines } from '../tree.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
 
-/** One commit line of the debug view's history: short hash, committer date (ms), first message line. */
+/** One commit entry of the debug view's history: 6-char hash, committer date (ms), first message line. */
 export interface CommitLine {
   readonly hash: string;
   readonly at: number;
@@ -42,7 +42,7 @@ export class Introspect {
     return {
       root: root || '.',
       lines: treeLines(root || '.', files),
-      commits: commits.map((c) => ({ hash: c.oid.slice(0, 4), at: c.committedAt, message: c.message })),
+      commits: commits.map((c) => ({ hash: c.oid.slice(0, 6), at: c.committedAt, message: c.message })),
     };
   }
 }

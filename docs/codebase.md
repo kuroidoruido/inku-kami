@@ -19,7 +19,7 @@ src/
 │   ├── greeting.ts             # greetingAt(date): Bonjour before 18:00, Bonsoir from 18:00
 │   ├── connection.ts           # ConnectionInfo, CONNECTION_KEY, tokenKeyFor
 │   ├── errors.ts               # domain error kinds + outcome types + GitError (the one error crossing a port boundary)
-│   ├── commit-message.ts       # defaultCommitMessage(rootPath): chore(<scope>): update
+│   ├── commit-message.ts       # commit messages: defaultCommitMessage (chore(<scope>): update) + book actions "<year> - add/move/reorder <title>" (future tag edit: "<year> - update <title> <tag> to <value>")
 │   ├── commit-message.test.ts
 │   ├── logger.ts               # logInfo/logError, [inku-kami:<scope>] prefix (pure console; used by workflows and adapters)
 │   ├── ports/

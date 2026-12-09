@@ -18,10 +18,15 @@ export class CommitAndSync {
   private readonly store = inject(ConnectionStorePort);
   private readonly sync = inject(Sync);
 
-  async run(): Promise<SyncNowOutcome> {
+  /**
+   * `message` names the commit when the caller is a book action (add/move/reorder,
+   * commit-message.ts); omitted, the default `chore(<rootPath>): update` is used.
+   */
+  async run(message?: string): Promise<SyncNowOutcome> {
     const info = await this.store.get();
     const token = await this.store.getToken();
     if (!info || !token) return { ok: false, error: 'io' };
+    const commitMessage = message ?? defaultCommitMessage(info.rootPath);
     try {
       const underRoot = (f: string) => !info.rootPath || f === info.rootPath || f.startsWith(`${info.rootPath}/`);
       const matrix = (await this.git.statusMatrix()).filter((row) => underRoot(row[0]));
@@ -32,14 +37,14 @@ export class CommitAndSync {
           if (row[3] === 0) await this.git.removeFile(row[0]);
           else await this.git.addFile(row[0]);
         }
-        await this.git.commit(defaultCommitMessage(info.rootPath), {
+        await this.git.commit(commitMessage, {
           name: info.repoUsername,
           email: `${info.repoUsername}@localhost`,
         });
         committed = true;
         logInfo('git.commitAndSync', 'committed', {
           files: staged.length,
-          message: defaultCommitMessage(info.rootPath),
+          message: commitMessage,
         });
       }
       const outcome = await this.sync.sync();

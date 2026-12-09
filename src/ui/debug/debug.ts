@@ -26,7 +26,10 @@ const COMMITS_PAGE = 10;
         <view class="divider" />
         <text class="section-title">Commits ({{ tree().commits.length }})</text>
         @for (c of visibleCommits(); track c.hash + c.message) {
-          <text class="commit-line">{{ c.hash }}  {{ formatAt(c.at) }}  {{ c.message }}</text>
+          <view class="commit">
+            <text class="commit-head">{{ c.hash }}  {{ formatAt(c.at) }}</text>
+            <text class="commit-msg">{{ c.message }}</text>
+          </view>
         }
         @if (hasMoreCommits()) {
           <pressable accessibilityRole="button" class="more-button" (press)="showMoreCommits()">
@@ -44,7 +47,9 @@ const COMMITS_PAGE = 10;
     .tree-line { font-size: 14px; color: var(--color--text); }
     .divider { height: 1px; background-color: var(--color--border); margin: var(--size--1) 0; }
     .section-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: var(--size--half); }
-    .commit-line { font-size: 14px; color: var(--color--text); padding: 2px 0; }
+    .commit { padding: 4px 0; }
+    .commit-head { font-size: 14px; color: var(--color--text); }
+    .commit-msg { font-size: 14px; font-weight: 700; color: var(--color--text); }
     .more-button { align-items: center; margin-top: var(--size--half); margin-bottom: var(--size--half); padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
     .more-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
   `,

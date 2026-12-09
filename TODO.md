@@ -31,7 +31,7 @@
 - [x] CI: changelog in release note
 - [x] Feat: add debug view with file tree
 - [x] Feat: add latest commits history in debug view
-- [ ] Feat: better commit naming
+- [x] Feat: better commit naming
 - [ ] Feat: Optimize commits
 - [ ] Feat: Sync in background on startup
 - [ ] CI: apk signature

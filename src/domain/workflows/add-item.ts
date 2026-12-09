@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { addItemToStatus } from '../pal.ts';
+import { addCommitMessage } from '../commit-message.ts';
+import { addItemToStatus, parsePal } from '../pal.ts';
 import type { SyncNowOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
@@ -34,6 +35,8 @@ export class AddItem {
       logError('pal.addItem', err, { file: `${year}.md`, position });
       return { ok: false, error: 'io' };
     }
-    return this.commitAndSync.run();
+    // The commit names the action: "<year> - add <title>" (the title parsed from the typed line).
+    const title = parsePal(`## TO READ\n\n- ${text.trim().replace(/^-\s+/, '')}\n`, `${year}.md`).items[0]?.title ?? text.trim();
+    return this.commitAndSync.run(addCommitMessage(`${year}`, title));
   }
 }

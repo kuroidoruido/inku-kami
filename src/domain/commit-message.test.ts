@@ -1,13 +1,16 @@
 import { expect, test } from 'vitest';
-import { defaultCommitMessage } from './commit-message.ts';
+import { addCommitMessage, defaultCommitMessage, moveCommitMessage, reorderCommitMessage } from './commit-message.ts';
 
-test('defaultCommitMessage scopes the chore to inku-kami at the repo root', () => {
-  expect(defaultCommitMessage('')).toBe('chore(inku-kami): update');
+test('book action messages: "<year> - add/move/reorder <title>", year from the PAL file', () => {
+  expect(addCommitMessage('2026', 'Sandman Tome 1')).toBe('2026 - add Sandman Tome 1');
+  expect(moveCommitMessage('2026.md', 'Sandman Tome 1', 'READING')).toBe('2026 - move Sandman Tome 1 to reading');
+  expect(moveCommitMessage('2026.md', 'Sandman Tome 1', 'READ')).toBe('2026 - move Sandman Tome 1 to read');
+  expect(moveCommitMessage('2026.md', 'Sandman Tome 1', 'ABANDONED')).toBe('2026 - move Sandman Tome 1 to abandoned');
+  expect(moveCommitMessage('2026.md', 'Sandman Tome 1', 'TO_READ')).toBe('2026 - move Sandman Tome 1 to to read');
+  expect(reorderCommitMessage('2026.md', 'Sandman Tome 1')).toBe('2026 - reorder Sandman Tome 1');
 });
 
-test('defaultCommitMessage scopes the chore to the given subfolder', () => {
-  expect(defaultCommitMessage('books')).toBe('chore(books): update');
-  expect(defaultCommitMessage('second-brain/inku-kami')).toBe(
-    'chore(second-brain/inku-kami): update',
-  );
+test('defaultCommitMessage stays the conventional chore scoped to the root', () => {
+  expect(defaultCommitMessage('')).toBe('chore(inku-kami): update');
+  expect(defaultCommitMessage('apps/inku-kami')).toBe('chore(apps/inku-kami): update');
 });

@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { moveCommitMessage, reorderCommitMessage } from '../commit-message.ts';
 import { moveItem, type PalItem, type ReadStatus } from '../pal.ts';
 import type { SyncNowOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
@@ -41,6 +42,12 @@ export class MoveItem {
       logError('pal.moveItem', err, { file: item.origin.file, title: item.title, target, position });
       return { ok: false, error: 'io' };
     }
-    return this.commitAndSync.run();
+    // The commit names the action: "move <title> to <state>", or "reorder <title>" when the
+    // target section is the item's own (top/bottom move, no state change).
+    const message =
+      target === item.status
+        ? reorderCommitMessage(item.origin.file, item.title)
+        : moveCommitMessage(item.origin.file, item.title, target);
+    return this.commitAndSync.run(message);
   }
 }
