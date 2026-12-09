@@ -3,8 +3,10 @@ import { CanMatchFn, ResolveFn, Router, Routes } from '@angular/router';
 import { logInfo } from '../domain/logger.ts';
 import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
+import { Introspect, type IntrospectResult } from '../domain/workflows/introspect.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { Sync } from '../domain/workflows/sync.ts';
+import { DebugComponent } from './debug/debug.ts';
 import { HomeComponent } from './home/home.ts';
 import { InitComponent } from './init/init.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
@@ -52,12 +54,19 @@ export const palResolver: ResolveFn<PalData> = async () => inject(LoadHome).pal(
  */
 export const palYearsResolver: ResolveFn<number[]> = async () => inject(LoadHome).years();
 
+/**
+ * The debug view's content, resolved before /debug activates: the `tree`-like listing of the
+ * connection's rootPath directory in the repo (Introspect use case).
+ */
+export const debugTreeResolver: ResolveFn<IntrospectResult> = async () => inject(Introspect).run();
+
 export const routes: Routes = [
   { path: 'init', component: InitComponent },
   { path: 'init/username', component: UsernameComponent },
   { path: 'home', component: HomeComponent, resolve: { username: usernameResolver, pal: palResolver } },
   { path: 'pal', component: PalYearComponent, resolve: { pal: palResolver, years: palYearsResolver } },
   { path: 'settings', component: SettingsComponent, resolve: { username: usernameResolver } },
+  { path: 'debug', component: DebugComponent, resolve: { tree: debugTreeResolver } },
   { path: '', pathMatch: 'full', canMatch: [initialRedirect], children: [] },
   { path: '**', redirectTo: '' },
 ];

@@ -11,14 +11,17 @@ import { AppInfoPort } from '../domain/ports/app-info.port.ts';
 import { ClockPort } from '../domain/ports/clock.port.ts';
 import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
 import { GitPort } from '../domain/ports/git.port.ts';
+import { ToastPort } from '../domain/ports/toast.port.ts';
 import { CloneRepo } from '../domain/workflows/clone-repo.ts';
 import { CommitAndSync } from '../domain/workflows/commit-and-sync.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
+import { Introspect } from '../domain/workflows/introspect.ts';
 import { LastSync } from '../domain/workflows/last-sync.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { MoveItem } from '../domain/workflows/move-item.ts';
 import { SaveSettings } from '../domain/workflows/save-settings.ts';
 import { Sync } from '../domain/workflows/sync.ts';
+import { DebugComponent } from './debug/debug.ts';
 import { HomeComponent } from './home/home.ts';
 import { PalDataStore } from './pal-data.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
@@ -114,7 +117,10 @@ function mocks(overrides?: {
     save: vi.fn().mockResolvedValue(undefined),
     get: vi.fn().mockResolvedValue(INFO),
     getToken: vi.fn().mockResolvedValue(null),
+    isDebug: vi.fn().mockResolvedValue(false),
+    setDebug: vi.fn().mockResolvedValue(undefined),
   };
+  const toast = { show: vi.fn() };
   const navigate = vi.fn();
   const providers = [
     { provide: CloneRepo, useValue: cloneRepo },
@@ -126,17 +132,19 @@ function mocks(overrides?: {
     { provide: AddItem, useValue: addItem },
     { provide: CopyItem, useValue: copyItem },
     { provide: PalDataStore, useValue: palData },
+    { provide: ToastPort, useValue: toast },
     // Real use cases over the fake ports: SaveSettings exercises the repoChanged decision,
     // LoadHome the PAL-year selection and parsing.
     SaveSettings,
     LoadHome,
+    Introspect,
     { provide: GitPort, useValue: git },
     { provide: ConnectionStorePort, useValue: connection },
     { provide: ClockPort, useValue: { now: () => new Date() } },
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, palData, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, palData, toast, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -888,6 +896,41 @@ test('settings: no "Dernier sync" line when the repo has no commit yet', async (
 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Sync' })).toBeTruthy());
   expect(screen.queryByTestId('last-sync')).toBeNull();
+});
+
+test('settings: 6 taps on the version toggle debug mode (secure store + native toast) and show the Debug section; 6 more taps hide it', async () => {
+  const { connection, navigate, toast, providers } = mocks();
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+  await waitFor(() => expect(screen.getByText('1.2.3')).toBeTruthy());
+  expect(screen.queryByTestId('debug-section')).toBeNull();
+
+  const user = userEvent.setup();
+  const version = screen.getByRole('button', { name: "Version de l'application" });
+  for (let i = 0; i < 5; i++) await user.press(version);
+  expect(screen.queryByTestId('debug-section')).toBeNull(); // 5 taps: not yet
+  await user.press(version); // 6th tap: debug ON
+  await waitFor(() => expect(screen.getByTestId('debug-section')).toBeTruthy());
+  expect(connection.setDebug).toHaveBeenCalledWith(true);
+  expect(toast.show).toHaveBeenCalledWith('Mode développeur activé');
+
+  await user.press(screen.getByRole('button', { name: 'Introspecter' }));
+  expect(navigate).toHaveBeenCalledWith(['/debug']);
+
+  for (let i = 0; i < 6; i++) await user.press(version); // 6 more taps: debug OFF
+  await waitFor(() => expect(screen.queryByTestId('debug-section')).toBeNull());
+  expect(connection.setDebug).toHaveBeenCalledWith(false);
+  expect(toast.show).toHaveBeenCalledWith('Mode développeur désactivé');
+});
+
+test('/debug: shows the tree-like listing of the target directory', async () => {
+  const { providers } = mocks({ username: 'Camille' });
+  const tree = { root: 'books', lines: ['books', '├── 2026.md', '└── config.json'] };
+  await render(DebugComponent, { providers, inputs: { tree } });
+
+  expect(screen.getByText('Dépôt : books')).toBeTruthy();
+  expect(screen.getByText('├── 2026.md')).toBeTruthy();
+  expect(screen.getByText('└── config.json')).toBeTruthy();
 });
 
 test('settings: changed repo info reloads the repo (clone + save), no initUsername', async () => {

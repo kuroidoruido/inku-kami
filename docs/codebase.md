@@ -24,10 +24,13 @@ src/
 │   ├── logger.ts               # logInfo/logError, [inku-kami:<scope>] prefix (pure console; used by workflows and adapters)
 │   ├── ports/
 │   │   ├── git.port.ts         # GitPort: git primitives (fetch, resolveRef, cherryPick, statusMatrix…) + types ServerRef/Commit (oid + committedAt)/StatusRow/Credentials
-│   │   ├── connection-store.port.ts  # ConnectionStorePort: has/save/get/getToken
+│   │   ├── connection-store.port.ts  # ConnectionStorePort: has/save/get/getToken + isDebug/setDebug (the debug-mode flag)
+│   ├── tree.ts                 # treeLines(root, paths): pure linux-`tree`-style listing (├── └── │)
+│   ├── tree.test.ts            # Node unit tests for treeLines
 │   │   ├── clock.port.ts       # ClockPort: now(): Date
 │   │   ├── app-info.port.ts    # AppInfoPort: version() — the bundled manifest's version
-│   │   └── clipboard.port.ts   # ClipboardPort: setText(text) — the "Copier dans le presse-papier" menu entry
+│   │   ├── clipboard.port.ts   # ClipboardPort: setText(text) — the "Copier dans le presse-papier" menu entry
+│   │   └── toast.port.ts       # ToastPort: show(message) — system toasts ("Mode développeur activé"…), AndroidToastAdapter (ToastAndroid) in infrastructure
 │   └── workflows/              # @Injectable() use cases injecting the ports (the business rules)
 │       ├── clone-repo.ts       # clone + default-branch detection + rootPathExists
 │       ├── sync.ts             # the pull --rebase algorithm (fetch, resolveRef, merge base, fast-forward, cherry-pick replay) + push + sync
@@ -37,6 +40,7 @@ src/
 │       ├── copy-item.ts        # "Copier dans le presse-papier": the item's raw PAL line (no dash) onto the clipboard, no commit
 │       ├── copy-item.test.ts   # Node tests for CopyItem against fake ports
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername
+│       ├── introspect.ts       # Introspect: the tree listing of the repo's rootPath directory (GitPort.listWorkFiles + treeLines) — the /debug view
 │       ├── last-sync.ts        # LastSync: committer date of HEAD's newest commit (GitPort.log), null when no commit — the "Dernier sync" line of /settings
 │       ├── load-home.ts        # PalData: pal() picks the covering year (year-1..year+1), palFor(year) reads one year, years() lists the <year>.md files in the repo, + implicitTags
 │       ├── move-item.ts        # one book's state transition: moveItemToStatus rewrites the PAL file, then CommitAndSync
@@ -55,6 +59,7 @@ src/
 │   ├── username/username.ts    # /init/username display-name step
 │   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all) + Voir plus → /pal + ⋮ per-item move menu (MoveItem)
 │   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼), back button (Retour) + year picker, resolved pal input + "Ajouter un livre" form (AddItem)
+│   ├── debug/debug.ts          # /debug: the raw tree listing of the repo's target directory (debug mode, from Settings), navbar visible
 │   ├── pal-data.ts             # PalDataStore: the PAL as a signal, reloaded after each sync so the home (kept alive in the native stack) refreshes without relaunch
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit)
 │   ├── pal-status.ts           # STATUS_LABEL: French label per ReadStatus, shared by home, /pal and the move menu

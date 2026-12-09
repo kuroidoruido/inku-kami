@@ -3,6 +3,9 @@ import * as SecureStore from 'expo-secure-store';
 import { CONNECTION_KEY, type ConnectionInfo } from '../../domain/connection.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 
+/** Secure-store key of the debug-mode flag (toggled by 6 taps on the version in Settings). */
+const DEBUG_KEY = 'inku-kami.debug';
+
 /** Connection info + PAT token in expo-secure-store (Android keystore), never in a file. */
 @Injectable()
 export class SecureStoreConnectionAdapter extends ConnectionStorePort {
@@ -23,5 +26,13 @@ export class SecureStoreConnectionAdapter extends ConnectionStorePort {
   override async getToken(): Promise<string | null> {
     const info = await this.get();
     return info ? SecureStore.getItemAsync(info.tokenKey) : null;
+  }
+
+  override async isDebug(): Promise<boolean> {
+    return (await SecureStore.getItemAsync(DEBUG_KEY)) === '1';
+  }
+
+  override async setDebug(on: boolean): Promise<void> {
+    await SecureStore.setItemAsync(DEBUG_KEY, on ? '1' : '0');
   }
 }

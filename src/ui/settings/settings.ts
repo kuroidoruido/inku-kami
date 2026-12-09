@@ -1,8 +1,10 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
+import { Router } from '@angular/router';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
 import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
+import { ToastPort } from '../../domain/ports/toast.port.ts';
 import { CommitAndSync } from '../../domain/workflows/commit-and-sync.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
@@ -68,8 +70,23 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
         <view class="section">
           <text class="section-title">À propos de</text>
           <text class="label">Version</text>
-          <text class="version">{{ version }}</text>
+          <text
+            pressable
+            accessibilityRole="button"
+            accessibilityLabel="Version de l'application"
+            class="version"
+            (press)="onVersionTap()"
+          >{{ version }}</text>
         </view>
+
+        @if (debug()) {
+          <view class="section" testID="debug-section">
+            <text class="section-title">Développeur</text>
+            <pressable accessibilityRole="button" class="button" (press)="openDebug()">
+              <text class="button-label">Introspecter</text>
+            </pressable>
+          </view>
+        }
 
         @if (error()) {
           <text class="error">{{ error() }}</text>
@@ -100,7 +117,9 @@ export class SettingsComponent extends FormPage {
   private readonly lastSync = inject(LastSync);
   private readonly palData = inject(PalDataStore);
   private readonly saveSettings = inject(SaveSettings);
+  private readonly router = inject(Router);
   private readonly store = inject(ConnectionStorePort);
+  private readonly toast = inject(ToastPort);
   private readonly keyboard = inject(Keyboard);
   private readonly appInfo = inject(AppInfoPort);
 
@@ -146,7 +165,33 @@ export class SettingsComponent extends FormPage {
     }
     const token = await this.store.getToken();
     if (token) this.model.update((m) => ({ ...m, token }));
+    this.debug.set(await this.store.isDebug());
   })();
+
+  /** Debug mode (the extra section with "Introspecter"), persisted in the secure store. */
+  protected readonly debug = signal(false);
+  /** Version-tap counter for the debug-mode toggle: 6 consecutive taps (within 2 s of each other). */
+  private tapCount = 0;
+  private lastTapAt = 0;
+
+  /** 6 consecutive taps on the version toggle debug mode in the secure store. */
+  protected async onVersionTap(): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastTapAt > 2000) this.tapCount = 0;
+    this.lastTapAt = now;
+    this.tapCount++;
+    if (this.tapCount < 6) return;
+    this.tapCount = 0;
+    const next = !this.debug();
+    await this.store.setDebug(next);
+    this.debug.set(next);
+    this.toast.show(next ? 'Mode développeur activé' : 'Mode développeur désactivé');
+  }
+
+  /** The debug section's "Introspecter": the raw tree of the repo's target directory on /debug. */
+  protected openDebug(): void {
+    void this.router.navigate(['/debug']);
+  }
 
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);

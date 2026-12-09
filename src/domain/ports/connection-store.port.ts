@@ -11,4 +11,8 @@ export abstract class ConnectionStorePort {
   abstract save(info: ConnectionInfo, token: string): Promise<void>;
   abstract get(): Promise<ConnectionInfo | null>;
   abstract getToken(): Promise<string | null>;
+  /** Whether debug mode is on (6 taps on the version in Settings toggles it). */
+  abstract isDebug(): Promise<boolean>;
+  /** Turn debug mode on/off. */
+  abstract setDebug(on: boolean): Promise<void>;
 }

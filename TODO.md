@@ -29,9 +29,15 @@
 ## Medium
 
 - [x] CI: changelog in release note
+- [x] Feat: add debug view with file tree
+- [ ] Feat: add latest commits history in debug view
 - [ ] Feat: Optimize commits
 - [ ] CI: apk signature
-- [ ] Feat: Can set a color on each book type in settings
+- [ ] Feat: Show start/end year date on complete view
+- [ ] Feat: Can edit a book entry
+- [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)
+- [ ] Feat: Can set a color on each book source in settings (used on stats)
+- [ ] Feat: Can set a color on each book bought state in settings (used on stats)
 - [ ] Feat: Can define implicit tags
 - [ ] Feat: Can reorder books
 - [ ] Feat: Can have autocompletion on tags
@@ -48,6 +54,10 @@
 - [ ] Feat: Can see the app in light/dark/system
 - [ ] Feat: Can see the app in French/English
 - [ ] Feat: Detect series
-- [ ] Feat: "Order game" (put 2 books on screen, decide your preference, make comparison up to reading stack is sorted)
 - [ ] Feat: Can init a new year from the app
+
+## Lowest
+
+- [ ] Feat: "Order game" (put 2 books on screen, decide your preference, make comparison up to reading stack is sorted)
 - [ ] Feat: Can write the .md files in French or English (specifying the language in the fontmatter section)
+- [ ] Feat: Can use the app without git remote (skip config on startup, configure it later on empty directory or empty repo later)
