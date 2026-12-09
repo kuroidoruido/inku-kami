@@ -40,7 +40,7 @@ src/
 │       ├── copy-item.ts        # "Copier dans le presse-papier": the item's raw PAL line (no dash) onto the clipboard, no commit
 │       ├── copy-item.test.ts   # Node tests for CopyItem against fake ports
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername
-│       ├── introspect.ts       # Introspect: the tree listing of the repo's rootPath directory (GitPort.listWorkFiles + treeLines) — the /debug view
+│       ├── introspect.ts       # Introspect: the tree listing of the repo's rootPath directory (listWorkFiles + treeLines) + its commits (logPath, short hash + message) — the /debug view
 │       ├── last-sync.ts        # LastSync: committer date of HEAD's newest commit (GitPort.log), null when no commit — the "Dernier sync" line of /settings
 │       ├── load-home.ts        # PalData: pal() picks the covering year (year-1..year+1), palFor(year) reads one year, years() lists the <year>.md files in the repo, + implicitTags
 │       ├── move-item.ts        # one book's state transition: moveItemToStatus rewrites the PAL file, then CommitAndSync

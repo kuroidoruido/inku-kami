@@ -3,18 +3,28 @@ import { treeLines } from '../tree.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
 
-/** The debug view's content: the target directory's label and its `tree`-style lines. */
+/** One commit line of the debug view's history: short hash, committer date (ms), first message line. */
+export interface CommitLine {
+  readonly hash: string;
+  readonly at: number;
+  readonly message: string;
+}
+
+/** The debug view's content: the target directory's label, its `tree`-style lines, and the commits touching it. */
 export interface IntrospectResult {
   /** The inspected directory: the connection's rootPath, or "." for the repo root. */
   readonly root: string;
   /** The `tree`-like listing of the directory's files, one line per entry. */
   readonly lines: readonly string[];
+  /** The commits that touch the inspected directory, newest first (short hash + message). */
+  readonly commits: readonly CommitLine[];
 }
 
 /**
  * The "Introspecter" button of the debug section (Settings, debug mode on): the raw
  * `tree`-like listing of the directory the app works in (the connection's rootPath) inside
- * the repo — every worktree file under it, as relative paths rendered by {@link treeLines}.
+ * the repo — every worktree file under it, as relative paths rendered by {@link treeLines} —
+ * plus the history of that directory (commits touching it, via GitPort.logPath).
  */
 @Injectable()
 export class Introspect {
@@ -28,6 +38,11 @@ export class Introspect {
     const files = (await this.git.listWorkFiles())
       .filter((f) => f.startsWith(prefix))
       .map((f) => f.slice(prefix.length));
-    return { root: root || '.', lines: treeLines(root || '.', files) };
+    const commits = await this.git.logPath('HEAD', prefix);
+    return {
+      root: root || '.',
+      lines: treeLines(root || '.', files),
+      commits: commits.map((c) => ({ hash: c.oid.slice(0, 4), at: c.committedAt, message: c.message })),
+    };
   }
 }

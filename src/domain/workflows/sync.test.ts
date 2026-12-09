@@ -124,8 +124,8 @@ test('pullRebase replays the local-only commits on the remote tip, oldest first'
     log: vi.fn().mockImplementation((ref: string) =>
       Promise.resolve(
         ref === 'R'
-          ? [{ oid: 'R', committedAt: 0 }, { oid: 'B', committedAt: 0 }]
-          : [{ oid: 'L1', committedAt: 0 }, { oid: 'L2', committedAt: 0 }, { oid: 'B', committedAt: 0 }],
+          ? [{ oid: 'R', committedAt: 0, message: '' }, { oid: 'B', committedAt: 0, message: '' }]
+          : [{ oid: 'L1', committedAt: 0, message: '' }, { oid: 'L2', committedAt: 0, message: '' }, { oid: 'B', committedAt: 0, message: '' }],
       ),
     ),
   });
@@ -143,7 +143,7 @@ test('pullRebase reports a cherry-pick conflict as conflict', async () => {
     resolveRefOrNull: vi.fn().mockResolvedValue('R'),
     findMergeBase: vi.fn().mockResolvedValue(['B']),
     log: vi.fn().mockImplementation((ref: string) =>
-      Promise.resolve(ref === 'R' ? [{ oid: 'R', committedAt: 0 }] : [{ oid: 'L1', committedAt: 0 }]),
+      Promise.resolve(ref === 'R' ? [{ oid: 'R', committedAt: 0, message: '' }] : [{ oid: 'L1', committedAt: 0, message: '' }]),
     ),
     cherryPick: vi.fn().mockRejectedValue(new GitError('conflict', 'CONFLICT (content): automatic merge failed')),
   });

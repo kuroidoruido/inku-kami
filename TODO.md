@@ -30,8 +30,10 @@
 
 - [x] CI: changelog in release note
 - [x] Feat: add debug view with file tree
-- [ ] Feat: add latest commits history in debug view
+- [x] Feat: add latest commits history in debug view
+- [ ] Feat: better commit naming
 - [ ] Feat: Optimize commits
+- [ ] Feat: Sync in background on startup
 - [ ] CI: apk signature
 - [ ] Feat: Show start/end year date on complete view
 - [ ] Feat: Can edit a book entry
@@ -46,6 +48,7 @@
 - [ ] Feat: Can see stats on source
 - [ ] Feat: Can see stats globally read book by year
 - [ ] Feat: Can see stats by year read book by month (book is in month if ended on the month)
+- [ ] Feat: Can see stats on top most read authors (by year + globally)
 - [ ] Chore: English translation
 
 ## Low

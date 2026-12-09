@@ -9,6 +9,7 @@ import { CommitAndSync } from '../../domain/workflows/commit-and-sync.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { Keyboard } from '@ng-native/device';
+import { formatDateTime } from '../format-date.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { FormPage } from '../form-state.ts';
@@ -223,11 +224,8 @@ export class SettingsComponent extends FormPage {
     await this.palData.load();
   }
 
-  /** "yyyy-MM-dd HH:mm", local time, zero-padded. */
-  protected formatLastSync(d: Date): string {
-    const p = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-  }
+  /** "yyyy-MM-dd HH:mm", local time, zero-padded (format-date.ts, shared with /debug). */
+  protected readonly formatLastSync = formatDateTime;
 
   /**
    * Save. The repoChanged decision (re-clone vs write the display name only) is the domain's:

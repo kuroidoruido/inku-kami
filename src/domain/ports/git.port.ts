@@ -18,6 +18,8 @@ export interface ServerRef {
 export interface Commit {
   readonly oid: string;
   readonly committedAt: number;
+  /** First line of the commit message. */
+  readonly message: string;
 }
 
 /** One statusMatrix row: [filepath, HEAD, index, workdir] (0 = absent). */
@@ -83,6 +85,12 @@ export abstract class GitPort {
 
   /** Commit walk from a ref, newest first. */
   abstract log(ref: string): Promise<Commit[]>;
+
+  /**
+   * Commit walk from a ref, newest first, restricted to the commits that touch `pathPrefix`
+   * (a directory prefix like `books/`; empty = every commit). The /debug view's history.
+   */
+  abstract logPath(ref: string, pathPrefix: string): Promise<Commit[]>;
 
   /** Cherry-pick one commit onto HEAD; throws GitError('conflict') on a real conflict. */
   abstract cherryPick(oid: string): Promise<void>;
