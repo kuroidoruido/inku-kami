@@ -36,10 +36,11 @@
 - [x] Feat: Sync in background on startup
 - [ ] CI: apk signature
 - [x] Feat: Show start/end year date on complete view
+- [ ] Fix: Add ended tag when pass to state Read / Abandoned
+- [ ] Fix: Add started tag when pass to state Reading
+- [ ] Feat: Show started/ended date on complete view
 - [ ] Feat: Can edit a book entry
 - [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)
-- [ ] Feat: Can set a color on each book source in settings (used on stats)
-- [ ] Feat: Can set a color on each book bought state in settings (used on stats)
 - [ ] Feat: Can define implicit tags
 - [ ] Feat: Can reorder books
 - [ ] Feat: Can have autocompletion on tags
@@ -49,10 +50,13 @@
 - [ ] Feat: Can see stats globally read book by year
 - [ ] Feat: Can see stats by year read book by month (book is in month if ended on the month)
 - [ ] Feat: Can see stats on top most read authors (by year + globally)
+- [ ] Feat: Can set a color on each book source in settings (used on stats)
+- [ ] Feat: Can set a color on each book bought state in settings (used on stats)
 - [ ] Chore: English translation
 
 ## Low
 
+- [ ] Feat: Can search a book across years
 - [ ] CI: Make it works with [Komi Store](https://github.com/komi-store/komi-store)
 - [ ] Feat: Can see the app in light/dark/system
 - [ ] Feat: Can see the app in French/English
