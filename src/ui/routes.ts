@@ -8,6 +8,7 @@ import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { Sync } from '../domain/workflows/sync.ts';
 import { DebugComponent } from './debug/debug.ts';
 import { HomeComponent } from './home/home.ts';
+import { PalDataStore } from './pal-data.ts';
 import { InitComponent } from './init/init.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
 import { SettingsComponent } from './settings/settings.ts';
@@ -15,18 +16,23 @@ import { UsernameComponent } from './username/username.ts';
 
 /**
  * First launch goes to /init unless a connection entry already exists in the secure store
- * (docs/navigation.md §1). With a connection, the repo is synced at startup — pull --rebase,
- * then push, via the domain's Sync use case — before going to /home; a sync failure is
- * logged, not blocking. The guard returns the UrlTree itself: redirectTo and canMatch
- * cannot be combined on one route (NG04014).
+ * (docs/navigation.md §1). With a connection, /home is shown AT ONCE with the LOCAL PAL (the
+ * palResolver reads the worktree), while the repo syncs in parallel in the background —
+ * pull --rebase then push, via the domain's Sync use case. When it succeeds, the pulled data
+ * reloads the PalDataStore, which the home listens to: the display refreshes with the remote
+ * changes without relaunching. A sync failure is only logged. The guard returns the UrlTree
+ * itself: redirectTo and canMatch cannot be combined on one route (NG04014).
  */
 export const initialRedirect: CanMatchFn = async () => {
   const router = inject(Router);
   const store = inject(ConnectionStorePort);
   const sync = inject(Sync);
+  const palData = inject(PalDataStore);
   if (!(await store.has())) return router.createUrlTree(['/init']);
-  const outcome = await sync.sync();
-  logInfo('git.sync', outcome.ok ? `ok (${outcome.result})` : `failed (${outcome.error})`);
+  void sync.sync().then((outcome) => {
+    logInfo('git.sync', outcome.ok ? `ok (${outcome.result})` : `failed (${outcome.error})`);
+    if (outcome.ok) void palData.load();
+  });
   return router.createUrlTree(['/home']);
 };
 

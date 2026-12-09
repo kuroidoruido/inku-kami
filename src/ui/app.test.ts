@@ -708,16 +708,31 @@ test('usernameResolver: config username wins, connection repoUsername is the fal
   await expect(run(empty.providers)).resolves.toBe('');
 });
 
-test('initialRedirect: with a connection, syncs the repo (pull --rebase then push) then goes to /home', async () => {
-  const { sync, connection, providers } = mocks();
+test('initialRedirect: with a connection, goes to /home at once (local PAL) and syncs in the background, refreshing the PAL store on success', async () => {
+  const { sync, palData, connection, providers } = mocks();
   connection.has.mockResolvedValue(true);
   const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
   const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
   const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
     initialRedirect({} as never, {} as never, {} as never),
   );
-  expect(sync.sync).toHaveBeenCalled();
   expect(tree).toEqual({ commands: ['/home'] });
+  expect(sync.sync).toHaveBeenCalled(); // fired in parallel, not awaited before navigating
+  await waitFor(() => expect(palData.load).toHaveBeenCalledTimes(1)); // remote data → display refresh
+});
+
+test('initialRedirect: a failed startup sync does not refresh the PAL store (local data stays)', async () => {
+  const { sync, palData, connection, providers } = mocks();
+  connection.has.mockResolvedValue(true);
+  sync.sync.mockResolvedValue({ ok: false, error: 'network' });
+  const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
+  const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
+  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
+    initialRedirect({} as never, {} as never, {} as never),
+  );
+  expect(tree).toEqual({ commands: ['/home'] });
+  await new Promise((r) => setTimeout(r, 20));
+  expect(palData.load).not.toHaveBeenCalled();
 });
 
 test('initialRedirect: without a connection, no sync, goes to /init', async () => {

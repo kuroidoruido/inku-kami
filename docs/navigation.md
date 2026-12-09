@@ -178,9 +178,12 @@ the real PAL and shows an error line.
 
 ### 2.6 Subsequent launches
 
-Connection entry present in `expo-secure-store` → straight to `/home`, greeting from the repo
-config (re-read after each sync). Changing the repo later is a settings screen — out of scope
-here.
+Connection entry present in `expo-secure-store` → straight to `/home`, which renders the
+**local** PAL at once (the resolver reads the worktree); in parallel a background sync runs
+(pull --rebase then push), and on success the pulled data reloads the `PalDataStore`, which
+the home listens to — the display refreshes with the remote changes without relaunching. A
+sync failure is only logged. Greeting from the repo config (re-read after each sync). Changing
+the repo later is a settings screen — out of scope here.
 
 ## 3. State machine
 

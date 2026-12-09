@@ -33,7 +33,7 @@
 - [x] Feat: add latest commits history in debug view
 - [x] Feat: better commit naming
 - [ ] Feat: Optimize commits
-- [ ] Feat: Sync in background on startup
+- [x] Feat: Sync in background on startup
 - [ ] CI: apk signature
 - [ ] Feat: Show start/end year date on complete view
 - [ ] Feat: Can edit a book entry
