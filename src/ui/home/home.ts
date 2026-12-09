@@ -6,6 +6,7 @@ import { STATUS_TRANSITIONS, type PalItem, type ReadStatus } from '../../domain/
 import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
+import { PalDataStore } from '../pal-data.ts';
 import { palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
@@ -154,6 +155,7 @@ export class HomeComponent {
   private readonly router = inject(Router);
   private readonly loadHome = inject(LoadHome);
   private readonly moveItem = inject(MoveItem);
+  private readonly palData = inject(PalDataStore);
 
   /** Resolved by `usernameResolver` on the /home route (routes.ts). */
   protected readonly username = input.required<string>();
@@ -161,10 +163,16 @@ export class HomeComponent {
   /** Resolved by `palResolver` on the /home route (routes.ts). */
   protected readonly pal = input.required<PalData>();
 
-  /** The PAL data shown — starts as the resolved one, reloaded after each state move. */
+  /** The PAL data shown — starts as the resolved one, reloaded after each state move and after each sync. */
   protected readonly current = signal<PalData | null>(null);
   private readonly init = effect(() => {
     if (!this.current()) this.current.set(this.pal());
+  });
+  // A sync (Sync button, app backgrounded) reloads the PAL through the PalDataStore: the home
+  // stays alive in the native stack, so its resolved input alone would go stale.
+  private readonly refresh = effect(() => {
+    const data = this.palData.data();
+    if (data) this.current.set(data);
   });
 
   /** READING items of the current PAL year's file. */

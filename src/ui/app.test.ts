@@ -1,5 +1,5 @@
 import { render, screen, userEvent, waitFor } from '@ng-native/testing';
-import { Injector, runInInjectionContext } from '@angular/core';
+import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { expect, test, vi } from 'vitest';
 import { Subject } from 'rxjs';
@@ -20,6 +20,7 @@ import { MoveItem } from '../domain/workflows/move-item.ts';
 import { SaveSettings } from '../domain/workflows/save-settings.ts';
 import { Sync } from '../domain/workflows/sync.ts';
 import { HomeComponent } from './home/home.ts';
+import { PalDataStore } from './pal-data.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
 import { initialRedirect, palResolver, palYearsResolver, routes, usernameResolver } from './routes.ts';
 import { SettingsComponent } from './settings/settings.ts';
@@ -78,6 +79,11 @@ function mocks(overrides?: {
   const copyItem = {
     run: vi.fn().mockResolvedValue({ ok: true }),
   };
+  // The post-sync PAL refresh channel: data starts null (the resolved pal input is the initial value).
+  const palData = {
+    data: signal<PalData | null>(null),
+    load: vi.fn().mockResolvedValue(undefined),
+  };
   // Port fake behind the real LoadHome: PAL files come from readWorkFile(`<year>.md`),
   // implicitTags from readWorkFile('config.json').
   const git = {
@@ -119,6 +125,7 @@ function mocks(overrides?: {
     { provide: LastSync, useValue: lastSync },
     { provide: AddItem, useValue: addItem },
     { provide: CopyItem, useValue: copyItem },
+    { provide: PalDataStore, useValue: palData },
     // Real use cases over the fake ports: SaveSettings exercises the repoChanged decision,
     // LoadHome the PAL-year selection and parsing.
     SaveSettings,
@@ -129,7 +136,7 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, palData, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -826,6 +833,38 @@ test('settings: Sync button commits then pulls/pushes and shows the result', asy
 
   await waitFor(() => expect(commitAndSync.run).toHaveBeenCalled());
   await waitFor(() => expect(screen.getByText(/Synchronisé \(commit envoyé\)/)).toBeTruthy());
+});
+
+test('settings: a successful Sync reloads the PAL store, so the home shows the pulled changes without relaunching', async () => {
+  const { commitAndSync, palData, connection, providers } = mocks();
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Sync' }));
+  await waitFor(() => expect(commitAndSync.run).toHaveBeenCalled());
+  await waitFor(() => expect(palData.load).toHaveBeenCalledTimes(1));
+});
+
+test('home: when the PAL store is reloaded (post-sync), the shown sections refresh without re-navigation', async () => {
+  const year = new Date().getFullYear();
+  const pal = [`# ${year}`, '', '## READING', '', '- Avant sync ((roman))', ''].join('\n');
+  const { palData, providers } = mocks({ username: 'Camille', pal });
+  const palDataResolved = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palDataResolved } });
+  await waitFor(() => expect(screen.getByText('Avant sync')).toBeTruthy());
+
+  // A sync pulled a new PAL: the store gets it and the home shows it at once.
+  palData.data.set({
+    year: `${year}`,
+    read: [],
+    abandoned: [],
+    reading: [palItem('READING', 'Après sync', 3)],
+    toRead: [],
+    implicitSource: null,
+  });
+  await waitFor(() => expect(screen.getByText('Après sync')).toBeTruthy());
+  expect(screen.queryByText('Avant sync')).toBeNull();
 });
 
 test('settings: under the Sync button, "Dernier sync : yyyy-MM-dd HH:mm" from HEAD, refreshed after a sync', async () => {

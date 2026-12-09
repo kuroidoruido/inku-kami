@@ -7,6 +7,7 @@ import { CommitAndSync } from '../../domain/workflows/commit-and-sync.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { Keyboard } from '@ng-native/device';
+import { PalDataStore } from '../pal-data.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { FormPage } from '../form-state.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
@@ -97,6 +98,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 export class SettingsComponent extends FormPage {
   private readonly commitAndSync = inject(CommitAndSync);
   private readonly lastSync = inject(LastSync);
+  private readonly palData = inject(PalDataStore);
   private readonly saveSettings = inject(SaveSettings);
   private readonly store = inject(ConnectionStorePort);
   private readonly keyboard = inject(Keyboard);
@@ -171,6 +173,9 @@ export class SettingsComponent extends FormPage {
     }
     this.syncResult.set({ committed: outcome.committed, result: outcome.result });
     this.lastSyncAt.set(await this.lastSync.at());
+    // The pull may have brought new/changed PAL files: refresh the store so the home (kept
+    // alive in the native stack) shows them at once, without relaunching the app.
+    await this.palData.load();
   }
 
   /** "yyyy-MM-dd HH:mm", local time, zero-padded. */

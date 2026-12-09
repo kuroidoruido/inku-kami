@@ -14,6 +14,7 @@ import { getFabricUIManager, registerPlatformComponents } from '@ng-native/fabri
 import { styleSheetOf } from '@ng-native/fabric';
 import { App } from './ui/app.ts';
 import { GlobalStyles } from './ui/global-styles.ts';
+import { PalDataStore } from './ui/pal-data.ts';
 import { routes } from './ui/routes.ts';
 import { AppInfoPort } from './domain/ports/app-info.port.ts';
 import { ClipboardPort } from './domain/ports/clipboard.port.ts';
@@ -63,6 +64,8 @@ const mountOptions = () => ({
     LoadHome,
     MoveItem,
     SaveSettings,
+    // UI-level state.
+    PalDataStore,
   ],
   // Colours, as the integers the platform wants.
   processColor,
