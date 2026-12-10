@@ -1001,13 +1001,20 @@ test('/debug: shows the tree-like listing of the target directory and its commit
   const commits = Array.from({ length: 25 }, (_, i) => ({ hash: `c0${String(i).padStart(3, '0')}`, at, message: `commit ${i + 1}`, pushed: i > 4 }));
   // A multi-line commit message (one line per action): every line must be shown.
   commits[0] = { ...commits[0], message: 'commit 1\n2026 - add Dune\n2026 - move Dune to reading' };
-  const tree = { root: 'books', lines: ['books', '├── 2026.md', '└── config.json'], commits, pendingActions: 2 };
+  const tree = {
+    root: 'books',
+    lines: ['books', '├── 2026.md', '└── config.json'],
+    commits,
+    pendingMessages: ['2026 - add Foundation', '2026 - move Foundation to read'],
+  };
   await render(DebugComponent, { providers, inputs: { tree } });
 
   expect(screen.getByText('Dépôt : books')).toBeTruthy();
-  // Pending pseudo-commit at the top of the list: hash "------", date "pending".
+  // Pending pseudo-commit at the top of the list: hash "------", date "pending", then the
+  // pending action messages — the lines of the message the debounced commit will get.
   expect(screen.getByText('------  pending')).toBeTruthy();
-  expect(screen.getByText('2 changement(s) en attente')).toBeTruthy();
+  expect(screen.getByText('2026 - add Foundation')).toBeTruthy();
+  expect(screen.getByText('2026 - move Foundation to read')).toBeTruthy();
   expect(screen.getByText('├── 2026.md')).toBeTruthy();
   expect(screen.getByText('└── config.json')).toBeTruthy();
   // Commits section: total in the title, first 10 visible — one head line (6-char hash + date)
@@ -1036,7 +1043,7 @@ test('/debug: shows the tree-like listing of the target directory and its commit
 
 test('/debug: no pseudo-commit when nothing is pending', async () => {
   const { providers } = mocks({ username: 'Camille' });
-  const tree = { root: 'books', lines: ['books'], commits: [], pendingActions: 0 };
+  const tree = { root: 'books', lines: ['books'], commits: [], pendingMessages: [] };
   await render(DebugComponent, { providers, inputs: { tree } });
 
   expect(screen.getByText('Commits (0)')).toBeTruthy();

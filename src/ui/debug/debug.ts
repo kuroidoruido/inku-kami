@@ -13,7 +13,8 @@ const COMMITS_PAGE = 10;
  * (short hash + full message, every line of a multi-line message on its own bold line),
  * 10 at a time — "Voir 10 commits de plus" appends 10 more until the
  * beginning of the history. Unpushed commits get an orange hash; when write actions are waiting
- * for the debounced commit, a blue pseudo-commit ("------  pending") sits at the top of the list.
+ * for the debounced commit, a blue pseudo-commit ("------  pending") sits at the top of the
+ * list, its message lines being exactly the pending actions (the future commit's message).
  * A normal tab route, so the navigation bar stays visible.
  */
 @Component({
@@ -28,10 +29,12 @@ const COMMITS_PAGE = 10;
         }
         <view class="divider" />
         <text class="section-title">Commits ({{ tree().commits.length }})</text>
-        @if (tree().pendingActions > 0) {
+        @if (tree().pendingMessages.length > 0) {
           <view class="commit">
             <text class="commit-head commit-pending">------  pending</text>
-            <text class="commit-msg commit-pending">{{ tree().pendingActions }} changement(s) en attente</text>
+            @for (line of tree().pendingMessages; track $index) {
+              <text class="commit-msg commit-pending">{{ line }}</text>
+            }
           </view>
         }
         @for (c of visibleCommits(); track c.hash + c.message) {

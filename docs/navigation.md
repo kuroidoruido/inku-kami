@@ -213,10 +213,10 @@ nothing waits for the network:
 
 In the `/debug` view, the commits of the target directory that are NOT on the remote-tracking
 ref yet (local-only) show their head line in orange (`--color--warning`) with a `  (local)`
-suffix after the date. When write actions are
-waiting for the debounced commit (`WriteScheduler.pendingCount > 0`), a blue
-(`--color--primary`) pseudo-commit sits at the TOP of the list: hash `------`, date `pending`,
-and the pending-action count as its message. Commit messages are shown in full: each line of a
+suffix after the date. When write actions are waiting for the debounced commit
+(`WriteScheduler.pendingMessageLines`), a blue (`--color--primary`) pseudo-commit sits at the
+TOP of the list: hash `------`, date `pending`, then one bold blue line per pending action —
+exactly the lines of the message the debounced commit will get. Commit messages are shown in full: each line of a
 multi-line message (one line per write action) gets its own bold line under the head line.
 
 ## 3. State machine

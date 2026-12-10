@@ -21,8 +21,8 @@ export interface IntrospectResult {
   readonly lines: readonly string[];
   /** The commits that touch the inspected directory, newest first (short hash + message). */
   readonly commits: readonly CommitLine[];
-  /** Write actions waiting for the debounced commit — the /debug "pending" pseudo-commit. */
-  readonly pendingActions: number;
+  /** Pending write actions, as the lines of the message the debounced commit will get — the /debug "pending" pseudo-commit. */
+  readonly pendingMessages: readonly string[];
 }
 
 /**
@@ -54,7 +54,7 @@ export class Introspect {
       root: root || '.',
       lines: treeLines(root || '.', files),
       commits: commits.map((c) => ({ hash: c.oid.slice(0, 6), at: c.committedAt, message: c.message, pushed: pushedOids.has(c.oid) })),
-      pendingActions: this.scheduler.pendingCount,
+      pendingMessages: this.scheduler.pendingMessageLines,
     };
   }
 }

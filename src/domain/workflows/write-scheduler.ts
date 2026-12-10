@@ -37,6 +37,14 @@ export class WriteScheduler {
     return this.pendingMessages.length;
   }
 
+  /**
+   * The pending action messages, in order — exactly the lines of the message the debounced
+   * commit will get (the /debug "pending" pseudo-commit shows them).
+   */
+  get pendingMessageLines(): readonly string[] {
+    return this.pendingMessages;
+  }
+
   /** Record a write action: its message joins the next (debounced) commit. */
   record(message: string): void {
     this.pendingMessages.push(message);
