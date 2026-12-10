@@ -6,8 +6,8 @@ import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
-/** One color group of the "Couleurs" section (/settings): "type" (book types), "source". */
-export const COLOR_GROUPS = ['type', 'source'] as const;
+/** The color groups of the "Couleurs" section (/settings): book types, sources, bought states. */
+export const COLOR_GROUPS = ['type', 'source', 'bought-state'] as const;
 
 export type ColorGroup = (typeof COLOR_GROUPS)[number];
 

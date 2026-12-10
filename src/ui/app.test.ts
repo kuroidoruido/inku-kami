@@ -989,24 +989,27 @@ test('settings: "Implicite tags" section (after Profil) — checkbox reveals the
 });
 
 test('settings: "Couleurs" section has a "Type" and a "Source" group listing the md values (used → no trash); palette modal picks a color; saved via SaveColors', async () => {
-  const pal = ['# 2026', '', '## TO READ', '', '- A ((roman)) {Kindle}', '- B ((manga))', ''].join('\n');
+  const pal = ['# 2026', '', '## TO READ', '', '- A ((roman)) {Kindle}', '- B ((manga)) [[neuf]]', ''].join('\n');
   const { saveColors, connection, providers } = mocks({
     username: 'Camille',
     pal,
     colorTypes: { roman: '#e6194b' },
-    implicitTags: { source: 'librairie' },
+    implicitTags: { source: 'librairie', 'bought-state': 'occasion' },
   });
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
-  // Both groups; values from the PAL files, sorted: Type → manga, roman; Source → Kindle + the
-  // implicit source "librairie" (from Implicite tags), marked used (no trash for it).
+  // All three groups; values from the PAL files: Type → manga, roman; Source → Kindle + the
+  // implicit "librairie"; État d'achat → neuf + the implicit "occasion" (both marked used).
   await waitFor(() => expect(screen.getByText('Type')).toBeTruthy());
   expect(screen.getByText('Source')).toBeTruthy();
+  expect(screen.getByText("État d'achat")).toBeTruthy();
   await waitFor(() => expect(screen.getByText('manga')).toBeTruthy());
   expect(screen.getByText('roman')).toBeTruthy();
   expect(screen.getByText('Kindle')).toBeTruthy();
   expect(screen.getByText('librairie')).toBeTruthy();
+  expect(screen.getByText('neuf')).toBeTruthy();
+  expect(screen.getByText('occasion')).toBeTruthy();
   // All used: plain text, no trash button anywhere.
   expect(screen.queryByRole('button', { name: /^Supprimer/ })).toBeNull();
 
@@ -1034,6 +1037,10 @@ test('settings: "Couleurs" section has a "Type" and a "Source" group listing the
       source: [
         { name: 'Kindle', color: null },
         { name: 'librairie', color: null },
+      ],
+      'bought-state': [
+        { name: 'neuf', color: null },
+        { name: 'occasion', color: null },
       ],
     }),
   );

@@ -22,7 +22,8 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 /**
  * Settings screen: one section per settings group — "Profil" (display name), "Implicite tags"
  * (the implicitTags of config.json: source / bought state / language, checkbox + value),
- * "Couleurs" (the colors.type map: one line per book type, color circle + palette modal),
+ * "Couleurs" (the colors map per group — type / source / état d'achat — one line per value,
+ * color circle + palette modal),
  * "Dépôt" (Sync button + the repo's connection info, as on /init) and "À propos de" (the app
  * version, last). The save button sits in a header above the scroll view, so it stays
  * visible (sticky) whatever the content scrolls to.
@@ -344,10 +345,12 @@ export class SettingsComponent extends FormPage {
   protected readonly colorGroups: readonly { key: ColorGroup; label: string; addLabel: string }[] = [
     { key: 'type', label: 'Type', addLabel: 'Ajouter un type' },
     { key: 'source', label: 'Source', addLabel: 'Ajouter une source' },
+    { key: 'bought-state', label: "État d'achat", addLabel: "Ajouter un état d'achat" },
   ];
   protected readonly colorEntries = signal<Record<ColorGroup, { name: string; color: string | null; used: boolean }[]>>({
     type: [],
     source: [],
+    'bought-state': [],
   });
   /** The palette modal: which group/entry is being colored, and the picked color until Valider. */
   protected readonly colorPicker = signal<{ group: ColorGroup; index: number } | null>(null);
@@ -394,19 +397,30 @@ export class SettingsComponent extends FormPage {
 
   /** Prefill each group's lines: values used in the PAL files + the saved colors (roman/BD default for "type"). */
   private readonly prefillColors = (async () => {
-    const [types, sources, savedColors, implicitTags] = await Promise.all([
+    const [types, sources, boughtStates, savedColors, implicitTags] = await Promise.all([
       this.loadHome.types(),
       this.loadHome.sources(),
+      this.loadHome.boughtStates(),
       this.loadHome.colors(),
       this.loadHome.implicitTags(),
     ]);
-    const used: Record<ColorGroup, Set<string>> = { type: new Set(types), source: new Set(sources) };
-    // The implicit source (Implicite tags) is a source too: it belongs to the "Source" group,
-    // marked used (it is referenced by config.json, so no trash button here).
-    const implicitSource = implicitTags['source'] ?? '';
-    if (implicitSource) used.source.add(implicitSource);
-    const fallback: Record<ColorGroup, string[]> = { type: ['roman', 'BD'], source: [] };
-    const next = { type: [] as { name: string; color: string | null; used: boolean }[], source: [] as { name: string; color: string | null; used: boolean }[] };
+    const used: Record<ColorGroup, Set<string>> = {
+      type: new Set(types),
+      source: new Set(sources),
+      'bought-state': new Set(boughtStates),
+    };
+    // The implicit tags (Implicite tags) belong to their group too, marked used (referenced by
+    // config.json, so no trash button here).
+    for (const key of ['source', 'bought-state'] as const) {
+      const implicit = implicitTags[key] ?? '';
+      if (implicit) used[key].add(implicit);
+    }
+    const fallback: Record<ColorGroup, string[]> = { type: ['roman', 'BD'], source: [], 'bought-state': [] };
+    const next = {
+      type: [] as { name: string; color: string | null; used: boolean }[],
+      source: [] as { name: string; color: string | null; used: boolean }[],
+      'bought-state': [] as { name: string; color: string | null; used: boolean }[],
+    };
     for (const g of this.colorGroups) {
       const saved = savedColors[g.key] ?? {};
       const names = new Set([...used[g.key], ...Object.keys(saved)]);

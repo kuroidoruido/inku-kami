@@ -109,6 +109,14 @@ export class LoadHome {
     return this.palValues((item) => item.source);
   }
 
+  /**
+   * The bought states used in the repo's PAL files (both the `[[state]]` and
+   * `[bought-state = …]` forms) — the "État d'achat" group of /settings' "Couleurs" section.
+   */
+  async boughtStates(): Promise<string[]> {
+    return this.palValues((item) => item.boughtState);
+  }
+
   /** All non-empty string values of one item field across the repo's PAL files, sorted. */
   private async palValues(pick: (item: PalItem) => string | undefined): Promise<string[]> {
     const info = await this.store.get();
