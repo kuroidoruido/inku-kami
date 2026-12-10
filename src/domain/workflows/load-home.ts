@@ -63,14 +63,19 @@ export class LoadHome {
    * first — the choices of the year picker on /pal.
    */
   async years(): Promise<number[]> {
+    const files = await this.listYearFiles();
+    return files.map((f) => Number(f.slice(f.lastIndexOf('/') + 1, -3))).sort((a, b) => b - a);
+  }
+
+  /**
+   * The repo's PAL year files (`<root>/<4-digit-year>.md`), as full paths — one listing,
+   * shared by years() and palValues().
+   */
+  private async listYearFiles(): Promise<string[]> {
     const info = await this.store.get();
     if (!info) return [];
     const prefix = info.rootPath ? `${info.rootPath}/` : '';
-    const files = await this.git.listWorkFiles();
-    return files
-      .filter((f) => f.startsWith(prefix) && /^\d{4}\.md$/.test(f.slice(prefix.length)))
-      .map((f) => Number(f.slice(prefix.length, -3)))
-      .sort((a, b) => b - a);
+    return (await this.git.listWorkFiles()).filter((f) => f.startsWith(prefix) && /^\d{4}\.md$/.test(f.slice(prefix.length)));
   }
 
   private async buildPalData(year: number, current: PalYear | null): Promise<PalData> {
@@ -130,10 +135,7 @@ export class LoadHome {
 
   /** All non-empty string values of one item field across the repo's PAL files, sorted. */
   private async palValues(pick: (item: PalItem) => string | undefined): Promise<string[]> {
-    const info = await this.store.get();
-    if (!info) return [];
-    const prefix = info.rootPath ? `${info.rootPath}/` : '';
-    const files = (await this.git.listWorkFiles()).filter((f) => f.startsWith(prefix) && /^\d{4}\.md$/.test(f.slice(prefix.length)));
+    const files = await this.listYearFiles();
     const values = new Set<string>();
     for (const f of files) {
       const source = await this.git.readWorkFile(f);
@@ -148,20 +150,30 @@ export class LoadHome {
 
   /** `colors` from `<root>/config.json` — the saved color maps per group ("type", "source") of the "Couleurs" section. */
   async colors(): Promise<Record<string, Record<string, string>>> {
+    const config = await this.readConfig();
+    const colors = config.colors;
+    if (!colors || typeof colors !== 'object') return {};
+    const out: Record<string, Record<string, string>> = {};
+    for (const [group, map] of Object.entries(colors as Record<string, unknown>)) {
+      if (!map || typeof map !== 'object') continue;
+      out[group] = Object.fromEntries(Object.entries(map as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
+    }
+    return out;
+  }
+
+  /**
+   * The parsed `<root>/config.json`, or {} when there is no connection info, the file is
+   * absent, or it does not parse to a JSON object — one read, shared by colors() and
+   * implicitTags().
+   */
+  private async readConfig(): Promise<Record<string, unknown>> {
     const info = await this.store.get();
     if (!info) return {};
     const raw = await this.git.readWorkFile(info.rootPath ? `${info.rootPath}/config.json` : 'config.json');
     if (!raw) return {};
     try {
-      const config = JSON.parse(raw) as Record<string, unknown>;
-      const colors = config.colors;
-      if (!colors || typeof colors !== 'object') return {};
-      const out: Record<string, Record<string, string>> = {};
-      for (const [group, map] of Object.entries(colors as Record<string, unknown>)) {
-        if (!map || typeof map !== 'object') continue;
-        out[group] = Object.fromEntries(Object.entries(map as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
-      }
-      return out;
+      const config: unknown = JSON.parse(raw);
+      return config !== null && typeof config === 'object' ? (config as Record<string, unknown>) : {};
     } catch {
       return {};
     }
@@ -173,16 +185,7 @@ export class LoadHome {
    * Also read by /settings to prefill the "Implicite tags" section.
    */
   async implicitTags(): Promise<Record<string, string>> {
-    const info = await this.store.get();
-    if (!info) return {};
-    const raw = await this.git.readWorkFile(info.rootPath ? `${info.rootPath}/config.json` : 'config.json');
-    if (!raw) return {};
-    let config: Record<string, unknown>;
-    try {
-      config = JSON.parse(raw) as Record<string, unknown>;
-    } catch {
-      return {};
-    }
+    const config = await this.readConfig();
     const tags = config.implicitTags;
     if (!tags || typeof tags !== 'object') return {};
     return Object.fromEntries(Object.entries(tags as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
