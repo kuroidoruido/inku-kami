@@ -55,7 +55,7 @@
 - [x] Feat: Can see book type color in home/complete view book list
 - [ ] Feat: Can reorder books
 - [ ] Feat: Can have autocompletion on tags
-- [ ] Feat: dev view have raw config.json view
+- [x] Feat: dev view have raw config.json view
 - [ ] Chore: English translation
 
 ## Low

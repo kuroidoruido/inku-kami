@@ -15,6 +15,7 @@ const COMMITS_PAGE = 10;
  * beginning of the history. Unpushed commits get an orange hash; when write actions are waiting
  * for the debounced commit, a blue pseudo-commit ("------  pending") sits at the top of the
  * list, its message lines being exactly the pending actions (the future commit's message).
+ * A last "Config" section shows the raw `<root>/config.json` source, unhighlighted.
  * A normal tab route, so the navigation bar stays visible.
  */
 @Component({
@@ -50,6 +51,13 @@ const COMMITS_PAGE = 10;
             <text class="more-label">Voir 10 commits de plus</text>
           </pressable>
         }
+        <view class="divider" />
+        <text class="section-title">Config</text>
+        @if (tree().config !== null) {
+          <text class="config-raw" testID="debug-config">{{ tree().config }}</text>
+        } @else {
+          <text class="tree-line">config.json absent</text>
+        }
       </scroll-view>
     </safe-area-view>
   `,
@@ -66,6 +74,8 @@ const COMMITS_PAGE = 10;
     .commit-head-unpushed { color: var(--color--warning); }
     .commit-pending { color: var(--color--primary); }
     .commit-msg { font-size: 14px; font-weight: 700; color: var(--color--text); }
+    /* The raw config.json, as in a <pre><code>: plain text, no highlighting. */
+    .config-raw { font-size: 12px; color: var(--color--text-muted); }
     .more-button { align-items: center; margin-top: var(--size--half); margin-bottom: var(--size--half); padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
     .more-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
   `,

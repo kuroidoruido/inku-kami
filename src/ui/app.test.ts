@@ -1202,10 +1202,15 @@ test('/debug: shows the tree-like listing of the target directory and its commit
     lines: ['books', '├── 2026.md', '└── config.json'],
     commits,
     pendingMessages: ['2026 - add Foundation', '2026 - move Foundation to read'],
+    config: '{\n  "implicitTags": { "source": "librairie" }\n}',
   };
   await render(DebugComponent, { providers, inputs: { tree } });
 
   expect(screen.getByText('Dépôt : books')).toBeTruthy();
+  // The raw config.json in its own section, unhighlighted.
+  expect(screen.getByText('Config')).toBeTruthy();
+  expect(screen.getByTestId('debug-config').props.text ?? screen.getByTestId('debug-config')).toBeTruthy();
+  expect(screen.getByText(/"implicitTags": { "source": "librairie" }/)).toBeTruthy();
   // Pending pseudo-commit at the top of the list: hash "------", date "pending", then the
   // pending action messages — the lines of the message the debounced commit will get.
   expect(screen.getByText('------  pending')).toBeTruthy();
@@ -1239,7 +1244,7 @@ test('/debug: shows the tree-like listing of the target directory and its commit
 
 test('/debug: no pseudo-commit when nothing is pending', async () => {
   const { providers } = mocks({ username: 'Camille' });
-  const tree = { root: 'books', lines: ['books'], commits: [], pendingMessages: [] };
+  const tree = { root: 'books', lines: ['books'], commits: [], pendingMessages: [], config: null };
   await render(DebugComponent, { providers, inputs: { tree } });
 
   expect(screen.getByText('Commits (0)')).toBeTruthy();

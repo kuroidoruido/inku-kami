@@ -23,6 +23,8 @@ export interface IntrospectResult {
   readonly commits: readonly CommitLine[];
   /** Pending write actions, as the lines of the message the debounced commit will get — the /debug "pending" pseudo-commit. */
   readonly pendingMessages: readonly string[];
+  /** The raw `<root>/config.json` source, or null when absent — the /debug "Config" section. */
+  readonly config: string | null;
 }
 
 /**
@@ -55,6 +57,7 @@ export class Introspect {
       lines: treeLines(root || '.', files),
       commits: commits.map((c) => ({ hash: c.oid.slice(0, 6), at: c.committedAt, message: c.message, pushed: pushedOids.has(c.oid) })),
       pendingMessages: this.scheduler.pendingMessageLines,
+      config: await this.git.readWorkFile(prefix ? `${prefix}config.json` : 'config.json'),
     };
   }
 }
