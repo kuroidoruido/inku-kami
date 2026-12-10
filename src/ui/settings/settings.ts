@@ -1,15 +1,13 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
-import { Modal, Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View, VisualEffect } from '@ng-native/components';
+import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
 import { Keyboard } from '@ng-native/device';
-import { COLOR_PALETTE, NO_COLOR } from '../../domain/colors.ts';
 import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { ToastPort } from '../../domain/ports/toast.port.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
-import { LoadHome } from '../../domain/workflows/load-home.ts';
-import { type ColorEntry, type ColorGroup, SaveColors } from '../../domain/workflows/save-colors.ts';
+import { COLOR_GROUPS, type ColorEntry, type ColorGroup, SaveColors } from '../../domain/workflows/save-colors.ts';
 import { type ImplicitTagKey, type ImplicitTagState, SaveImplicitTags } from '../../domain/workflows/save-implicit-tags.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
@@ -19,21 +17,33 @@ import { formatDateTime } from '../format-date.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
+import { type ColorRow, ColorSectionComponent } from './color-section.ts';
+import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
 
 /**
  * Settings screen: one section per settings group — "Profil" (display name), "Implicite tags"
- * (the implicitTags of config.json: source / bought state / language, checkbox + value),
- * "Couleurs" (the colors map per group — type / source / état d'achat — one line per value,
- * color circle + palette modal),
- * "Dépôt" (Sync button + the repo's connection info, as on /init) and "À propos de" (the app
- * version, last). The save button sits in a header above the scroll view, so it stays
- * visible (sticky) whatever the content scrolls to.
+ * and "Couleurs" (their own components under settings/, two-way bound to the `tags` /
+ * `colorEntries` signals read on save), "Dépôt" (Sync button + the repo's connection info, as
+ * on /init) and "À propos de" (the app version, last). The save button sits in a header above
+ * the scroll view, so it stays visible (sticky) whatever the content scrolls to.
  *
  * Saving with changed repo info reloads the repo: re-clone from the new remote, then store
  * the new connection entry.
  */
 @Component({
-  imports: [DividerComponent, FormField, Modal, Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View, VisualEffect, RepoFieldsComponent],
+  imports: [
+    ColorSectionComponent,
+    DividerComponent,
+    FormField,
+    ImplicitTagsSectionComponent,
+    Pressable,
+    RepoFieldsComponent,
+    SafeAreaView,
+    ScrollView,
+    Text,
+    TextInput,
+    View,
+  ],
   selector: 'app-settings',
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }" [style]="screenStyle()">
@@ -54,71 +64,10 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
         </view>
 
         <app-divider testID="settings-divider" />
-        <view class="section">
-          <text class="section-title">Implicite tags</text>
-          @for (t of implicitTagDefs; track t.key) {
-            <view class="tag-row">
-              <text class="label">{{ t.label }}</text>
-              <switch
-                [accessibilityLabel]="'Définir une valeur implicite pour ' + t.label"
-                [checked]="tagState(t.key).enabled"
-                (checkedChange)="setTagEnabled(t.key, $event)"
-              />
-            </view>
-            @if (tagState(t.key).enabled) {
-              <text-input
-                class="input"
-                testID="implicit-tag-input-{{ t.key }}"
-                placeholder="Valeur implicite"
-                [value]="tagState(t.key).value"
-                (changeText)="setTagValue(t.key, $event)"
-              />
-            }
-          }
-        </view>
+        <app-implicit-tags-section [(tags)]="tags" />
 
         <app-divider testID="settings-divider" />
-        <view class="section">
-          <text class="section-title">Couleurs</text>
-          @for (g of colorGroups; track g.key) {
-            <text class="label">{{ g.label }}</text>
-            @for (e of colorEntries()[g.key]; track $index) {
-              <view class="color-row">
-                <pressable
-                  accessibilityRole="button"
-                  [accessibilityLabel]="'Couleur — ' + g.label + ' ' + (e.name || 'nouveau')"
-                  (press)="openColorPicker(g.key, $index)"
-                >
-                  <view class="color-circle" [style]="{ backgroundColor: e.color ?? noColor }" />
-                </pressable>
-                @if (e.used) {
-                  <text class="color-name">{{ e.name }}</text>
-                } @else {
-                  <text-input
-                    class="input color-name-input"
-                    testID="color-name-{{ g.key }}-{{ $index }}"
-                    [placeholder]="'Nom — ' + g.label"
-                    [value]="e.name"
-                    (changeText)="setColorName(g.key, $index, $event)"
-                  />
-                }
-                @if (!e.used) {
-                  <pressable
-                    accessibilityRole="button"
-                    [accessibilityLabel]="'Supprimer — ' + g.label + ' ' + (e.name || 'nouveau')"
-                    class="trash"
-                    (press)="removeColorEntry(g.key, $index)"
-                  >
-                    <text class="trash-icon">🗑</text>
-                  </pressable>
-                }
-              </view>
-            }
-            <pressable accessibilityRole="button" class="button button-secondary" (press)="addColorEntry(g.key)">
-              <text class="button-label">{{ g.addLabel }}</text>
-            </pressable>
-          }
-        </view>
+        <app-color-section [(colorEntries)]="colorEntries" />
 
         <app-divider testID="settings-divider" />
         <view class="section">
@@ -174,34 +123,9 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
           <text class="saved">Enregistré.</text>
         }
       </scroll-view>
-
-      <modal [visible]="colorPicker() !== null" transparent animationType="fade" (requestClose)="closeColorPicker()">
-        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeColorPicker()">
-          <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
-        </pressable>
-        <view class="picker-card">
-          <text class="section-title">Couleur</text>
-          <view class="palette">
-            @for (c of palette; track c) {
-              <pressable
-                class="palette-item"
-                accessibilityRole="button"
-                [accessibilityLabel]="'Couleur ' + c"
-                [accessibilityState]="{ selected: pickedColor() === c }"
-                (press)="pickedColor.set(c)"
-              >
-                <view class="color-circle" [class.color-circle-selected]="pickedColor() === c" [style]="{ backgroundColor: c }" />
-              </pressable>
-            }
-          </view>
-          <pressable accessibilityRole="button" class="button" [disabled]="!pickedColor()" (press)="validateColor()">
-            <text class="button-label">Valider</text>
-          </pressable>
-        </view>
-      </modal>
     </safe-area-view>
   `,
-  styleUrls: ['../styles/common.css', '../styles/backdrop.css'],
+  styleUrls: ['../styles/common.css'],
   styles: `
     :host { flex: 1; }
     .sticky-header { padding: 12px 24px 0; }
@@ -210,26 +134,6 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
     .body { flex: 1; padding: 0 24px; }
     .section { gap: var(--size--half); padding: var(--size--1) 0 24px; }
     .section-title { font-size: 20px; font-weight: 700; color: var(--color--text); }
-    .tag-row { flex-direction: row; align-items: center; justify-content: space-between; }
-    .color-row { flex-direction: row; align-items: center; gap: var(--size--half); }
-    .color-name { flex: 1; font-size: 16px; color: var(--color--text); }
-    .color-name-input { flex: 1; }
-    .color-circle {
-      width: 28px; height: 28px; border-radius: 14px;
-      border: 1px solid var(--color--border-strong);
-    }
-    .color-circle-selected { border-width: 3px; border-color: var(--color--text); }
-    .trash { padding: 6px; }
-    .trash-icon { font-size: 18px; }
-    .picker-card {
-      position: absolute; top: 25%; left: 24px; right: 24px;
-      gap: var(--size--1); padding: 16px; border-radius: 14px;
-      background-color: var(--color--surface);
-      border: 1px solid var(--color--border-strong);
-    }
-    /* 12 colors in exactly 2 rows of 6: each item takes a sixth of the row. */
-    .palette { flex-direction: row; flex-wrap: wrap; gap: 10px 0; }
-    .palette-item { width: 16.666%; align-items: center; padding: 5px 0; }
 
     .saved { color: var(--color--success); font-size: 13px; }
     .last-sync { color: var(--color--text-muted); font-size: 13px; }
@@ -246,7 +150,6 @@ export class SettingsComponent extends FormPage {
   private readonly saveSettings = inject(SaveSettings);
   private readonly saveImplicitTags = inject(SaveImplicitTags);
   private readonly saveColors = inject(SaveColors);
-  private readonly loadHome = inject(LoadHome);
   private readonly router = inject(Router);
   private readonly store = inject(ConnectionStorePort);
   private readonly toast = inject(ToastPort);
@@ -296,149 +199,27 @@ export class SettingsComponent extends FormPage {
   })();
 
   /**
-   * The "Implicite tags" section (right after "Profil"): one row per managed tag — the tag
-   * type on the left, a checkbox on the right (checked = an implicit value is defined or
-   * wanted); checking reveals a second line with the value's text field. Saved by the
-   * general "Enregistrer" button via SaveImplicitTags.
+   * The "Implicite tags" section's state (owned by <app-implicit-tags-section>, which prefills
+   * it from config.json's implicitTags): only the two-way binding target here, read on save
+   * via SaveImplicitTags.
    */
-  protected readonly implicitTagDefs: readonly { key: ImplicitTagKey; label: string }[] = [
-    { key: 'source', label: 'source' },
-    { key: 'bought-state', label: 'bought state' },
-    { key: 'language', label: 'language' },
-  ];
   protected readonly tags = signal<Record<ImplicitTagKey, ImplicitTagState>>({
     source: { enabled: false, value: '' },
     'bought-state': { enabled: false, value: '' },
     language: { enabled: false, value: '' },
   });
 
-  protected tagState(key: ImplicitTagKey): ImplicitTagState {
-    return this.tags()[key];
-  }
-
-  protected setTagEnabled(key: ImplicitTagKey, enabled: boolean): void {
-    this.tags.update((t) => ({ ...t, [key]: { ...t[key], enabled } }));
-  }
-
-  protected setTagValue(key: ImplicitTagKey, value: string): void {
-    this.tags.update((t) => ({ ...t, [key]: { ...t[key], value } }));
-  }
-
-  /** Prefill the tag checkboxes/values from config.json's implicitTags. */
-  private readonly prefillTags = (async () => {
-    const current = await this.loadHome.implicitTags();
-    this.tags.update((t) => {
-      const next = { ...t };
-      for (const def of this.implicitTagDefs) {
-        const v = current[def.key];
-        next[def.key] = { enabled: typeof v === 'string' && v !== '', value: typeof v === 'string' ? v : '' };
-      }
-      return next;
-    });
-  })();
-
   /**
-   * The "Couleurs" section (after "Implicite tags"), one group per color group ("Type" from
-   * the PAL files' types, "Source" from their sources): one line per entry — a colored circle
-   * (grey = no color), the name (a text field only when NOT used in any PAL file, plain text
-   * otherwise) and a trash button (only when unused). The circle opens the shared palette
-   * modal (12 colors + Valider). Saved by "Enregistrer" via SaveColors into config.json's
-   * colors.<group>. "Type" defaults to roman/BD when no book has a type.
+   * The "Couleurs" section's entries per group (owned by <app-color-section>, which prefills
+   * them from the PAL files + config.json): only the two-way binding target here, read on save
+   * via SaveColors.
    */
-  protected readonly palette = COLOR_PALETTE;
-  protected readonly noColor = NO_COLOR;
-  protected readonly colorGroups: readonly { key: ColorGroup; label: string; addLabel: string }[] = [
-    { key: 'type', label: 'Type', addLabel: 'Ajouter un type' },
-    { key: 'source', label: 'Source', addLabel: 'Ajouter une source' },
-    { key: 'bought-state', label: "État d'achat", addLabel: "Ajouter un état d'achat" },
-    { key: 'language', label: 'Langue', addLabel: 'Ajouter une langue' },
-  ];
-  protected readonly colorEntries = signal<Record<ColorGroup, { name: string; color: string | null; used: boolean }[]>>({
+  protected readonly colorEntries = signal<Record<ColorGroup, ColorRow[]>>({
     type: [],
     source: [],
     'bought-state': [],
     language: [],
   });
-  /** The palette modal: which group/entry is being colored, and the picked color until Valider. */
-  protected readonly colorPicker = signal<{ group: ColorGroup; index: number } | null>(null);
-  protected readonly pickedColor = signal<string | null>(null);
-
-  protected openColorPicker(group: ColorGroup, index: number): void {
-    this.pickedColor.set(this.colorEntries()[group][index]?.color ?? null);
-    this.colorPicker.set({ group, index });
-  }
-
-  protected closeColorPicker(): void {
-    this.colorPicker.set(null);
-  }
-
-  /** "Valider" of the palette modal: the picked color becomes the entry's color. */
-  protected validateColor(): void {
-    const picker = this.colorPicker();
-    const color = this.pickedColor();
-    if (!picker || !color) return;
-    this.colorEntries.update((all) => ({
-      ...all,
-      [picker.group]: all[picker.group].map((e, i) => (i === picker.index ? { ...e, color } : e)),
-    }));
-    this.closeColorPicker();
-  }
-
-  protected setColorName(group: ColorGroup, index: number, name: string): void {
-    this.colorEntries.update((all) => ({
-      ...all,
-      [group]: all[group].map((e, i) => (i === index && !e.used ? { ...e, name } : e)),
-    }));
-  }
-
-  protected addColorEntry(group: ColorGroup): void {
-    this.colorEntries.update((all) => ({ ...all, [group]: [...all[group], { name: '', color: null, used: false }] }));
-  }
-
-  protected removeColorEntry(group: ColorGroup, index: number): void {
-    this.colorEntries.update((all) => ({
-      ...all,
-      [group]: all[group].filter((e, i) => i !== index || e.used),
-    }));
-  }
-
-  /** Prefill each group's lines: values used in the PAL files + the saved colors (roman/BD default for "type"). */
-  private readonly prefillColors = (async () => {
-    const [types, sources, boughtStates, languages, savedColors, implicitTags] = await Promise.all([
-      this.loadHome.types(),
-      this.loadHome.sources(),
-      this.loadHome.boughtStates(),
-      this.loadHome.languages(),
-      this.loadHome.colors(),
-      this.loadHome.implicitTags(),
-    ]);
-    const used: Record<ColorGroup, Set<string>> = {
-      type: new Set(types),
-      source: new Set(sources),
-      'bought-state': new Set(boughtStates),
-      language: new Set(languages),
-    };
-    // The implicit tags (Implicite tags) belong to their group too, marked used (referenced by
-    // config.json, so no trash button here).
-    for (const key of ['source', 'bought-state', 'language'] as const) {
-      const implicit = implicitTags[key] ?? '';
-      if (implicit) used[key].add(implicit);
-    }
-    const fallback: Record<ColorGroup, string[]> = { type: ['roman', 'BD'], source: [], 'bought-state': [], language: [] };
-    const next = {
-      type: [] as { name: string; color: string | null; used: boolean }[],
-      source: [] as { name: string; color: string | null; used: boolean }[],
-      'bought-state': [] as { name: string; color: string | null; used: boolean }[],
-      language: [] as { name: string; color: string | null; used: boolean }[],
-    };
-    for (const g of this.colorGroups) {
-      const saved = savedColors[g.key] ?? {};
-      const names = new Set([...used[g.key], ...Object.keys(saved)]);
-      const list = names.size > 0 ? [...names].sort((a, b) => a.localeCompare(b)) : fallback[g.key];
-      next[g.key] = list.map((name) => ({ name, color: saved[name] ?? null, used: used[g.key].has(name) }));
-    }
-    this.colorEntries.set(next);
-  })();
 
   /** Debug mode (the extra section with "Introspecter"), persisted in the secure store. */
   protected readonly debug = signal(false);
@@ -541,9 +322,9 @@ export class SettingsComponent extends FormPage {
       return;
     }
     const groups: Partial<Record<ColorGroup, ColorEntry[]>> = {};
-    for (const g of this.colorGroups) {
-      groups[g.key] = this.colorEntries()
-        [g.key].filter((e) => e.name.trim() !== '')
+    for (const key of COLOR_GROUPS) {
+      groups[key] = this.colorEntries()
+        [key].filter((e) => e.name.trim() !== '')
         .map((e) => ({ name: e.name.trim(), color: e.color }));
     }
     const colorsOutcome = await this.saveColors.run(groups);

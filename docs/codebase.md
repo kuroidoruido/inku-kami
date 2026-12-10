@@ -76,12 +76,14 @@ src/
 │   ├── pal-local.test.ts       # Node unit tests for the optimistic local move/add helpers
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit) + itemBarColor (colors.type bar)
 │   ├── pal-status.ts           # STATUS_LABEL: French label per ReadStatus, shared by home, /pal and the move menu
-│   ├── settings/settings.ts    # /settings: Profil + Dépôt (Sync via CommitAndSync) + À propos de (version via AppInfoPort), sticky save button
+│   ├── settings/settings.ts    # /settings: Profil + Dépôt (Sync via CommitAndSync) + À propos de (version via AppInfoPort), sticky save button; "Implicite tags"/"Couleurs" delegated to the two components below (two-way bound, read on save)
+│   ├── settings/implicit-tags-section.ts  # <app-implicit-tags-section>: the "Implicite tags" section of /settings — owns the tags state as a two-way model, prefilled from LoadHome.implicitTags()
+│   └── settings/color-section.ts  # <app-color-section>: the "Couleurs" section of /settings — owns colorEntries as a two-way model + the palette modal (backdrop.css), prefilled from LoadHome (types/sources/boughtStates/languages/colors/implicitTags, roman/BD fallback for type)
 │   ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts
 │   └── styles/
-│       ├── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
+│       ├── common.css          # shared form-screen CSS, in styleUrls of init/username/settings and the two settings section components (OXC cannot evaluate an imported const in styles)
 │       ├── pal-sections.css    # shared PAL section CSS (collapsible header, count, ◀/▼ triangle, item rows with the ⋮ actions button and the .item-dates line), in styleUrls of home, pal-year and pal-item-row
-│       └── backdrop.css        # shared modal backdrop (.backdrop/.backdrop-blur, dims with --color--backdrop), in styleUrls of pal-menu (item menu), pal-year (year picker) and pal-year/pal-edit-modal (edit modal)
+│       └── backdrop.css        # shared modal backdrop (.backdrop/.backdrop-blur, dims with --color--backdrop), in styleUrls of pal-menu (item menu), pal-year (year picker), pal-year/pal-edit-modal (edit modal) and settings/color-section (palette modal)
 └── infrastructure/             # driven adapters implementing the domain ports; wired only in main.ts
     ├── git/
     │   ├── git.adapter.ts      # GitPort over isomorphic-git: primitives only (dir+gitdir always passed); raw errors mapped to GitError
