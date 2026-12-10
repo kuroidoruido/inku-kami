@@ -1,0 +1,81 @@
+import { Component, input, output, signal } from '@angular/core';
+import { Pressable, Text, TextInput, View } from '@ng-native/components';
+
+/** The "Ajouter un livre" form's submit: the typed PAL line (without the dash) and the target position. */
+export interface AddBookSubmit {
+  readonly text: string;
+  readonly position: 'top' | 'bottom';
+}
+
+/**
+ * The "Ajouter un livre" section of /pal: the PAL-line field (testID add-item-input) and the
+ * two "Ajouter en haut/bas de la pile" buttons, disabled while an add is running or the typed
+ * line is blank. The component owns the typed text and clears it once submitted; the parent
+ * owns the add itself (busy/error state in, submit out). The .section-title style comes from
+ * the shared styles/pal-sections.css.
+ */
+@Component({
+  selector: 'app-pal-add-form',
+  imports: [Pressable, Text, TextInput, View],
+  styleUrls: ['../styles/pal-sections.css'],
+  template: `
+    <view class="add-section">
+      <text class="section-title">Ajouter un livre</text>
+      <text-input
+        class="add-input"
+        testID="add-item-input"
+        [(value)]="text"
+        placeholder="Titre ((type)) [auteur = …]"
+        accessibilityLabel="Ligne du livre à ajouter, sans le tiret"
+      />
+      @if (error()) {
+        <text class="error" testID="add-item-error">L'ajout a échoué, réessaie.</text>
+      }
+      <pressable
+        accessibilityRole="button"
+        class="add-button"
+        [disabled]="busy() || !text().trim()"
+        (press)="onSubmit('top')"
+      >
+        <text class="add-label">Ajouter en haut de la pile</text>
+      </pressable>
+      <pressable
+        accessibilityRole="button"
+        class="add-button"
+        [disabled]="busy() || !text().trim()"
+        (press)="onSubmit('bottom')"
+      >
+        <text class="add-label">Ajouter en bas de la pile</text>
+      </pressable>
+    </view>
+  `,
+  styles: `
+    .add-section { gap: var(--size--half); padding-top: 12px; margin-bottom: var(--size--1); }
+    .add-input {
+      padding: 12px; border-radius: 10px;
+      background-color: var(--color--input-bg);
+      border: 1px solid var(--color--border);
+      color: var(--color--text); font-size: 16px;
+    }
+    .add-button { align-items: center; padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
+    .add-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
+    .error { color: var(--color--error); font-size: 14px; }
+  `,
+})
+export class PalAddFormComponent {
+  /** True while an add is running: both buttons are disabled. */
+  readonly busy = input(false);
+  /** True when the last add failed: the error line shows. */
+  readonly error = input(false);
+  /** A button pressed: emits the typed line and the position ('top'/'bottom' of the à lire pile). */
+  readonly submit = output<AddBookSubmit>();
+
+  /** The typed PAL line (without the dash); cleared once submitted. */
+  protected readonly text = signal('');
+
+  /** One of the two add buttons: emit the submit, then clear the field. */
+  protected onSubmit(position: 'top' | 'bottom'): void {
+    this.submit.emit({ text: this.text(), position });
+    this.text.set('');
+  }
+}

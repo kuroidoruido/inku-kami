@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect } from '@ng-native/components';
+import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
 import { Keyboard } from '@ng-native/device';
 import type { PalItem, ReadStatus } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
@@ -15,6 +15,8 @@ import { applyLocalAdd, applyLocalMove } from '../pal-local.ts';
 import { fullMenuEntries, ItemMenuComponent, type ItemMenuEntry } from '../pal-menu.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
+import { type AddBookSubmit, PalAddFormComponent } from './pal-add-form.ts';
+import { PalEditModalComponent } from './pal-edit-modal.ts';
 
 /** One collapsible section of the full-year view: a status, its French label, its items. */
 interface PalSection {
@@ -47,7 +49,20 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
  * startOfYear/endOfYear, defaulting to 01/01/<year> and 31/12/<year> when absent.
  */
 @Component({
-  imports: [DividerComponent, ItemMenuComponent, Modal, PalItemRowComponent, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
+  imports: [
+    DividerComponent,
+    ItemMenuComponent,
+    Modal,
+    PalAddFormComponent,
+    PalEditModalComponent,
+    PalItemRowComponent,
+    Pressable,
+    SafeAreaView,
+    ScrollView,
+    Text,
+    View,
+    VisualEffect,
+  ],
   selector: 'app-pal-year',
   styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
@@ -99,35 +114,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
         @if (sections().length > 0) {
           <app-divider testID="pal-section-divider" />
         }
-        <view class="add-section">
-          <text class="section-title">Ajouter un livre</text>
-          <text-input
-            class="add-input"
-            testID="add-item-input"
-            [(value)]="newItem"
-            placeholder="Titre ((type)) [auteur = …]"
-            accessibilityLabel="Ligne du livre à ajouter, sans le tiret"
-          />
-          @if (addError()) {
-            <text class="error" testID="add-item-error">L'ajout a échoué, réessaie.</text>
-          }
-          <pressable
-            accessibilityRole="button"
-            class="add-button"
-            [disabled]="addBusy() || !newItem().trim()"
-            (press)="add('top')"
-          >
-            <text class="add-label">Ajouter en haut de la pile</text>
-          </pressable>
-          <pressable
-            accessibilityRole="button"
-            class="add-button"
-            [disabled]="addBusy() || !newItem().trim()"
-            (press)="add('bottom')"
-          >
-            <text class="add-label">Ajouter en bas de la pile</text>
-          </pressable>
-        </view>
+        <app-pal-add-form [busy]="addBusy()" [error]="addError()" (submit)="onAddSubmit($event)" />
       </scroll-view>
 
       <modal [visible]="menuOpen()" transparent animationType="fade" (requestClose)="menuOpen.set(false)">
@@ -152,33 +139,14 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
 
       <app-item-menu [item]="menuFor()" [entries]="menuEntries()" (picked)="onPicked($event)" (dismissed)="closeMenu()" />
 
-      <modal [visible]="editFor() !== null" transparent animationType="fade" (requestClose)="closeEdit()">
-        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeEdit()">
-          <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
-        </pressable>
-        @if (editFor(); as item) {
-          <view class="edit-card">
-            <text class="menu-title">Modifier : {{ item.title }}</text>
-            <text-input
-              class="add-input"
-              testID="edit-item-input"
-              [(value)]="editText"
-              accessibilityLabel="Ligne PAL du livre, sans le tiret"
-            />
-            @if (editError()) {
-              <text class="error" testID="edit-item-error">La modification a échoué, réessaie.</text>
-            }
-            <pressable
-              accessibilityRole="button"
-              class="add-button"
-              [disabled]="editBusy() || !editText().trim()"
-              (press)="saveEdit(item)"
-            >
-              <text class="add-label">Enregistrer</text>
-            </pressable>
-          </view>
-        }
-      </modal>
+      <app-pal-edit-modal
+        [item]="editFor()"
+        [initialText]="editText()"
+        [busy]="editBusy()"
+        [error]="editError()"
+        (save)="onEditSave(editFor()!, $event)"
+        (dismissed)="closeEdit()"
+      />
     </safe-area-view>
   `,
   styles: `
@@ -206,22 +174,6 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .menu-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: 8px; }
     .menu-item { padding: 10px; border-radius: 8px; }
     .menu-item-label { font-size: 16px; color: var(--color--text); }
-    /* The "Modifier" modal: a card like the move menu's, with the PAL-line field + save button. */
-    .edit-card {
-      position: absolute; top: 25%; left: 24px; right: 24px;
-      gap: 8px; padding: 12px; border-radius: 14px;
-      background-color: var(--color--surface);
-      border: 1px solid var(--color--border-strong);
-    }
-    .add-section { gap: var(--size--half); padding-top: 12px; margin-bottom: var(--size--1); }
-    .add-input {
-      padding: 12px; border-radius: 10px;
-      background-color: var(--color--input-bg);
-      border: 1px solid var(--color--border);
-      color: var(--color--text); font-size: 16px;
-    }
-    .add-button { align-items: center; padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
-    .add-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
     .error { color: var(--color--error); font-size: 14px; }
   `,
 })
@@ -342,25 +294,24 @@ export class PalYearComponent {
     void this.router.navigate(['/home']);
   }
 
-  /** The "Ajouter un livre" form: the typed PAL line (without the dash) and its state. */
-  protected readonly newItem = signal('');
+  /** The "Ajouter un livre" form's state (pal-add-form.ts owns the typed line). */
   protected readonly addBusy = signal(false);
   protected readonly addError = signal(false);
 
   /**
-   * "Ajouter en haut/bas de la pile": the typed line joins the TO READ section of the shown
-   * year's file at the top or the end (AddItem use case → commit → pull --rebase → push).
-   * The new item shows immediately (optimistic local add); when the sync ends the year's PAL
-   * is reloaded. A failure reloads the real PAL and shows the error line.
+   * The add form's submit ("Ajouter en haut/bas de la pile"): the typed line joins the TO READ
+   * section of the shown year's file at the top or the end (AddItem use case → commit →
+   * pull --rebase → push). The new item shows immediately (optimistic local add); when the
+   * sync ends the year's PAL is reloaded. A failure reloads the real PAL and shows the error line.
    */
-  protected async add(position: 'top' | 'bottom'): Promise<void> {
+  protected async onAddSubmit(event: AddBookSubmit): Promise<void> {
     const pal = this.current();
-    const text = this.newItem().trim();
+    const text = event.text.trim();
+    const position = event.position;
     if (!pal || !text || this.addBusy()) return;
     this.addBusy.set(true);
     this.addError.set(false);
     this.current.set(applyLocalAdd(pal, text, position));
-    this.newItem.set('');
     const outcome = await this.addItem.run(Number(pal.year), text, position);
     this.addBusy.set(false);
     if (!outcome.ok) this.addError.set(true);
@@ -426,13 +377,13 @@ export class PalYearComponent {
     await this.copyItem.run(item);
   }
 
-  /** The item being edited in the "Modifier" modal, null when closed; the field's PAL line. */
+  /** The item being edited in the "Modifier" modal, null when closed; its raw line (no dash) as initialText. */
   protected readonly editFor = signal<PalItem | null>(null);
   protected readonly editText = signal('');
   protected readonly editBusy = signal(false);
   protected readonly editError = signal(false);
 
-  /** "Modifier": open the edit modal, the field prefilled with the item's raw PAL line (no dash). */
+  /** "Modifier": open the edit modal, its field prefilled with the item's raw PAL line (no dash). */
   protected async openEdit(item: PalItem): Promise<void> {
     this.closeMenu();
     const line = await this.editItem.lineOf(item);
@@ -447,13 +398,14 @@ export class PalYearComponent {
   }
 
   /**
-   * "Enregistrer" of the edit modal: replace the item's line in its PAL file (EditItem → the
-   * pending change "<year> - update <new title>" → debounced commit → push). The year's PAL is
-   * reloaded when the write ends; a failure shows the error line.
+   * "Enregistrer" of the edit modal (pal-edit-modal.ts owns the edited text): replace the
+   * item's line in its PAL file (EditItem → the pending change "<year> - update <new title>"
+   * → debounced commit → push). The year's PAL is reloaded when the write ends; a failure
+   * shows the error line.
    */
-  protected async saveEdit(item: PalItem): Promise<void> {
+  protected async onEditSave(item: PalItem, rawText: string): Promise<void> {
     const pal = this.current();
-    const text = this.editText().trim();
+    const text = rawText.trim();
     if (!pal || !text || this.editBusy()) return;
     this.editBusy.set(true);
     this.editError.set(false);

@@ -63,7 +63,9 @@ src/
 │   ├── init/init.ts            # /init onboarding form + path-missing <modal>
 │   ├── username/username.ts    # /init/username display-name step
 │   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all, rows via <app-pal-item-row>) + Voir plus → /pal + ⋮ per-item menu via the shared <app-item-menu> (transitions only, MoveItem)
-│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼, rows via <app-pal-item-row> with the dates line), back button (Retour) + year picker (own .menu-card modal), resolved pal input + "Ajouter un livre" form (AddItem) + ⋮ per-item menu via the shared <app-item-menu> (full menu: positions, transitions, reset, copy, edit)
+│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼, rows via <app-pal-item-row> with the dates line), back button (Retour) + year picker (own .menu-card modal), resolved pal input + <app-pal-add-form> (AddItem) + ⋮ per-item menu via the shared <app-item-menu> (full menu: positions, transitions, reset, copy, edit) + <app-pal-edit-modal> (EditItem)
+│   ├── pal-year/pal-add-form.ts # <app-pal-add-form>: the "Ajouter un livre" section (PAL-line field testID add-item-input + haut/bas buttons); owns the typed text (clears it on submit), busy/error inputs, submit { text, position } output, .add-section/.add-input/.add-button/.add-label CSS
+│   ├── pal-year/pal-edit-modal.ts # <app-pal-edit-modal>: the "Modifier" modal (backdrop from styles/backdrop.css + .edit-card, field testID edit-item-input, "Enregistrer"); owns the edited text (prefilled from initialText on open via an effect), item/busy/error inputs, save/dismissed outputs
 │   ├── debug/debug.ts          # /debug: the raw tree listing of the repo's target directory (debug mode, from Settings), navbar visible
 │   ├── pal-data.ts             # PalDataStore: the PAL as a signal, reloaded after each sync so the home (kept alive in the native stack) refreshes without relaunch
 │   ├── divider.ts              # <app-divider>: the shared horizontal divider between sections (home, /pal, /settings, /debug), testID passes through
@@ -79,7 +81,7 @@ src/
 │   └── styles/
 │       ├── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
 │       ├── pal-sections.css    # shared PAL section CSS (collapsible header, count, ◀/▼ triangle, item rows with the ⋮ actions button and the .item-dates line), in styleUrls of home, pal-year and pal-item-row
-│       └── backdrop.css        # shared modal backdrop (.backdrop/.backdrop-blur, dims with --color--backdrop), in styleUrls of pal-menu (item menu) and pal-year (year picker + edit modals)
+│       └── backdrop.css        # shared modal backdrop (.backdrop/.backdrop-blur, dims with --color--backdrop), in styleUrls of pal-menu (item menu), pal-year (year picker) and pal-year/pal-edit-modal (edit modal)
 └── infrastructure/             # driven adapters implementing the domain ports; wired only in main.ts
     ├── git/
     │   ├── git.adapter.ts      # GitPort over isomorphic-git: primitives only (dir+gitdir always passed); raw errors mapped to GitError
