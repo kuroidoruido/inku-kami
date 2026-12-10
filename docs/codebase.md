@@ -59,7 +59,13 @@ src/
 │   ├── routes.ts               # routes + initialRedirect (startup sync via the Sync use case) + usernameResolver + palResolver/palYearsResolver (LoadHome; /home and /pal)
 │   ├── form-state.ts           # shared Signal Forms field-state helpers + FormPage base class (attempted + error wrappers) extended by init/settings/username
 │   ├── keyboard-padding.ts     # keyboardScreenPadding(keyboard): the shared screenStyle computed — paddingBottom = keyboard height + windowTop while the keyboard is visible, else 0 (Expo Go pans the window instead of resizing; the padding keeps the view background painted over the whole window, so no black band appears behind the keyboard); used by settings and pal-year
-│   ├── app.test.ts             # Node tests (render/screen/userEvent); fakes at the use-case/port seams, real SaveSettings/LoadHome over fake ports
+│   ├── testing/app-test-setup.ts  # shared Node-test module: fake ports/use cases at the seams, the render helper (real SaveSettings/LoadHome over fake ports), PAL fixtures
+│   ├── routes.test.ts          # Node tests for the routes/resolvers (usernameResolver, initialRedirect) + navigation-bar
+│   ├── init/init.test.ts       # Node tests for /init and /init/username (render/screen/userEvent)
+│   ├── home/home.test.ts       # Node tests for /home (greeting, sections, ⋮ menu, optimistic move)
+│   ├── pal-year/pal-year.test.ts  # Node tests for /pal (sections, year picker, add form, edit modal, menus)
+│   ├── settings/settings.test.ts  # Node tests for /settings (profil, implicite tags, couleurs, sync, debug toggle)
+│   └── debug/debug.test.ts    # Node tests for /debug (tree listing, commits pagination, pending pseudo-commit)
 │   ├── repo-config.ts          # UI helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath, cloneErrorMessage, initErrorMessage) — kind→French-message mapping only
 │   ├── repo-config.test.ts     # Node unit tests for the repo-config helpers
 │   ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
@@ -174,10 +180,13 @@ logged as `hasToken: true/false`.
 ## 6. Tests
 
 - `npm test` — Vitest **node** project (fake native layer, no simulator): component tests
-  in `ui/app.test.ts` via `@ng-native/testing` (`render`, `screen`, `userEvent`), pure-helper
+  in the per-screen `ui/**/*.test.ts` files (shared fakes in `ui/testing/app-test-setup.ts`)
+  via `@ng-native/testing` (`render`, `screen`, `userEvent`), pure-helper
   tests in `domain/pal.test.ts`, `domain/pal-edit.test.ts`, `domain/commit-message.test.ts`,
+  `ui/pal-local.test.ts`, `ui/pal-menu.test.ts`,
   `infrastructure/git/paths.test.ts`, the use-case test `domain/workflows/sync.test.ts`,
-  and the architecture rules in `src/architecture.test.ts` (ArchUnitTS).
+  and the architecture rules in `src/architecture.test.ts` (ArchUnitTS, 30 s timeout:
+  it rescans all of src/ per assertion).
 - `npx vitest --project android` — `*.device.ts` files run inside the real app on an
   emulator.
 - `npm run typecheck` — ngc, must stay at 0 errors.

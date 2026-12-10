@@ -28,10 +28,12 @@ declare module 'vitest' {
 const FORBIDDEN_MODULE =
   /(?:^|\n)\s*(?:import|export)\b[^\n'"]*?from\s*['"](?:expo[^'"]*|isomorphic-git[^'"]*|react-native[^'"]*|@ng-native\/[^'"]*)['"]|(?:^|\n)\s*import\s*['"](?:expo[^'"]*|isomorphic-git[^'"]*|react-native[^'"]*|@ng-native\/[^'"]*)['"]/;
 
+// ArchUnitTS rescans all of src/ per assertion, which exceeds the default 5 s timeout when
+// the suite runs many test files in parallel workers — hence the explicit timeout.
 test('domain does not depend on infrastructure or ui files', async () => {
   await expect(projectFiles().inFolder('src/domain/**').shouldNot().dependOnFiles().inFolder('src/infrastructure/**')).toPassAsync();
   await expect(projectFiles().inFolder('src/domain/**').shouldNot().dependOnFiles().inFolder('src/ui/**')).toPassAsync();
-});
+}, 30_000);
 
 test('domain imports no expo-*, isomorphic-git, react-native or @ng-native/* module', async () => {
   await expect(
@@ -40,8 +42,8 @@ test('domain imports no expo-*, isomorphic-git, react-native or @ng-native/* mod
       .should()
       .adhereTo((file) => !FORBIDDEN_MODULE.test(file.content), 'domain files must not import expo-*, isomorphic-git, react-native or @ng-native/*'),
   ).toPassAsync();
-});
+}, 30_000);
 
 test('ui does not depend on infrastructure files', async () => {
   await expect(projectFiles().inFolder('src/ui/**').shouldNot().dependOnFiles().inFolder('src/infrastructure/**')).toPassAsync();
-});
+}, 30_000);
