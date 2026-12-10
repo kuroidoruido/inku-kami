@@ -98,22 +98,38 @@ export class LoadHome {
    * book has a type (the UI then defaults to roman/BD).
    */
   async types(): Promise<string[]> {
+    return this.palValues((item) => item.type);
+  }
+
+  /**
+   * The sources used in the repo's PAL files (both the `{source}` and `[source = …]` forms) —
+   * the "Source" group of /settings' "Couleurs" section. Empty when no book has a source.
+   */
+  async sources(): Promise<string[]> {
+    return this.palValues((item) => item.source);
+  }
+
+  /** All non-empty string values of one item field across the repo's PAL files, sorted. */
+  private async palValues(pick: (item: PalItem) => string | undefined): Promise<string[]> {
     const info = await this.store.get();
     if (!info) return [];
     const prefix = info.rootPath ? `${info.rootPath}/` : '';
     const files = (await this.git.listWorkFiles()).filter(
       (f) => f.startsWith(prefix) && /^\d{4}\.md$/.test(f.slice(prefix.length)),
     );
-    const types = new Set<string>();
+    const values = new Set<string>();
     for (const f of files) {
       const source = await this.git.readWorkFile(f);
-      if (source) for (const item of parsePal(source, f).items) if (item.type) types.add(item.type);
+      if (source) for (const item of parsePal(source, f).items) {
+        const v = pick(item);
+        if (v) values.add(v);
+      }
     }
-    return [...types].sort((a, b) => a.localeCompare(b));
+    return [...values].sort((a, b) => a.localeCompare(b));
   }
 
-  /** `colors.type` from `<root>/config.json` — the saved type colors of the "Couleurs" section. */
-  async colorTypes(): Promise<Record<string, string>> {
+  /** `colors` from `<root>/config.json` — the saved color maps per group ("type", "source") of the "Couleurs" section. */
+  async colors(): Promise<Record<string, Record<string, string>>> {
     const info = await this.store.get();
     if (!info) return {};
     const raw = await this.git.readWorkFile(info.rootPath ? `${info.rootPath}/config.json` : 'config.json');
@@ -122,11 +138,14 @@ export class LoadHome {
       const config = JSON.parse(raw) as Record<string, unknown>;
       const colors = config['colors'];
       if (!colors || typeof colors !== 'object') return {};
-      const type = (colors as Record<string, unknown>)['type'];
-      if (!type || typeof type !== 'object') return {};
-      return Object.fromEntries(
-        Object.entries(type as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
-      );
+      const out: Record<string, Record<string, string>> = {};
+      for (const [group, map] of Object.entries(colors as Record<string, unknown>)) {
+        if (!map || typeof map !== 'object') continue;
+        out[group] = Object.fromEntries(
+          Object.entries(map as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
+        );
+      }
+      return out;
     } catch {
       return {};
     }

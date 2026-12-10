@@ -11,7 +11,8 @@ test('book action messages: "<year> - add/move/reorder <title>", year from the P
   expect(updateCommitMessage('2026.md', 'Sandman Tome 1')).toBe('2026 - update Sandman Tome 1');
   expect(implicitTagCommitMessage('source')).toBe('implicit tag - update source');
   expect(implicitTagCommitMessage('bought-state')).toBe('implicit tag - update bought-state');
-  expect(colorCommitMessage('roman')).toBe('color - update type roman');
+  expect(colorCommitMessage('type', 'roman')).toBe('color - update type roman');
+  expect(colorCommitMessage('source', 'Kindle')).toBe('color - update source Kindle');
 });
 
 test('updateUsernameCommitMessage is the conventional chore scoped to the root, naming the username change', () => {

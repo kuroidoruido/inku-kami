@@ -988,37 +988,54 @@ test('settings: "Implicite tags" section (after Profil) — checkbox reveals the
   );
 });
 
-test('settings: "Couleurs" section lists the md types (used → no trash, plain text); palette modal picks a color; saved via SaveColors', async () => {
-  const pal = ['# 2026', '', '## TO READ', '', '- A ((roman))', '- B ((manga))', ''].join('\n');
-  const { saveColors, connection, providers } = mocks({ username: 'Camille', pal, colorTypes: { roman: '#e6194b' } });
+test('settings: "Couleurs" section has a "Type" and a "Source" group listing the md values (used → no trash); palette modal picks a color; saved via SaveColors', async () => {
+  const pal = ['# 2026', '', '## TO READ', '', '- A ((roman)) {Kindle}', '- B ((manga))', ''].join('\n');
+  const { saveColors, connection, providers } = mocks({
+    username: 'Camille',
+    pal,
+    colorTypes: { roman: '#e6194b' },
+    implicitTags: { source: 'librairie' },
+  });
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
-  // Types from the PAL files, sorted: manga, roman — both used: plain text, no trash button.
+  // Both groups; values from the PAL files, sorted: Type → manga, roman; Source → Kindle + the
+  // implicit source "librairie" (from Implicite tags), marked used (no trash for it).
+  await waitFor(() => expect(screen.getByText('Type')).toBeTruthy());
+  expect(screen.getByText('Source')).toBeTruthy();
   await waitFor(() => expect(screen.getByText('manga')).toBeTruthy());
   expect(screen.getByText('roman')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Supprimer le type' })).toBeNull();
+  expect(screen.getByText('Kindle')).toBeTruthy();
+  expect(screen.getByText('librairie')).toBeTruthy();
+  // All used: plain text, no trash button anywhere.
+  expect(screen.queryByRole('button', { name: /^Supprimer/ })).toBeNull();
 
   const user = userEvent.setup();
   // "Ajouter un type" adds an editable, deletable line (not used in any md).
   await user.press(screen.getByRole('button', { name: 'Ajouter un type' }));
-  const newInput = screen.getByTestId('color-name-2') as any;
+  const newInput = screen.getByTestId('color-name-type-2') as any;
   await user.type(newInput, 'BD');
-  expect(screen.getByRole('button', { name: 'Supprimer le type' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Supprimer — Type BD' })).toBeTruthy();
 
   // The circle of "roman" opens the palette modal; pick green, Valider.
-  await user.press(screen.getByRole('button', { name: 'Couleur du type roman' }));
+  await user.press(screen.getByRole('button', { name: 'Couleur — Type roman' }));
   await user.press(screen.getByRole('button', { name: 'Couleur #3cb44b' }));
   await user.press(screen.getByRole('button', { name: 'Valider' }));
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull());
 
   await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() =>
-    expect(saveColors.run).toHaveBeenCalledWith([
-      { name: 'manga', color: null },
-      { name: 'roman', color: '#3cb44b' },
-      { name: 'BD', color: null },
-    ]),
+    expect(saveColors.run).toHaveBeenCalledWith({
+      type: [
+        { name: 'manga', color: null },
+        { name: 'roman', color: '#3cb44b' },
+        { name: 'BD', color: null },
+      ],
+      source: [
+        { name: 'Kindle', color: null },
+        { name: 'librairie', color: null },
+      ],
+    }),
   );
 });
 

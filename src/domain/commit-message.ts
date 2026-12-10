@@ -51,9 +51,9 @@ export function implicitTagCommitMessage(tag: string): string {
   return `implicit tag - update ${tag}`;
 }
 
-/** `color - update type <name>` — a colors.type entry of config.json changed (set, changed, or removed). */
-export function colorCommitMessage(name: string): string {
-  return `color - update type ${name}`;
+/** `color - update <group> <name>` — a colors.<group> entry of config.json changed (set, changed, or removed). */
+export function colorCommitMessage(group: string, name: string): string {
+  return `color - update ${group} ${name}`;
 }
 
 /**

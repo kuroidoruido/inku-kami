@@ -8,7 +8,7 @@ import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts
 import { ToastPort } from '../../domain/ports/toast.port.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { LoadHome } from '../../domain/workflows/load-home.ts';
-import { SaveColors, type ColorEntry } from '../../domain/workflows/save-colors.ts';
+import { COLOR_GROUPS, SaveColors, type ColorEntry, type ColorGroup } from '../../domain/workflows/save-colors.ts';
 import { SaveImplicitTags, type ImplicitTagKey, type ImplicitTagState } from '../../domain/workflows/save-implicit-tags.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
@@ -76,42 +76,44 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 
         <view class="section">
           <text class="section-title">Couleurs</text>
-          <text class="label">Type</text>
-          @for (e of colorEntries(); track $index) {
-            <view class="color-row">
-              <pressable
-                accessibilityRole="button"
-                [accessibilityLabel]="'Couleur du type ' + (e.name || 'nouveau')"
-                (press)="openColorPicker($index)"
-              >
-                <view class="color-circle" [style]="{ backgroundColor: e.color ?? noColor }" />
-              </pressable>
-              @if (e.used) {
-                <text class="color-name">{{ e.name }}</text>
-              } @else {
-                <text-input
-                  class="input color-name-input"
-                  testID="color-name-{{ $index }}"
-                  placeholder="Nom du type"
-                  [value]="e.name"
-                  (changeText)="setColorName($index, $event)"
-                />
-              }
-              @if (!e.used) {
+          @for (g of colorGroups; track g.key) {
+            <text class="label">{{ g.label }}</text>
+            @for (e of colorEntries()[g.key]; track $index) {
+              <view class="color-row">
                 <pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Supprimer le type"
-                  class="trash"
-                  (press)="removeColorEntry($index)"
+                  [accessibilityLabel]="'Couleur — ' + g.label + ' ' + (e.name || 'nouveau')"
+                  (press)="openColorPicker(g.key, $index)"
                 >
-                  <text class="trash-icon">🗑</text>
+                  <view class="color-circle" [style]="{ backgroundColor: e.color ?? noColor }" />
                 </pressable>
-              }
-            </view>
+                @if (e.used) {
+                  <text class="color-name">{{ e.name }}</text>
+                } @else {
+                  <text-input
+                    class="input color-name-input"
+                    testID="color-name-{{ g.key }}-{{ $index }}"
+                    [placeholder]="'Nom — ' + g.label"
+                    [value]="e.name"
+                    (changeText)="setColorName(g.key, $index, $event)"
+                  />
+                }
+                @if (!e.used) {
+                  <pressable
+                    accessibilityRole="button"
+                    [accessibilityLabel]="'Supprimer — ' + g.label + ' ' + (e.name || 'nouveau')"
+                    class="trash"
+                    (press)="removeColorEntry(g.key, $index)"
+                  >
+                    <text class="trash-icon">🗑</text>
+                  </pressable>
+                }
+              </view>
+            }
+            <pressable accessibilityRole="button" class="button button-secondary" (press)="addColorEntry(g.key)">
+              <text class="button-label">{{ g.addLabel }}</text>
+            </pressable>
           }
-          <pressable accessibilityRole="button" class="button button-secondary" (press)="addColorEntry()">
-            <text class="button-label">Ajouter un type</text>
-          </pressable>
         </view>
 
         <view class="section">
@@ -166,7 +168,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
         }
       </scroll-view>
 
-      <modal [visible]="colorPickerIndex() !== null" transparent animationType="fade" (requestClose)="closeColorPicker()">
+      <modal [visible]="colorPicker() !== null" transparent animationType="fade" (requestClose)="closeColorPicker()">
         <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeColorPicker()">
           <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
         </pressable>
@@ -330,56 +332,88 @@ export class SettingsComponent extends FormPage {
   })();
 
   /**
-   * The "Couleurs" section (after "Implicite tags"), group "Type": one line per book type —
-   * a colored circle (grey = no color), the type name (a text field only when the type is NOT
-   * used in any PAL file, plain text otherwise) and a trash button (only when unused). The
-   * circle opens the palette modal (12 colors + Valider). Saved by "Enregistrer" via
-   * SaveColors into config.json's colors.type. Defaults to roman/BD when no book has a type.
+   * The "Couleurs" section (after "Implicite tags"), one group per color group ("Type" from
+   * the PAL files' types, "Source" from their sources): one line per entry — a colored circle
+   * (grey = no color), the name (a text field only when NOT used in any PAL file, plain text
+   * otherwise) and a trash button (only when unused). The circle opens the shared palette
+   * modal (12 colors + Valider). Saved by "Enregistrer" via SaveColors into config.json's
+   * colors.<group>. "Type" defaults to roman/BD when no book has a type.
    */
   protected readonly palette = COLOR_PALETTE;
   protected readonly noColor = NO_COLOR;
-  protected readonly colorEntries = signal<{ name: string; color: string | null; used: boolean }[]>([]);
-  /** The palette modal: index of the entry being colored, and the picked color until Valider. */
-  protected readonly colorPickerIndex = signal<number | null>(null);
+  protected readonly colorGroups: readonly { key: ColorGroup; label: string; addLabel: string }[] = [
+    { key: 'type', label: 'Type', addLabel: 'Ajouter un type' },
+    { key: 'source', label: 'Source', addLabel: 'Ajouter une source' },
+  ];
+  protected readonly colorEntries = signal<Record<ColorGroup, { name: string; color: string | null; used: boolean }[]>>({
+    type: [],
+    source: [],
+  });
+  /** The palette modal: which group/entry is being colored, and the picked color until Valider. */
+  protected readonly colorPicker = signal<{ group: ColorGroup; index: number } | null>(null);
   protected readonly pickedColor = signal<string | null>(null);
 
-  protected openColorPicker(index: number): void {
-    this.pickedColor.set(this.colorEntries()[index]?.color ?? null);
-    this.colorPickerIndex.set(index);
+  protected openColorPicker(group: ColorGroup, index: number): void {
+    this.pickedColor.set(this.colorEntries()[group][index]?.color ?? null);
+    this.colorPicker.set({ group, index });
   }
 
   protected closeColorPicker(): void {
-    this.colorPickerIndex.set(null);
+    this.colorPicker.set(null);
   }
 
   /** "Valider" of the palette modal: the picked color becomes the entry's color. */
   protected validateColor(): void {
-    const index = this.colorPickerIndex();
+    const picker = this.colorPicker();
     const color = this.pickedColor();
-    if (index === null || !color) return;
-    this.colorEntries.update((entries) => entries.map((e, i) => (i === index ? { ...e, color } : e)));
+    if (!picker || !color) return;
+    this.colorEntries.update((all) => ({
+      ...all,
+      [picker.group]: all[picker.group].map((e, i) => (i === picker.index ? { ...e, color } : e)),
+    }));
     this.closeColorPicker();
   }
 
-  protected setColorName(index: number, name: string): void {
-    this.colorEntries.update((entries) => entries.map((e, i) => (i === index && !e.used ? { ...e, name } : e)));
+  protected setColorName(group: ColorGroup, index: number, name: string): void {
+    this.colorEntries.update((all) => ({
+      ...all,
+      [group]: all[group].map((e, i) => (i === index && !e.used ? { ...e, name } : e)),
+    }));
   }
 
-  protected addColorEntry(): void {
-    this.colorEntries.update((entries) => [...entries, { name: '', color: null, used: false }]);
+  protected addColorEntry(group: ColorGroup): void {
+    this.colorEntries.update((all) => ({ ...all, [group]: [...all[group], { name: '', color: null, used: false }] }));
   }
 
-  protected removeColorEntry(index: number): void {
-    this.colorEntries.update((entries) => entries.filter((e, i) => i !== index || e.used));
+  protected removeColorEntry(group: ColorGroup, index: number): void {
+    this.colorEntries.update((all) => ({
+      ...all,
+      [group]: all[group].filter((e, i) => i !== index || e.used),
+    }));
   }
 
-  /** Prefill the type lines: types used in the PAL files + the saved colors, roman/BD if none. */
+  /** Prefill each group's lines: values used in the PAL files + the saved colors (roman/BD default for "type"). */
   private readonly prefillColors = (async () => {
-    const [usedTypes, saved] = await Promise.all([this.loadHome.types(), this.loadHome.colorTypes()]);
-    const used = new Set(usedTypes);
-    const names = new Set([...usedTypes, ...Object.keys(saved)]);
-    const list = names.size > 0 ? [...names].sort((a, b) => a.localeCompare(b)) : ['roman', 'BD'];
-    this.colorEntries.set(list.map((name) => ({ name, color: saved[name] ?? null, used: used.has(name) })));
+    const [types, sources, savedColors, implicitTags] = await Promise.all([
+      this.loadHome.types(),
+      this.loadHome.sources(),
+      this.loadHome.colors(),
+      this.loadHome.implicitTags(),
+    ]);
+    const used: Record<ColorGroup, Set<string>> = { type: new Set(types), source: new Set(sources) };
+    // The implicit source (Implicite tags) is a source too: it belongs to the "Source" group,
+    // marked used (it is referenced by config.json, so no trash button here).
+    const implicitSource = implicitTags['source'] ?? '';
+    if (implicitSource) used.source.add(implicitSource);
+    const fallback: Record<ColorGroup, string[]> = { type: ['roman', 'BD'], source: [] };
+    const next = { type: [] as { name: string; color: string | null; used: boolean }[], source: [] as { name: string; color: string | null; used: boolean }[] };
+    for (const g of this.colorGroups) {
+      const saved = savedColors[g.key] ?? {};
+      const names = new Set([...used[g.key], ...Object.keys(saved)]);
+      const list = names.size > 0 ? [...names].sort((a, b) => a.localeCompare(b)) : fallback[g.key];
+      next[g.key] = list.map((name) => ({ name, color: saved[name] ?? null, used: used[g.key].has(name) }));
+    }
+    this.colorEntries.set(next);
   })();
 
   /** Debug mode (the extra section with "Introspecter"), persisted in the secure store. */
@@ -482,10 +516,13 @@ export class SettingsComponent extends FormPage {
       this.error.set("Échec de l'enregistrement des tags implicites.");
       return;
     }
-    const entries: ColorEntry[] = this.colorEntries()
-      .filter((e) => e.name.trim() !== '')
-      .map((e) => ({ name: e.name.trim(), color: e.color }));
-    const colorsOutcome = await this.saveColors.run(entries);
+    const groups: Partial<Record<ColorGroup, ColorEntry[]>> = {};
+    for (const g of this.colorGroups) {
+      groups[g.key] = this.colorEntries()[g.key]
+        .filter((e) => e.name.trim() !== '')
+        .map((e) => ({ name: e.name.trim(), color: e.color }));
+    }
+    const colorsOutcome = await this.saveColors.run(groups);
     if (!colorsOutcome.ok) {
       this.error.set("Échec de l'enregistrement des couleurs.");
       return;
