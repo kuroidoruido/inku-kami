@@ -546,6 +546,32 @@ test('/pal: without a frontmatter range, the year bounds default to 01/01/<year>
   expect(screen.getByText('Fin : 31/12/2026')).toBeTruthy();
 });
 
+test('/pal: item dates shown as "started -> ended"; a missing side is omitted, nothing when neither', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [{ ...palItem('READ', 'Livre fini', 1), started: '2026-01-05', ended: '2026-06-10' }],
+    abandoned: [],
+    reading: [
+      { ...palItem('READING', 'Juste started', 2), started: '2026-03-01' },
+      { ...palItem('READING', 'Juste ended', 3), ended: '2026-04-02' },
+    ],
+    toRead: [palItem('TO_READ', 'Sans date', 4)],
+    implicitSource: null,
+  };
+  const { providers } = mocks({ username: 'Camille' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+
+  // Finis is collapsed by default (en cours is non-empty): expand it to see its item.
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: /Finis, 1/ }));
+
+  expect(screen.getByText('2026-01-05 -> 2026-06-10')).toBeTruthy(); // both dates
+  expect(screen.getByText('2026-03-01 ->')).toBeTruthy(); // started only
+  expect(screen.getByText('-> 2026-04-02')).toBeTruthy(); // ended only
+  // The book without any date gets no date line: exactly the 3 lines above contain "->".
+  expect(screen.queryAllByText(/->/)).toHaveLength(3);
+});
+
 test('/pal: the year picker lists the years that have a file and shows the chosen year', async () => {
   const year = new Date().getFullYear();
   const palByYear: Record<number, string> = {

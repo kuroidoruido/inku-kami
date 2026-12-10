@@ -97,6 +97,9 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
                 <view class="item-body">
                   <text class="item-title">{{ item.title }}</text>
                   <text class="item-meta">{{ meta(item) }}</text>
+                  @if (dates(item)) {
+                    <text class="item-dates">{{ dates(item) }}</text>
+                  }
                 </view>
                 <pressable
                   accessibilityRole="button"
@@ -215,6 +218,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .year-picker { padding: var(--size--half); }
     .year-bounds { flex-direction: row; justify-content: space-between; margin-bottom: var(--size--half); }
     .year-bound { font-size: 14px; color: var(--color--text-muted); }
+    .item-dates { font-size: 13px; color: var(--color--text-muted); }
     .menu-card {
       position: absolute; top: 72px; right: 24px; min-width: 140px;
       gap: 4px; padding: 12px; border-radius: 14px;
@@ -322,6 +326,20 @@ export class PalYearComponent {
 
   protected meta(item: PalItem): string {
     return palMetaLine(item, this.current()?.implicitSource ?? null);
+  }
+
+  /**
+   * The item's started/ended dates as "yyyy-MM-dd -> yyyy-MM-dd" (the tags are stored ISO).
+   * Empty when neither is present; a missing side is simply omitted — "yyyy-MM-dd ->" and
+   * "-> yyyy-MM-dd" are valid.
+   */
+  protected dates(item: PalItem): string {
+    const s = item.started ?? '';
+    const e = item.ended ?? '';
+    if (s && e) return `${s} -> ${e}`;
+    if (s) return `${s} ->`;
+    if (e) return `-> ${e}`;
+    return '';
   }
 
   /** The shown year's start, "dd/MM/yyyy": frontmatter startOfYear, else 01/01/<year>. */

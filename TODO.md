@@ -38,7 +38,7 @@
 - [x] Feat: Show start/end year date on complete view
 - [x] Fix: Add ended tag when pass to state Read / Abandoned
 - [x] Fix: Add started tag when pass to state Reading
-- [ ] Feat: Show started/ended date on complete view
+- [x] Feat: Show started/ended date on complete view
 - [ ] Fix: commit name on manual sync
 - [ ] Fix: app version
 - [ ] Feat: Can edit a book entry
