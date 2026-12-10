@@ -13,8 +13,10 @@ src/
 ├── shims.ts                    # global Buffer / process.platform for isomorphic-git
 ├── architecture.test.ts        # ArchUnitTS rules (node project): domain purity + layer directions, via toPassAsync()
 ├── domain/                     # pure: no imports of expo-*, isomorphic-git, react-native, @ng-native/* (@angular/core only for @Injectable)
-│   ├── pal.ts                  # PAL file parser (docs/file-format.md §4) + PalItem/PalYear types + STATUS_TRANSITIONS + moveItem (top/bottom of a section; moveItemToStatus = bottom) / addItemToStatus (pure line edits)
+│   ├── pal.ts                  # PAL format model + parser (docs/file-format.md §4): ReadStatus/PalItem/PalYear, SECTION_STATUS/STATUS_HEADER, STATUS_TRANSITIONS, parsePal, itemsOf, coversDate
 │   ├── pal.test.ts             # parser tests against the spec example
+│   ├── pal-edit.ts             # pure line edits on the PAL source (imports pal.ts's maps/types): moveItem (top/bottom of a section; moveItemToStatus = bottom), date-tag rules (withStartedTag/withEndedTag/withoutEndedTag), replaceItemLine, addItemToStatus, isoDateLocal
+│   ├── pal-edit.test.ts        # Node tests for the line-edit operations
 │   ├── pal-year.ts             # PAL-year selection rule: coversDate-based pick among year-1..year+1, calendar-year fallback
 │   ├── greeting.ts             # greetingAt(date): Bonjour before 18:00, Bonsoir from 18:00
 │   ├── connection.ts           # ConnectionInfo, CONNECTION_KEY, tokenKeyFor
@@ -173,7 +175,7 @@ logged as `hasToken: true/false`.
 
 - `npm test` — Vitest **node** project (fake native layer, no simulator): component tests
   in `ui/app.test.ts` via `@ng-native/testing` (`render`, `screen`, `userEvent`), pure-helper
-  tests in `domain/pal.test.ts`, `domain/commit-message.test.ts`,
+  tests in `domain/pal.test.ts`, `domain/pal-edit.test.ts`, `domain/commit-message.test.ts`,
   `infrastructure/git/paths.test.ts`, the use-case test `domain/workflows/sync.test.ts`,
   and the architecture rules in `src/architecture.test.ts` (ArchUnitTS).
 - `npx vitest --project android` — `*.device.ts` files run inside the real app on an
