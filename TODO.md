@@ -42,7 +42,7 @@
 - [x] Fix: commit name on manual sync
 - [x] Fix: app version
 - [x] Feat: Can edit a book entry
-- [ ] Feat: Can define implicit tags
+- [x] Feat: Can define implicit tags
 - [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)
 - [ ] Feat: Can see stats by year or globally on book type
 - [ ] Feat: Can see stats on bought state

@@ -20,6 +20,7 @@ import { Introspect } from '../domain/workflows/introspect.ts';
 import { LastSync } from '../domain/workflows/last-sync.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { MoveItem } from '../domain/workflows/move-item.ts';
+import { SaveImplicitTags } from '../domain/workflows/save-implicit-tags.ts';
 import { SaveSettings } from '../domain/workflows/save-settings.ts';
 import { Sync } from '../domain/workflows/sync.ts';
 import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
@@ -88,6 +89,9 @@ function mocks(overrides?: {
     lineOf: vi.fn().mockResolvedValue('Livre fini ((roman)) [auteur = X]'),
     run: vi.fn().mockResolvedValue({ ok: true }),
   };
+  const saveImplicitTags = {
+    run: vi.fn().mockResolvedValue({ ok: true }),
+  };
   // The post-sync PAL refresh channel: data starts null (the resolved pal input is the initial value).
   const palData = {
     data: signal<PalData | null>(null),
@@ -144,6 +148,7 @@ function mocks(overrides?: {
     { provide: AddItem, useValue: addItem },
     { provide: CopyItem, useValue: copyItem },
     { provide: EditItem, useValue: editItem },
+    { provide: SaveImplicitTags, useValue: saveImplicitTags },
     { provide: PalDataStore, useValue: palData },
     { provide: ToastPort, useValue: toast },
     { provide: WriteScheduler, useValue: scheduler },
@@ -158,7 +163,7 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, editItem, palData, toast, scheduler, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, editItem, saveImplicitTags, palData, toast, scheduler, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -942,6 +947,34 @@ test('settings: empty username is rejected client-side, no save', async () => {
 
   await waitFor(() => expect(screen.getByText('Nom requis')).toBeTruthy());
   expect(initUsername.run).not.toHaveBeenCalled();
+});
+
+test('settings: "Implicite tags" section (after Profil) — checkbox reveals the value field, saved via SaveImplicitTags on Enregistrer', async () => {
+  const { saveImplicitTags, connection, providers } = mocks({ username: 'Camille', implicitTags: { source: 'librairie' } });
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  // The section sits between "Profil" and "Dépôt"; source has an implicit value in config.json:
+  // its value field is visible and prefilled, the others' are not.
+  expect(screen.getByText('Implicite tags')).toBeTruthy();
+  const sourceInput = screen.getByTestId('implicit-tag-input-source') as any;
+  await waitFor(() => expect(sourceInput.props.text).toBe('librairie'));
+  expect(screen.queryByTestId('implicit-tag-input-language')).toBeNull();
+
+  // Checking "language" reveals its value field.
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('switch', { name: 'Définir une valeur implicite pour language' }));
+  const langInput = screen.getByTestId('implicit-tag-input-language') as any;
+  await user.type(langInput, 'english');
+
+  await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
+  await waitFor(() =>
+    expect(saveImplicitTags.run).toHaveBeenCalledWith({
+      source: { enabled: true, value: 'librairie' },
+      'bought-state': { enabled: false, value: '' },
+      language: { enabled: true, value: 'english' },
+    }),
+  );
 });
 
 test('settings: Sync button flushes the scheduler (pending messages committed, then pull/push) and shows the result', async () => {

@@ -32,6 +32,7 @@ import { Introspect } from './domain/workflows/introspect.ts';
 import { LastSync } from './domain/workflows/last-sync.ts';
 import { LoadHome } from './domain/workflows/load-home.ts';
 import { MoveItem } from './domain/workflows/move-item.ts';
+import { SaveImplicitTags } from './domain/workflows/save-implicit-tags.ts';
 import { SaveSettings } from './domain/workflows/save-settings.ts';
 import { Sync } from './domain/workflows/sync.ts';
 import { WriteScheduler } from './domain/workflows/write-scheduler.ts';
@@ -71,6 +72,7 @@ const mountOptions = () => ({
     LastSync,
     LoadHome,
     MoveItem,
+    SaveImplicitTags,
     SaveSettings,
     WriteScheduler,
     // UI-level state.

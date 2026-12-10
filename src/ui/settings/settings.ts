@@ -1,11 +1,13 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
-import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
+import { Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View } from '@ng-native/components';
 import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { ToastPort } from '../../domain/ports/toast.port.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
+import { LoadHome } from '../../domain/workflows/load-home.ts';
+import { SaveImplicitTags, type ImplicitTagKey, type ImplicitTagState } from '../../domain/workflows/save-implicit-tags.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
 import { Keyboard } from '@ng-native/device';
@@ -16,8 +18,9 @@ import { FormPage } from '../form-state.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 
 /**
- * Settings screen: one section per settings group — "Profil" (display name), "Dépôt"
- * (Sync button + the repo's connection info, as on /init) and "À propos de" (the app
+ * Settings screen: one section per settings group — "Profil" (display name), "Implicite tags"
+ * (the implicitTags of config.json: source / bought state / language, checkbox + value),
+ * "Dépôt" (Sync button + the repo's connection info, as on /init) and "À propos de" (the app
  * version, last). The save button sits in a header above the scroll view, so it stays
  * visible (sticky) whatever the content scrolls to.
  *
@@ -25,7 +28,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
  * the new connection entry.
  */
 @Component({
-  imports: [FormField, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, RepoFieldsComponent],
+  imports: [FormField, Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View, RepoFieldsComponent],
   selector: 'app-settings',
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }" [style]="screenStyle()">
@@ -42,6 +45,29 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
           <text-input class="input" [formField]="f.username" placeholder="ex. Camille" autoCapitalize="words" autoComplete="name" />
           @if (showFieldError(f.username)) {
             <text class="error">Nom requis</text>
+          }
+        </view>
+
+        <view class="section">
+          <text class="section-title">Implicite tags</text>
+          @for (t of implicitTagDefs; track t.key) {
+            <view class="tag-row">
+              <text class="label">{{ t.label }}</text>
+              <switch
+                [accessibilityLabel]="'Définir une valeur implicite pour ' + t.label"
+                [checked]="tagState(t.key).enabled"
+                (checkedChange)="setTagEnabled(t.key, $event)"
+              />
+            </view>
+            @if (tagState(t.key).enabled) {
+              <text-input
+                class="input"
+                testID="implicit-tag-input-{{ t.key }}"
+                placeholder="Valeur implicite"
+                [value]="tagState(t.key).value"
+                (changeText)="setTagValue(t.key, $event)"
+              />
+            }
           }
         </view>
 
@@ -105,6 +131,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
     .body { flex: 1; }
     .section { gap: var(--size--half); padding: var(--size--1) 24px 24px; }
     .section-title { font-size: 20px; font-weight: 700; color: var(--color--text); }
+    .tag-row { flex-direction: row; align-items: center; justify-content: space-between; }
     .saved { color: var(--color--success); font-size: 13px; }
     .last-sync { color: var(--color--text-muted); font-size: 13px; }
     .button { align-items: center; padding: 14px; border-radius: 10px; background-color: var(--color--primary); }
@@ -118,6 +145,8 @@ export class SettingsComponent extends FormPage {
   private readonly lastSync = inject(LastSync);
   private readonly palData = inject(PalDataStore);
   private readonly saveSettings = inject(SaveSettings);
+  private readonly saveImplicitTags = inject(SaveImplicitTags);
+  private readonly loadHome = inject(LoadHome);
   private readonly router = inject(Router);
   private readonly store = inject(ConnectionStorePort);
   private readonly toast = inject(ToastPort);
@@ -167,6 +196,48 @@ export class SettingsComponent extends FormPage {
     const token = await this.store.getToken();
     if (token) this.model.update((m) => ({ ...m, token }));
     this.debug.set(await this.store.isDebug());
+  })();
+
+  /**
+   * The "Implicite tags" section (right after "Profil"): one row per managed tag — the tag
+   * type on the left, a checkbox on the right (checked = an implicit value is defined or
+   * wanted); checking reveals a second line with the value's text field. Saved by the
+   * general "Enregistrer" button via SaveImplicitTags.
+   */
+  protected readonly implicitTagDefs: readonly { key: ImplicitTagKey; label: string }[] = [
+    { key: 'source', label: 'source' },
+    { key: 'bought-state', label: 'bought state' },
+    { key: 'language', label: 'language' },
+  ];
+  protected readonly tags = signal<Record<ImplicitTagKey, ImplicitTagState>>({
+    source: { enabled: false, value: '' },
+    'bought-state': { enabled: false, value: '' },
+    language: { enabled: false, value: '' },
+  });
+
+  protected tagState(key: ImplicitTagKey): ImplicitTagState {
+    return this.tags()[key];
+  }
+
+  protected setTagEnabled(key: ImplicitTagKey, enabled: boolean): void {
+    this.tags.update((t) => ({ ...t, [key]: { ...t[key], enabled } }));
+  }
+
+  protected setTagValue(key: ImplicitTagKey, value: string): void {
+    this.tags.update((t) => ({ ...t, [key]: { ...t[key], value } }));
+  }
+
+  /** Prefill the tag checkboxes/values from config.json's implicitTags. */
+  private readonly prefillTags = (async () => {
+    const current = await this.loadHome.implicitTags();
+    this.tags.update((t) => {
+      const next = { ...t };
+      for (const def of this.implicitTagDefs) {
+        const v = current[def.key];
+        next[def.key] = { enabled: typeof v === 'string' && v !== '', value: typeof v === 'string' ? v : '' };
+      }
+      return next;
+    });
   })();
 
   /** Debug mode (the extra section with "Introspecter"), persisted in the secure store. */
@@ -261,6 +332,12 @@ export class SettingsComponent extends FormPage {
     this.busy.set(false);
     if (!outcome.ok) {
       this.error.set(outcome.stage === 'clone' ? cloneErrorMessage(outcome.failure) : initErrorMessage(outcome.error));
+      return;
+    }
+    // The implicit tags ride along on the general save (one pending commit line per changed tag).
+    const tagsOutcome = await this.saveImplicitTags.run(this.tags());
+    if (!tagsOutcome.ok) {
+      this.error.set("Échec de l'enregistrement des tags implicites.");
       return;
     }
     this.saved.set(true);

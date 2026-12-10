@@ -46,6 +46,11 @@ export function updateCommitMessage(file: string, title: string): string {
   return `${yearOf(file)} - update ${title}`;
 }
 
+/** `implicit tag - update <tag>` — an implicitTags entry of config.json changed (set or removed). */
+export function implicitTagCommitMessage(tag: string): string {
+  return `implicit tag - update ${tag}`;
+}
+
 /**
  * The username change's commit message: a conventional-commit `chore` scoped to the Inku
  * Kami root inside the repo — `chore(inku-kami): update username` at the repo root,

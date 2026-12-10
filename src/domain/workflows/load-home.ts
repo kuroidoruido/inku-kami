@@ -72,7 +72,7 @@ export class LoadHome {
   }
 
   private async buildPalData(year: number, current: PalYear | null): Promise<PalData> {
-    const tags = await this.readImplicitTags();
+    const tags = await this.implicitTags();
     return {
       year: `${year}`,
       read: current ? itemsOf(current, 'READ') : [],
@@ -95,8 +95,9 @@ export class LoadHome {
   /**
    * `implicitTags` from `<root>/config.json` (docs/file-format.md): the default values that
    * do not need to be written on an item line. Empty object when absent or unreadable.
+   * Also read by /settings to prefill the "Implicite tags" section.
    */
-  private async readImplicitTags(): Promise<Record<string, string>> {
+  async implicitTags(): Promise<Record<string, string>> {
     const info = await this.store.get();
     if (!info) return {};
     const raw = await this.git.readWorkFile(info.rootPath ? `${info.rootPath}/config.json` : 'config.json');
