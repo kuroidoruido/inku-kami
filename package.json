@@ -38,7 +38,7 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
+    "android": "expo run:android",
     "run:android": "expo run:android",
     "web": "node -e \"console.error('This app targets Android: use npm start or npm run android. To render it in a browser, see https://ng-native.com/packages/web#beside-a-native-app'); process.exit(1)\"",
     "typecheck": "node metro.config.js && ngc -p tsconfig.json --noEmit",

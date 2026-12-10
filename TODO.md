@@ -39,13 +39,11 @@
 - [x] Fix: Add ended tag when pass to state Read / Abandoned
 - [x] Fix: Add started tag when pass to state Reading
 - [x] Feat: Show started/ended date on complete view
-- [ ] Fix: commit name on manual sync
-- [ ] Fix: app version
+- [x] Fix: commit name on manual sync
+- [x] Fix: app version
 - [ ] Feat: Can edit a book entry
-- [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)
 - [ ] Feat: Can define implicit tags
-- [ ] Feat: Can reorder books
-- [ ] Feat: Can have autocompletion on tags
+- [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)
 - [ ] Feat: Can see stats by year or globally on book type
 - [ ] Feat: Can see stats on bought state
 - [ ] Feat: Can see stats on source
@@ -54,6 +52,8 @@
 - [ ] Feat: Can see stats on top most read authors (by year + globally)
 - [ ] Feat: Can set a color on each book source in settings (used on stats)
 - [ ] Feat: Can set a color on each book bought state in settings (used on stats)
+- [ ] Feat: Can reorder books
+- [ ] Feat: Can have autocompletion on tags
 - [ ] Chore: English translation
 
 ## Low

@@ -89,7 +89,20 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          node -e "const fs=require('fs');const p=process.env.GITHUB_WORKSPACE+'/app.json';const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[1];fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')" "$VER"
+          # app.json nests the version under "expo" (j.expo.version, NOT j.version) — patching
+          # the root silently left expo.version at 1.0.0 (APK name + "À propos de" showed 1.0.0
+          # on a v0.4.0 release). package.json is patched too so every version source agrees.
+          node -e "
+            const fs=require('fs');
+            const ws=process.env.GITHUB_WORKSPACE;
+            const aj=JSON.parse(fs.readFileSync(ws+'/app.json'));
+            aj.expo.version=process.argv[1];
+            fs.writeFileSync(ws+'/app.json', JSON.stringify(aj,null,2)+'\n');
+            const pj=JSON.parse(fs.readFileSync(ws+'/package.json'));
+            pj.version=process.argv[1];
+            fs.writeFileSync(ws+'/package.json', JSON.stringify(pj,null,2)+'\n');
+          " "$VER"
+          grep '\"version\"' app.json package.json
       # android/ is gitignored (generated): produce it from app.json before building. The local
       # config plugin plugins/with-apk-name.js makes Gradle name the release APK itself,
       # inku-kami-vX.Y.Z.apk from versionName, in the generated android/app/build.gradle.
