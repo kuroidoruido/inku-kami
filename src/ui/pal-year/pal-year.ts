@@ -8,6 +8,7 @@ import { CopyItem } from '../../domain/workflows/copy-item.ts';
 import { EditItem } from '../../domain/workflows/edit-item.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
+import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
@@ -50,7 +51,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
  * startOfYear/endOfYear, defaulting to 01/01/<year> and 31/12/<year> when absent.
  */
 @Component({
-  imports: [Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
+  imports: [DividerComponent, Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
   selector: 'app-pal-year',
   styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
@@ -78,7 +79,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
         </view>
         @for (section of sections(); track section.status) {
           @if (!$first) {
-            <view class="divider" testID="pal-section-divider" />
+            <app-divider testID="pal-section-divider" />
           }
           <pressable
             accessibilityRole="button"
@@ -117,7 +118,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
           }
         }
         @if (sections().length > 0) {
-          <view class="divider" testID="pal-section-divider" />
+          <app-divider testID="pal-section-divider" />
         }
         <view class="add-section">
           <text class="section-title">Ajouter un livre</text>

@@ -1010,9 +1010,10 @@ test('settings: "Implicite tags" section (after Profil) — checkbox reveals the
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
-  // The section sits between "Profil" and "Dépôt"; source has an implicit value in config.json:
-  // its value field is visible and prefilled, the others' are not.
+  // The section sits between "Profil" and "Dépôt", with a divider line between each section.
   expect(screen.getByText('Implicite tags')).toBeTruthy();
+  expect(screen.getAllByTestId('settings-divider')).toHaveLength(4); // 5 sections → 4 dividers
+
   const sourceInput = screen.getByTestId('implicit-tag-input-source') as any;
   await waitFor(() => expect(sourceInput.props.text).toBe('librairie'));
   expect(screen.queryByTestId('implicit-tag-input-language')).toBeNull();

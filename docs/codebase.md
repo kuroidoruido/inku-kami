@@ -66,7 +66,8 @@ src/
 │   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼), back button (Retour) + year picker, resolved pal input + "Ajouter un livre" form (AddItem)
 │   ├── debug/debug.ts          # /debug: the raw tree listing of the repo's target directory (debug mode, from Settings), navbar visible
 │   ├── pal-data.ts             # PalDataStore: the PAL as a signal, reloaded after each sync so the home (kept alive in the native stack) refreshes without relaunch
-│   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit)
+│   ├── divider.ts              # <app-divider>: the shared horizontal divider between sections (home, /pal, /settings, /debug), testID passes through
+│   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit) + itemBarColor (colors.type bar)
 │   ├── pal-status.ts           # STATUS_LABEL: French label per ReadStatus, shared by home, /pal and the move menu
 │   ├── settings/settings.ts    # /settings: Profil + Dépôt (Sync via CommitAndSync) + À propos de (version via AppInfoPort), sticky save button
 │   ├── navigation-bar/navigation-bar.ts  # generic bottom nav bar (NavItem[] input), in app.ts

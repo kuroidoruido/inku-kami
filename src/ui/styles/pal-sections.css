@@ -15,4 +15,4 @@
 .item-meta { font-size: 13px; color: var(--color--text-muted); }
 .item-actions { padding: var(--size--half); }
 .dots { font-size: 18px; color: var(--color--text-muted); }
-.divider { height: 1px; background-color: var(--color--border); margin: 12px 0 0; }
+/* The horizontal divider between sections is the shared <app-divider> (ui/divider.ts). */

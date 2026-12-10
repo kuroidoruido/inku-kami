@@ -1,6 +1,7 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { Pressable, SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
 import type { CommitLine, IntrospectResult } from '../../domain/workflows/introspect.ts';
+import { DividerComponent } from '../divider.ts';
 import { formatDateTime } from '../format-date.ts';
 
 /** The commits section shows this many commits at first; the button reveals 10 more each time. */
@@ -19,7 +20,7 @@ const COMMITS_PAGE = 10;
  * A normal tab route, so the navigation bar stays visible.
  */
 @Component({
-  imports: [Pressable, SafeAreaView, ScrollView, Text, View],
+  imports: [DividerComponent, Pressable, SafeAreaView, ScrollView, Text, View],
   selector: 'app-debug',
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
@@ -28,7 +29,7 @@ const COMMITS_PAGE = 10;
         @for (line of tree().lines; track $index) {
           <text class="tree-line">{{ line }}</text>
         }
-        <view class="divider" />
+        <app-divider />
         <text class="section-title">Commits ({{ tree().commits.length }})</text>
         @if (tree().pendingMessages.length > 0) {
           <view class="commit">
@@ -51,7 +52,7 @@ const COMMITS_PAGE = 10;
             <text class="more-label">Voir 10 commits de plus</text>
           </pressable>
         }
-        <view class="divider" />
+        <app-divider />
         <text class="section-title">Config</text>
         @if (tree().config !== null) {
           <text class="config-raw" testID="debug-config">{{ tree().config }}</text>
@@ -67,7 +68,6 @@ const COMMITS_PAGE = 10;
     .body { flex: 1; padding: 24px; }
     .title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: var(--size--1); }
     .tree-line { font-size: 14px; color: var(--color--text); }
-    .divider { height: 1px; background-color: var(--color--border); margin: var(--size--1) 0; }
     .section-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: var(--size--half); }
     .commit { padding: 4px 0; }
     .commit-head { font-size: 14px; color: var(--color--text); }

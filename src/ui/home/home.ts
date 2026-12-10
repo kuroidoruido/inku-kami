@@ -6,6 +6,7 @@ import { STATUS_TRANSITIONS, type PalItem, type ReadStatus } from '../../domain/
 import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
+import { DividerComponent } from '../divider.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
@@ -25,7 +26,7 @@ type HomeSection = 'READING' | 'TO_READ';
  * ("Déplacer vers <état>", STATUS_TRANSITIONS): the move rewrites the PAL file and syncs.
  */
 @Component({
-  imports: [Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
+  imports: [DividerComponent, Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
   selector: 'app-home',
   styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
@@ -70,7 +71,7 @@ type HomeSection = 'READING' | 'TO_READ';
           }
         }
         @if (reading().length > 0 && toRead().length > 0) {
-          <view class="divider" testID="pal-divider" />
+          <app-divider testID="pal-divider" />
         }
         @if (toRead().length > 0) {
           <pressable

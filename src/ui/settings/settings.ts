@@ -13,6 +13,7 @@ import { SaveImplicitTags, type ImplicitTagKey, type ImplicitTagState } from '..
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
 import { Keyboard } from '@ng-native/device';
+import { DividerComponent } from '../divider.ts';
 import { formatDateTime } from '../format-date.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
@@ -32,7 +33,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
  * the new connection entry.
  */
 @Component({
-  imports: [FormField, Modal, Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View, VisualEffect, RepoFieldsComponent],
+  imports: [DividerComponent, FormField, Modal, Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View, VisualEffect, RepoFieldsComponent],
   selector: 'app-settings',
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }" [style]="screenStyle()">
@@ -52,6 +53,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
           }
         </view>
 
+        <app-divider testID="settings-divider" />
         <view class="section">
           <text class="section-title">Implicite tags</text>
           @for (t of implicitTagDefs; track t.key) {
@@ -75,6 +77,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
           }
         </view>
 
+        <app-divider testID="settings-divider" />
         <view class="section">
           <text class="section-title">Couleurs</text>
           @for (g of colorGroups; track g.key) {
@@ -117,6 +120,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
           }
         </view>
 
+        <app-divider testID="settings-divider" />
         <view class="section">
           <text class="section-title">Dépôt</text>
           <pressable accessibilityRole="button" class="button" [class.button-secondary]="syncBusy()" [disabled]="syncBusy()" (press)="onSync()">
@@ -140,6 +144,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
             [attempted]="attempted()" />
         </view>
 
+        <app-divider testID="settings-divider" />
         <view class="section">
           <text class="section-title">À propos de</text>
           <text class="label">Version</text>
@@ -153,6 +158,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
         </view>
 
         @if (debug()) {
+          <app-divider testID="settings-divider" />
           <view class="section" testID="debug-section">
             <text class="section-title">Développeur</text>
             <pressable accessibilityRole="button" class="button" (press)="openDebug()">
@@ -199,8 +205,10 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
   styles: `
     :host { flex: 1; }
     .sticky-header { padding: 12px 24px 0; }
-    .body { flex: 1; }
-    .section { gap: var(--size--half); padding: var(--size--1) 24px 24px; }
+    /* Horizontal padding on the body (as on home/pal/debug), not on the sections, so the
+       <app-divider> between sections is exactly as wide as on the other screens. */
+    .body { flex: 1; padding: 0 24px; }
+    .section { gap: var(--size--half); padding: var(--size--1) 0 24px; }
     .section-title { font-size: 20px; font-weight: 700; color: var(--color--text); }
     .tag-row { flex-direction: row; align-items: center; justify-content: space-between; }
     .color-row { flex-direction: row; align-items: center; gap: var(--size--half); }
