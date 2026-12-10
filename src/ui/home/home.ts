@@ -7,7 +7,7 @@ import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { PalDataStore } from '../pal-data.ts';
-import { palMetaLine } from '../pal-meta.ts';
+import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
 /** The home shows at most this many TO READ items; "Voir plus" opens the full list on /pal. */
@@ -52,6 +52,7 @@ type HomeSection = 'READING' | 'TO_READ';
           @if (!isCollapsed('READING')) {
             @for (item of reading(); track item.origin.file + ':' + item.origin.line) {
               <view class="item item-row">
+                <view class="item-bar" testID="item-bar" [style]="{ backgroundColor: barColor(item) ?? 'transparent' }" />
                 <view class="item-body">
                   <text class="item-title">{{ item.title }}</text>
                   <text class="item-meta">{{ meta(item) }}</text>
@@ -88,6 +89,7 @@ type HomeSection = 'READING' | 'TO_READ';
           @if (!isCollapsed('TO_READ')) {
             @for (item of toReadPreview(); track item.origin.file + ':' + item.origin.line) {
               <view class="item item-row">
+                <view class="item-bar" testID="item-bar" [style]="{ backgroundColor: barColor(item) ?? 'transparent' }" />
                 <view class="item-body">
                   <text class="item-title">{{ item.title }}</text>
                   <text class="item-meta">{{ meta(item) }}</text>
@@ -214,6 +216,11 @@ export class HomeComponent {
    */
   protected meta(item: PalItem): string {
     return palMetaLine(item, this.implicitSource());
+  }
+
+  /** The left bar's color: the colors.type entry of the item's book type, null when none. */
+  protected barColor(item: PalItem): string | null {
+    return itemBarColor(item, this.current()?.typeColors);
   }
 
   /** "Voir plus": the full current-year PAL on /pal (docs/navigation.md §2.5). */

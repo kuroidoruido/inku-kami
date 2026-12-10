@@ -9,7 +9,7 @@ import { EditItem } from '../../domain/workflows/edit-item.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { formatDateDMY } from '../format-date.ts';
-import { palMetaLine } from '../pal-meta.ts';
+import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
 /** One collapsible section of the full-year view: a status, its French label, its items. */
@@ -96,6 +96,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
           @if (!isCollapsed(section.status)) {
             @for (item of section.items; track item.origin.file + ':' + item.origin.line) {
               <view class="item item-row">
+                <view class="item-bar" testID="item-bar" [style]="{ backgroundColor: barColor(item) ?? 'transparent' }" />
                 <view class="item-body">
                   <text class="item-title">{{ item.title }}</text>
                   <text class="item-meta">{{ meta(item) }}</text>
@@ -373,6 +374,11 @@ export class PalYearComponent {
 
   protected meta(item: PalItem): string {
     return palMetaLine(item, this.current()?.implicitSource ?? null);
+  }
+
+  /** The left bar's color: the colors.type entry of the item's book type, null when none. */
+  protected barColor(item: PalItem): string | null {
+    return itemBarColor(item, this.current()?.typeColors);
   }
 
   /**

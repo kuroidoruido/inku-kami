@@ -28,6 +28,8 @@ export interface PalData {
   startOfYear?: string | null;
   /** The year file's frontmatter `endOfYear` (ISO), null when absent — /pal shows 31/12/<year>. */
   endOfYear?: string | null;
+  /** `colors.type` from config.json — the left-bar color of each book type on the lists. */
+  typeColors?: Record<string, string>;
 }
 
 /**
@@ -72,7 +74,7 @@ export class LoadHome {
   }
 
   private async buildPalData(year: number, current: PalYear | null): Promise<PalData> {
-    const tags = await this.implicitTags();
+    const [tags, colors] = await Promise.all([this.implicitTags(), this.colors()]);
     return {
       year: `${year}`,
       read: current ? itemsOf(current, 'READ') : [],
@@ -82,6 +84,7 @@ export class LoadHome {
       implicitSource: tags['source'] ?? null,
       startOfYear: current?.frontmatter['startOfYear'] ?? null,
       endOfYear: current?.frontmatter['endOfYear'] ?? null,
+      typeColors: colors['type'],
     };
   }
 

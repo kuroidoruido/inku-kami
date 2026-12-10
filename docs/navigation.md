@@ -123,7 +123,10 @@ the title on the left and, on the right, the item count and a triangle (◀ coll
 open); both start open. **À lire** lists only the first 10 items — the header still counts
 them all — and ends with a **Voir plus** button to `/pal` (§2.5). Each item line shows the
 title and, when present, the authors, type and source — the source only when it differs
-from the implicit `source` of `config.json`'s `implicitTags` (`GitService.readImplicitTags`).
+from the implicit `source` of `config.json`'s `implicitTags` (`GitService.readImplicitTags`) —
+with a rounded vertical bar on its left, colored by the book type's `colors.type` entry of
+config.json (`PalData.typeColors`, transparent when the type has no color). The same bar is
+on every book row of `/pal`.
 The PAL year does not coincide with the calendar year (docs/file-format.md §4):
 among `<root>/<year-1..year+1>.md`, the file whose frontmatter `[startOfYear, endOfYear]`
 covers today is used (`coversDate` in `pal/pal.ts`), falling back to the calendar-year

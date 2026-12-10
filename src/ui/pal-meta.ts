@@ -9,3 +9,11 @@ export function palMetaLine(item: PalItem, implicitSource: string | null): strin
   const source = item.source && item.source !== implicitSource ? item.source : '';
   return [item.authors.join(', '), item.type, source].filter((part) => part).join(', ');
 }
+
+/**
+ * The color of an item's left bar (home + /pal lists): the `colors.type` entry of its book
+ * type, or null when the type has no color (the bar is then transparent).
+ */
+export function itemBarColor(item: PalItem, typeColors: Record<string, string> | undefined): string | null {
+  return (item.type && typeColors?.[item.type]) || null;
+}

@@ -52,7 +52,7 @@
 - [ ] Feat: Can see stats on top most read authors (by year + globally)
 - [x] Feat: Can set a color on each book source in settings (used on stats)
 - [x] Feat: Can set a color on each book bought state in settings (used on stats)
-- [ ] Feat: Can see book type color in home/complete view book list
+- [x] Feat: Can see book type color in home/complete view book list
 - [ ] Feat: Can reorder books
 - [ ] Feat: Can have autocompletion on tags
 - [ ] Feat: dev view have raw config.json view

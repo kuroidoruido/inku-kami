@@ -372,6 +372,31 @@ test('home: divider between the two sections; source shown only when not the imp
   expect(screen.queryByText('Ma bibliothèque')).toBeNull();
 });
 
+test('home: each book row has a rounded left bar colored by its type (colors.type), transparent when none', async () => {
+  const year = new Date().getFullYear();
+  const pal = [
+    `# ${year}`,
+    '',
+    '## READING',
+    '',
+    '- Le Halo des Ombres ((roman))',
+    '',
+    '## TO READ',
+    '',
+    '- Sandman Tome 1 ((comics))',
+    '',
+  ].join('\n');
+  const { providers } = mocks({ username: 'Camille', pal, colorTypes: { roman: '#e6194b' } });
+  const palData = await resolvePal(providers);
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
+
+  await waitFor(() => expect(screen.getByText('Le Halo des Ombres')).toBeTruthy());
+  const bars = screen.getAllByTestId('item-bar') as any[];
+  expect(bars).toHaveLength(2); // one per shown book (1 en cours + 1 à lire)
+  expect(bars[0].props.backgroundColor).toBe('#e6194b'); // roman
+  expect(bars[1].props.backgroundColor).toBe('transparent'); // comics: no color set
+});
+
 test('home: Voir plus at the end of À lire navigates to /pal', async () => {
   const year = new Date().getFullYear();
   const pal = [`# ${year}`, '', '## TO READ', '', '- Sandman Tome 1 ((comics)) [auteur = Neil Gaiman]', ''].join('\n');
@@ -550,6 +575,26 @@ test('/pal: all four sections with counts, finis/abandonnés collapsed by defaul
   // Back button goes to /home.
   await user.press(back);
   expect(navigate).toHaveBeenCalledWith(['/home']);
+});
+
+test('/pal: each book row has a left bar colored by its type (colors.type)', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [],
+    abandoned: [],
+    reading: [{ ...palItem('READING', 'Livre en cours', 4), type: 'roman' }],
+    toRead: [palItem('TO_READ', 'Livre à lire', 5)],
+    implicitSource: null,
+    typeColors: { roman: '#00ff00' },
+  };
+  const { providers } = mocks({ username: 'Camille' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+
+  await waitFor(() => expect(screen.getByText('Livre en cours')).toBeTruthy());
+  const bars = screen.getAllByTestId('item-bar') as any[];
+  expect(bars).toHaveLength(2);
+  expect(bars[0].props.backgroundColor).toBe('#00ff00'); // roman
+  expect(bars[1].props.backgroundColor).toBe('transparent'); // no type
 });
 
 test('/pal: without a frontmatter range, the year bounds default to 01/01/<year> and 31/12/<year>', async () => {
