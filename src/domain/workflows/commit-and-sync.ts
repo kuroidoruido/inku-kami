@@ -1,5 +1,4 @@
 import { Injectable, inject } from '@angular/core';
-import { defaultCommitMessage } from '../commit-message.ts';
 import { asPullError, type CommitOutcome, type SyncNowOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
@@ -10,15 +9,15 @@ import { Sync } from './sync.ts';
  * Stage + commit + sync, split in two so the local-first scheduler (write-scheduler.ts) can
  * commit without pushing:
  *
- * - `commitOnly(message?)`: stage every change under the Inku Kami root (the app never
+ * - `commitOnly(message)`: stage every change under the Inku Kami root (the app never
  *   touches the rest of the repo) and commit it — no network. Nothing to commit is not an
  *   error: `committed` is false.
- * - `run(message?)`: `commitOnly` then pull --rebase and push via {@link Sync} — the Sync
+ * - `run(message)`: `commitOnly` then pull --rebase and push via {@link Sync} — the Sync
  *   button and the flush on app hide/startup.
  *
- * `message` names the commit when the caller is a book action (add/move/reorder,
- * commit-message.ts, one line per action); omitted, the default `chore(<rootPath>): update`
- * is used.
+ * `message` is always given by the caller (commit-message.ts): the pending action messages
+ * for a book-action burst, `chore(<rootPath>): update username` for a username change.
+ * There is no default "chore(…): update" anymore.
  */
 @Injectable()
 export class CommitAndSync {
@@ -26,11 +25,11 @@ export class CommitAndSync {
   private readonly store = inject(ConnectionStorePort);
   private readonly sync = inject(Sync);
 
-  async commitOnly(message?: string): Promise<CommitOutcome> {
+  async commitOnly(message: string): Promise<CommitOutcome> {
     const info = await this.store.get();
     const token = await this.store.getToken();
     if (!info || !token) return { ok: false, error: 'io' };
-    const commitMessage = message ?? defaultCommitMessage(info.rootPath);
+    const commitMessage = message;
     try {
       const underRoot = (f: string) => !info.rootPath || f === info.rootPath || f.startsWith(`${info.rootPath}/`);
       const matrix = (await this.git.statusMatrix()).filter((row) => underRoot(row[0]));
@@ -58,7 +57,7 @@ export class CommitAndSync {
     }
   }
 
-  async run(message?: string): Promise<SyncNowOutcome> {
+  async run(message: string): Promise<SyncNowOutcome> {
     const committed = await this.commitOnly(message);
     if (!committed.ok) return { ok: false, error: committed.error };
     try {

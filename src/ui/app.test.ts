@@ -126,7 +126,7 @@ function mocks(overrides?: {
   const toast = { show: vi.fn() };
   const scheduler = {
     record: vi.fn(),
-    flush: vi.fn().mockResolvedValue({ ok: true, committed: false, result: 'up-to-date' }),
+    flush: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
   };
   const navigate = vi.fn();
   const providers = [
@@ -902,26 +902,26 @@ test('settings: empty username is rejected client-side, no save', async () => {
   expect(initUsername.run).not.toHaveBeenCalled();
 });
 
-test('settings: Sync button commits then pulls/pushes and shows the result', async () => {
-  const { commitAndSync, connection, providers } = mocks();
+test('settings: Sync button flushes the scheduler (pending messages committed, then pull/push) and shows the result', async () => {
+  const { scheduler, connection, providers } = mocks();
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
   const user = userEvent.setup();
   await user.press(screen.getByRole('button', { name: 'Sync' }));
 
-  await waitFor(() => expect(commitAndSync.run).toHaveBeenCalled());
+  await waitFor(() => expect(scheduler.flush).toHaveBeenCalled());
   await waitFor(() => expect(screen.getByText(/Synchronisé \(commit envoyé\)/)).toBeTruthy());
 });
 
 test('settings: a successful Sync reloads the PAL store, so the home shows the pulled changes without relaunching', async () => {
-  const { commitAndSync, palData, connection, providers } = mocks();
+  const { scheduler, palData, connection, providers } = mocks();
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
   const user = userEvent.setup();
   await user.press(screen.getByRole('button', { name: 'Sync' }));
-  await waitFor(() => expect(commitAndSync.run).toHaveBeenCalled());
+  await waitFor(() => expect(scheduler.flush).toHaveBeenCalled());
   await waitFor(() => expect(palData.load).toHaveBeenCalledTimes(1));
 });
 

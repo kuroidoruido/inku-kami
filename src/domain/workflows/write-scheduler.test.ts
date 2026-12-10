@@ -68,3 +68,18 @@ test('flush commits NOW (debounce ignored) with all pending messages, then pushe
   await vi.advanceTimersByTimeAsync(0);
   expect(sync.sync).not.toHaveBeenCalled();
 });
+
+test('flush with nothing pending commits NOTHING (never a default chore message) and only pull --rebase + push', async () => {
+  const { scheduler, commitAndSync, sync } = make();
+  const outcome = await scheduler.flush();
+  expect(outcome).toEqual({ ok: true, committed: false, result: 'up-to-date' });
+  expect(commitAndSync.run).not.toHaveBeenCalled();
+  expect(commitAndSync.commitOnly).not.toHaveBeenCalled();
+  expect(sync.sync).toHaveBeenCalledTimes(1); // pull --rebase + push only
+});
+
+test('flush reports a sync failure as such when nothing is pending', async () => {
+  const { scheduler, sync } = make();
+  sync.sync.mockResolvedValue({ ok: false, error: 'network' });
+  await expect(scheduler.flush()).resolves.toEqual({ ok: false, error: 'network' });
+});

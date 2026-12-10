@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addCommitMessage, defaultCommitMessage, moveCommitMessage, reorderCommitMessage } from './commit-message.ts';
+import { addCommitMessage, moveCommitMessage, reorderCommitMessage, updateUsernameCommitMessage } from './commit-message.ts';
 
 test('book action messages: "<year> - add/move/reorder <title>", year from the PAL file', () => {
   expect(addCommitMessage('2026', 'Sandman Tome 1')).toBe('2026 - add Sandman Tome 1');
@@ -10,7 +10,7 @@ test('book action messages: "<year> - add/move/reorder <title>", year from the P
   expect(reorderCommitMessage('2026.md', 'Sandman Tome 1')).toBe('2026 - reorder Sandman Tome 1');
 });
 
-test('defaultCommitMessage stays the conventional chore scoped to the root', () => {
-  expect(defaultCommitMessage('')).toBe('chore(inku-kami): update');
-  expect(defaultCommitMessage('apps/inku-kami')).toBe('chore(apps/inku-kami): update');
+test('updateUsernameCommitMessage is the conventional chore scoped to the root, naming the username change', () => {
+  expect(updateUsernameCommitMessage('')).toBe('chore(inku-kami): update username');
+  expect(updateUsernameCommitMessage('apps/inku-kami')).toBe('chore(apps/inku-kami): update username');
 });

@@ -55,9 +55,10 @@ export class WriteScheduler {
 
   /** The debounced commit: all pending action messages, one line per action; then debounce the push 3 min. */
   private async commitNow(): Promise<void> {
+    if (this.pendingMessages.length === 0) return; // a flush may have committed them already
     const message = this.pendingMessages.join('\n');
     this.pendingMessages = [];
-    const outcome = await this.commitAndSync.commitOnly(message || undefined);
+    const outcome = await this.commitAndSync.commitOnly(message);
     if (!outcome.ok) {
       logError('git.writeScheduler', 'commit failed', { error: outcome.error });
       return;
@@ -78,16 +79,22 @@ export class WriteScheduler {
   }
 
   /**
-   * Commit NOW (debounce ignored) with all pending action messages as the commit message,
-   * then try to push once (pull --rebase + push). Used when the app goes to the background
-   * and at startup. If the commit succeeds but the push fails, the commits stay local and a
-   * later flush/startup pushes them.
+   * The manual Sync button, app hidden/closed/asleep, and startup: if write actions are
+   * pending, commit NOW (debounce ignored) with all their messages as the commit message,
+   * then push once (pull --rebase + push) — never a default "chore(…): update" commit.
+   * With nothing pending, no commit at all: just pull --rebase + push. If the push fails
+   * (network), the commits stay local and a later flush/startup pushes them.
    */
   async flush(): Promise<SyncNowOutcome> {
     clearTimeout(this.commitTimer);
     clearTimeout(this.pushTimer);
-    const message = this.pendingMessages.join('\n');
-    this.pendingMessages = [];
-    return this.commitAndSync.run(message || undefined);
+    if (this.pendingMessages.length > 0) {
+      const message = this.pendingMessages.join('\n');
+      this.pendingMessages = [];
+      return this.commitAndSync.run(message);
+    }
+    const outcome = await this.sync.sync();
+    if (!outcome.ok) return { ok: false, error: outcome.error };
+    return { ok: true, committed: false, result: outcome.result };
   }
 }

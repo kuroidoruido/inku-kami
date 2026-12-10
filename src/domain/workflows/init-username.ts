@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { defaultCommitMessage } from '../commit-message.ts';
+import { updateUsernameCommitMessage } from '../commit-message.ts';
 import type { InitOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
@@ -41,7 +41,7 @@ export class InitUsername {
       await this.git.writeWorkFile(configRel, JSON.stringify(config, null, 2));
 
       await this.git.addFile(configRel);
-      await this.git.commit(defaultCommitMessage(info.rootPath), {
+      await this.git.commit(updateUsernameCommitMessage(info.rootPath), {
         name: info.repoUsername,
         email: `${info.repoUsername}@localhost`,
       });

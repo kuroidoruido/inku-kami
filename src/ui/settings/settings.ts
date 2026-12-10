@@ -5,9 +5,9 @@ import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-
 import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { ToastPort } from '../../domain/ports/toast.port.ts';
-import { CommitAndSync } from '../../domain/workflows/commit-and-sync.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
+import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
 import { Keyboard } from '@ng-native/device';
 import { formatDateTime } from '../format-date.ts';
 import { PalDataStore } from '../pal-data.ts';
@@ -114,7 +114,7 @@ import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
   `,
 })
 export class SettingsComponent extends FormPage {
-  private readonly commitAndSync = inject(CommitAndSync);
+  private readonly scheduler = inject(WriteScheduler);
   private readonly lastSync = inject(LastSync);
   private readonly palData = inject(PalDataStore);
   private readonly saveSettings = inject(SaveSettings);
@@ -206,12 +206,16 @@ export class SettingsComponent extends FormPage {
     this.lastSyncAt.set(await this.lastSync.at());
   })();
 
-  /** Sync button: commit → pull --rebase → push (the CommitAndSync use case). */
+  /**
+   * Sync button: flush the WriteScheduler — pending write actions are committed NOW with
+   * their messages as the commit message (never a default "chore(…): update"), then
+   * pull --rebase → push. With nothing pending, no commit, just the pull --rebase → push.
+   */
   protected async onSync(): Promise<void> {
     this.syncBusy.set(true);
     this.syncError.set(null);
     this.syncResult.set(null);
-    const outcome = await this.commitAndSync.run();
+    const outcome = await this.scheduler.flush();
     this.syncBusy.set(false);
     if (!outcome.ok) {
       this.syncError.set(outcome.error);

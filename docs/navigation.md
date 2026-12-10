@@ -18,7 +18,7 @@ it is a native `<modal>` shown on top of the init screen.
 | `/init` | First-launch form: git repo to use. |
 | `/init/username` | Second step, only for a repo where Inku Kami is not initialized yet: ask the person's display name. |
 | `/home` | Home tab: greeting, then the current year's PAL — "En cours" (READING) and "À lire" (TO READ) sections. |
-| `/settings` | Settings tab: one section per settings group, with a sticky save button at the top. "Profil": change the display name. "Dépôt": a **Sync** button (commit → pull --rebase → push) with, under it, **Dernier sync : yyyy-MM-dd HH:mm** — the committer date of HEAD's newest commit (`LastSync` use case over `GitPort.log`), refreshed after each sync, hidden when the repo has no commit yet — and the repo's connection info as on `/init`; a successful Sync also reloads the PAL into `PalDataStore`, so `/home` (kept alive in the native stack) shows the pulled changes immediately, without relaunching; saving changed repo info reloads the repo (re-clone + new connection entry). "À propos de" (last): the app version from the bundled manifest — the git tag's version in a built APK (CI sets app.json's version from the tag **before** prebuild, so the embedded expoConfig matches). **6 consecutive taps on the version** (within 2 s of each other) toggle debug mode, persisted in the secure store (`inku-kami.debug`); when on, an extra **Développeur** section appears at the end with an **Introspecter** button opening `/debug` — a normal tab route, the navbar stays — showing the raw `tree`-like listing of the repo's target directory (rootPath) via the `Introspect` use case, then a **Commits (n)** section with the commits touching that directory (`GitPort.logPath`, short hash + message), 10 at a time: **Voir 10 commits de plus** appends 10 more until the beginning of the history. |
+| `/settings` | Settings tab: one section per settings group, with a sticky save button at the top. "Profil": change the display name. "Dépôt": a **Sync** button (flush: pending actions committed with their messages → pull --rebase → push) with, under it, **Dernier sync : yyyy-MM-dd HH:mm** — the committer date of HEAD's newest commit (`LastSync` use case over `GitPort.log`), refreshed after each sync, hidden when the repo has no commit yet — and the repo's connection info as on `/init`; a successful Sync also reloads the PAL into `PalDataStore`, so `/home` (kept alive in the native stack) shows the pulled changes immediately, without relaunching; saving changed repo info reloads the repo (re-clone + new connection entry). "À propos de" (last): the app version from the bundled manifest — the git tag's version in a built APK (CI sets app.json's version from the tag **before** prebuild, so the embedded expoConfig matches). **6 consecutive taps on the version** (within 2 s of each other) toggle debug mode, persisted in the secure store (`inku-kami.debug`); when on, an extra **Développeur** section appears at the end with an **Introspecter** button opening `/debug` — a normal tab route, the navbar stays — showing the raw `tree`-like listing of the repo's target directory (rootPath) via the `Introspect` use case, then a **Commits (n)** section with the commits touching that directory (`GitPort.logPath`, short hash + message), 10 at a time: **Voir 10 commits de plus** appends 10 more until the beginning of the history. |
 
 The bottom navigation bar is a custom `<app-navigation-bar>` in the app shell (`app.ts`, below
 the stack outlet) — the native tab bar's height is fixed on Android, this one is not (52 pt).
@@ -98,8 +98,10 @@ On submit:
 
 1. Read `<root>/config.json` if present, merge, and set `username` (plus the `auth.tokenKey`
    reference, see §4). Write `<root>/config.json`.
-2. Commit (default message `chore(inku-kami): update`, or `chore(<rootPath>): update` when the
-   app works in a subfolder — see `file-format.md` §5) then sync with the canonical flow from
+2. Commit with the message `chore(inku-kami): update username`, or
+   `chore(<rootPath>): update username` when the app works in a subfolder
+   (`updateUsernameCommitMessage()` — the app never commits a bare `chore(…): update`
+   anymore) then sync with the canonical flow from
    `file-format.md` §5: **`commit` → `pull --rebase` → `push`** (the pull is a no-op right
    after a fresh clone, but keeping one flow avoids special cases). Push rejected →
    `pull --rebase` and retry once; still rejected → error on the screen, allow retry.
@@ -206,10 +208,12 @@ nothing waits for the network:
   message being the list of the actions' messages (one line each, commit-message.ts);
 - the **push** is debounced **3 min** after the last commit, decoupled from the commit:
   unpushed commits can sit locally for a while (offline-first);
-- when the app is hidden/closed/asleep (`AppState` in ui/app.ts) and at startup, a **flush**
-  commits NOW (debounce ignored) then tries to push once (pull --rebase → push). If the push
-  fails (network), the commits stay local and the next flush/startup retries — no change is
-  lost to the network.
+- the **Sync button** (Settings) and the **flush** when the app is hidden/closed/asleep
+  (`AppState` in ui/app.ts) or at startup commit NOW (debounce ignored) with the pending
+  action messages as the commit message, then push once (pull --rebase → push) — with
+  nothing pending, no commit at all, just the pull --rebase → push, so a bare
+  `chore(…): update` is never committed. If the push fails (network), the commits stay
+  local and the next flush/startup retries — no change is lost to the network.
 
 In the `/debug` view, the commits of the target directory that are NOT on the remote-tracking
 ref yet (local-only) show their head line in orange (`--color--warning`) with a `  (local)`
