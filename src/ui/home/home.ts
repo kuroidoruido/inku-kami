@@ -9,6 +9,7 @@ import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { DividerComponent } from '../divider.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
+import { applyLocalMove } from '../pal-local.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
@@ -231,27 +232,12 @@ export class HomeComponent {
   protected async move(item: PalItem, target: ReadStatus): Promise<void> {
     this.closeMenu();
     this.moveError.set(false);
-    this.applyLocalMove(item, target);
+    const cur = this.current();
+    if (cur) this.current.set(applyLocalMove(cur, item, target, 'bottom'));
     const outcome = await this.moveItem.move(item, target);
     if (!outcome.ok) {
       this.moveError.set(true);
     }
     this.current.set(await this.loadHome.pal());
-  }
-
-  /** Optimistic move: the item leaves its status list and lands at the end of the target's. */
-  private applyLocalMove(item: PalItem, target: ReadStatus): void {
-    const cur = this.current();
-    if (!cur) return;
-    const isItem = (i: PalItem) => i.origin.file === item.origin.file && i.origin.line === item.origin.line;
-    const moved: PalItem = { ...item, status: target };
-    const append = (list: PalItem[]) => [...list.filter((i) => !isItem(i)), moved];
-    this.current.set({
-      ...cur,
-      read: target === 'READ' ? append(cur.read) : cur.read.filter((i) => !isItem(i)),
-      abandoned: target === 'ABANDONED' ? append(cur.abandoned) : cur.abandoned.filter((i) => !isItem(i)),
-      reading: target === 'READING' ? append(cur.reading) : cur.reading.filter((i) => !isItem(i)),
-      toRead: target === 'TO_READ' ? append(cur.toRead) : cur.toRead.filter((i) => !isItem(i)),
-    });
   }
 }

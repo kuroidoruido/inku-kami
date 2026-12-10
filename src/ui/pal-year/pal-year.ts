@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router } from '@angular/router';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect } from '@ng-native/components';
 import { Keyboard } from '@ng-native/device';
-import { type PalItem, parsePal, type ReadStatus, STATUS_TRANSITIONS } from '../../domain/pal.ts';
+import { type PalItem, type ReadStatus, STATUS_TRANSITIONS } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
 import { CopyItem } from '../../domain/workflows/copy-item.ts';
 import { EditItem } from '../../domain/workflows/edit-item.ts';
@@ -11,6 +11,7 @@ import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
+import { applyLocalAdd, applyLocalMove } from '../pal-local.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
@@ -413,22 +414,12 @@ export class PalYearComponent {
     if (!pal || !text || this.addBusy()) return;
     this.addBusy.set(true);
     this.addError.set(false);
-    this.applyLocalAdd(text, position);
+    this.current.set(applyLocalAdd(pal, text, position));
     this.newItem.set('');
     const outcome = await this.addItem.run(Number(pal.year), text, position);
     this.addBusy.set(false);
     if (!outcome.ok) this.addError.set(true);
     this.current.set(await this.loadHome.palFor(Number(pal.year)));
-  }
-
-  /** Optimistic add: parse the typed line and put the item at the top or end of the à lire list. */
-  private applyLocalAdd(text: string, position: 'top' | 'bottom'): void {
-    const cur = this.current();
-    if (!cur) return;
-    const parsed = parsePal(`## TO READ\n\n- ${text}\n`, `${cur.year}.md`);
-    const item = parsed.items[0];
-    if (!item) return;
-    this.current.set({ ...cur, toRead: position === 'top' ? [item, ...cur.toRead] : [...cur.toRead, item] });
   }
 
   /** The item whose ⋮ menu is open, null when the menu is closed; set when a move fails. */
@@ -497,7 +488,7 @@ export class PalYearComponent {
     const pal = this.current();
     this.closeMenu();
     this.moveError.set(false);
-    this.applyLocalMove(item, target, position);
+    if (pal) this.current.set(applyLocalMove(pal, item, target, position));
     const outcome = await this.moveItem.move(item, target, position);
     if (!outcome.ok) this.moveError.set(true);
     if (pal) this.current.set(await this.loadHome.palFor(Number(pal.year)));
@@ -551,24 +542,5 @@ export class PalYearComponent {
     }
     this.closeEdit();
     this.current.set(await this.loadHome.palFor(Number(pal.year)));
-  }
-
-  /** Optimistic move: the item leaves its status list and lands at the top or end of the target's. */
-  private applyLocalMove(item: PalItem, target: ReadStatus, position: 'top' | 'bottom'): void {
-    const cur = this.current();
-    if (!cur) return;
-    const isItem = (i: PalItem) => i.origin.file === item.origin.file && i.origin.line === item.origin.line;
-    const moved: PalItem = { ...item, status: target };
-    const place = (list: PalItem[]) => {
-      const rest = list.filter((i) => !isItem(i));
-      return position === 'top' ? [moved, ...rest] : [...rest, moved];
-    };
-    this.current.set({
-      ...cur,
-      read: target === 'READ' ? place(cur.read) : cur.read.filter((i) => !isItem(i)),
-      abandoned: target === 'ABANDONED' ? place(cur.abandoned) : cur.abandoned.filter((i) => !isItem(i)),
-      reading: target === 'READING' ? place(cur.reading) : cur.reading.filter((i) => !isItem(i)),
-      toRead: target === 'TO_READ' ? place(cur.toRead) : cur.toRead.filter((i) => !isItem(i)),
-    });
   }
 }

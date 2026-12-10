@@ -68,6 +68,8 @@ src/
 │   ├── pal-data.ts             # PalDataStore: the PAL as a signal, reloaded after each sync so the home (kept alive in the native stack) refreshes without relaunch
 │   ├── divider.ts              # <app-divider>: the shared horizontal divider between sections (home, /pal, /settings, /debug), testID passes through
 │   ├── pal-item-row.ts         # <app-pal-item-row>: the shared PAL book row (color bar + title + meta + optional dates line + ⋮ actions output), used by home and pal-year
+│   ├── pal-local.ts            # pure optimistic local PAL updates shared by home and /pal (no Angular): applyLocalMove(pal, item, target, top|bottom) + applyLocalAdd(pal, text, top|bottom, parsePal on a synthetic '## TO READ' source)
+│   ├── pal-local.test.ts       # Node unit tests for the optimistic local move/add helpers
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit) + itemBarColor (colors.type bar)
 │   ├── pal-status.ts           # STATUS_LABEL: French label per ReadStatus, shared by home, /pal and the move menu
 │   ├── settings/settings.ts    # /settings: Profil + Dépôt (Sync via CommitAndSync) + À propos de (version via AppInfoPort), sticky save button
