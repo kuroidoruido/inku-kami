@@ -173,6 +173,22 @@ export function withoutEndedTag(source: string, lineNo: number): string {
 }
 
 /**
+ * Replace the content of the item on line `lineNo` (1-based) with `text` — the "Modifier" edit
+ * of a book. `text` is the PAL line WITHOUT the leading "- " (the dash is re-added here; a
+ * text that already starts with "-" is kept as-is). Returns the new file source, or null
+ * when `lineNo` is not a list-item line. Pure.
+ */
+export function replaceItemLine(source: string, lineNo: number, text: string): string | null {
+  const lines = source.split('\n');
+  const idx = lineNo - 1;
+  if (idx < 0 || idx >= lines.length || !/^\s*-\s+/.test(lines[idx])) return null;
+  const trimmed = text.trim();
+  const body = trimmed.startsWith('-') ? trimmed : `- ${trimmed}`;
+  lines[idx] = body;
+  return lines.join('\n');
+}
+
+/**
  * Add one item to a status section ("Ajouter un livre" on /pal): at the TOP of the section's
  * list ("en haut de la pile") or at its END ("en bas de la pile"); the section is created at
  * the end of the file when absent. `text` is the PAL line WITHOUT the leading "- " — the dash

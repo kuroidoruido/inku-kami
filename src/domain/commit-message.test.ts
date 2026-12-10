@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addCommitMessage, moveCommitMessage, reorderCommitMessage, updateUsernameCommitMessage } from './commit-message.ts';
+import { addCommitMessage, moveCommitMessage, reorderCommitMessage, updateCommitMessage, updateUsernameCommitMessage } from './commit-message.ts';
 
 test('book action messages: "<year> - add/move/reorder <title>", year from the PAL file', () => {
   expect(addCommitMessage('2026', 'Sandman Tome 1')).toBe('2026 - add Sandman Tome 1');
@@ -8,6 +8,7 @@ test('book action messages: "<year> - add/move/reorder <title>", year from the P
   expect(moveCommitMessage('2026.md', 'Sandman Tome 1', 'ABANDONED')).toBe('2026 - move Sandman Tome 1 to abandoned');
   expect(moveCommitMessage('2026.md', 'Sandman Tome 1', 'TO_READ')).toBe('2026 - move Sandman Tome 1 to to read');
   expect(reorderCommitMessage('2026.md', 'Sandman Tome 1')).toBe('2026 - reorder Sandman Tome 1');
+  expect(updateCommitMessage('2026.md', 'Sandman Tome 1')).toBe('2026 - update Sandman Tome 1');
 });
 
 test('updateUsernameCommitMessage is the conventional chore scoped to the root, naming the username change', () => {

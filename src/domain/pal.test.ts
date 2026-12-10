@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addItemToStatus, coversDate, isoDateLocal, itemsOf, moveItem, moveItemToStatus, parsePal, withoutEndedTag, withEndedTag, withStartedTag } from './pal.ts';
+import { addItemToStatus, coversDate, isoDateLocal, itemsOf, moveItem, moveItemToStatus, parsePal, replaceItemLine, withoutEndedTag, withEndedTag, withStartedTag } from './pal.ts';
 
 const EXAMPLE = `---
 startOfYear: 2026-03-01
@@ -162,6 +162,20 @@ test('withoutEndedTag is a no-op when there is no ended tag or the line is not a
   expect(withoutEndedTag(src, 3)).toBe(src);
   expect(withoutEndedTag(src, 1)).toBe(src); // header
   expect(withoutEndedTag(src, 99)).toBe(src); // out of range
+});
+
+test('replaceItemLine replaces the item line content, re-adding the dash', () => {
+  const src = ['## TO READ', '', '- A ((roman)) [auteur = X]', '- B ((manga))', ''].join('\n');
+  expect(replaceItemLine(src, 3, 'A ((BD)) [auteur = Y]')).toBe(
+    ['## TO READ', '', '- A ((BD)) [auteur = Y]', '- B ((manga))', ''].join('\n'),
+  );
+  // A text that already starts with a dash is kept as-is.
+  expect(replaceItemLine(src, 4, '- B ((manga)) [[neuf]]')).toBe(
+    ['## TO READ', '', '- A ((roman)) [auteur = X]', '- B ((manga)) [[neuf]]', ''].join('\n'),
+  );
+  // Non-item lines are rejected.
+  expect(replaceItemLine(src, 1, 'X')).toBeNull();
+  expect(replaceItemLine(src, 99, 'X')).toBeNull();
 });
 
 test('isoDateLocal formats a local date as yyyy-MM-dd', () => {

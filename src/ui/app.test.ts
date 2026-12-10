@@ -6,6 +6,7 @@ import { Subject } from 'rxjs';
 import { greetingAt } from '../domain/greeting.ts';
 import { AddItem } from '../domain/workflows/add-item.ts';
 import { CopyItem } from '../domain/workflows/copy-item.ts';
+import { EditItem } from '../domain/workflows/edit-item.ts';
 import type { ConnectionInfo } from '../domain/connection.ts';
 import { AppInfoPort } from '../domain/ports/app-info.port.ts';
 import { ClockPort } from '../domain/ports/clock.port.ts';
@@ -83,6 +84,10 @@ function mocks(overrides?: {
   const copyItem = {
     run: vi.fn().mockResolvedValue({ ok: true }),
   };
+  const editItem = {
+    lineOf: vi.fn().mockResolvedValue('Livre fini ((roman)) [auteur = X]'),
+    run: vi.fn().mockResolvedValue({ ok: true }),
+  };
   // The post-sync PAL refresh channel: data starts null (the resolved pal input is the initial value).
   const palData = {
     data: signal<PalData | null>(null),
@@ -138,6 +143,7 @@ function mocks(overrides?: {
     { provide: LastSync, useValue: lastSync },
     { provide: AddItem, useValue: addItem },
     { provide: CopyItem, useValue: copyItem },
+    { provide: EditItem, useValue: editItem },
     { provide: PalDataStore, useValue: palData },
     { provide: ToastPort, useValue: toast },
     { provide: WriteScheduler, useValue: scheduler },
@@ -152,7 +158,7 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, palData, toast, scheduler, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, editItem, palData, toast, scheduler, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -674,7 +680,7 @@ test('/pal: "Ajouter en haut de la pile" passes position top; a failed add shows
   await waitFor(() => expect(screen.getByTestId('add-item-error')).toBeTruthy());
 });
 
-test('/pal: the ⋮ menu of a fini item (only one, so no position move) is just "Remettre à En cours/À lire", with no separator', async () => {
+test('/pal: the ⋮ menu of a fini item (only one, so no position move) offers "Remettre à En cours/À lire", copy and "Modifier"', async () => {
   const palData: PalData = {
     year: '2026',
     read: [palItem('READ', 'Livre fini', 1)],
@@ -696,8 +702,8 @@ test('/pal: the ⋮ menu of a fini item (only one, so no position move) is just 
   expect(screen.queryByRole('button', { name: /^Déplacer vers/ })).toBeNull();
   expect(screen.getByRole('button', { name: 'Remettre à En cours' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Remettre à À lire' })).toBeTruthy();
-  // Last group, after one separator (reset group + copy group).
-  expect(screen.getAllByTestId('menu-sep')).toHaveLength(1);
+  // Last groups, after one separator each (reset group + copy group + edit group).
+  expect(screen.getAllByTestId('menu-sep')).toHaveLength(2);
   const copy = screen.getByRole('button', { name: 'Copier dans le presse-papier' });
   await user.press(copy);
   expect(copyItem.run).toHaveBeenCalledWith(expect.objectContaining({ title: 'Livre fini', status: 'READ' }));
@@ -710,6 +716,42 @@ test('/pal: the ⋮ menu of a fini item (only one, so no position move) is just 
   await waitFor(() => expect(screen.getByRole('button', { name: /À lire, 2/ })).toBeTruthy());
   resolveMove({ ok: true, committed: true, result: 'up-to-date' });
   await waitFor(() => expect(screen.queryByTestId('move-error')).toBeNull());
+});
+
+test('/pal: "Modifier" opens a modal prefilled with the raw PAL line; "Enregistrer" saves the edit', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [palItem('READ', 'Livre fini', 1)],
+    abandoned: [],
+    reading: [palItem('READING', 'Livre en cours', 4)],
+    toRead: [],
+    implicitSource: null,
+  };
+  const { editItem, providers } = mocks({ username: 'Camille' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: /Finis, 1/ }));
+  await user.press(screen.getByRole('button', { name: 'Actions pour Livre fini' }));
+  await user.press(screen.getByRole('button', { name: 'Modifier' }));
+
+  // The modal's field is prefilled with the item's raw PAL line (without the dash).
+  const input = screen.getByTestId('edit-item-input') as any;
+  await waitFor(() => expect(input.props.text).toBe('Livre fini ((roman)) [auteur = X]'));
+  expect(editItem.lineOf).toHaveBeenCalledWith(expect.objectContaining({ title: 'Livre fini', status: 'READ' }));
+
+  await user.clear(input);
+  await user.type(input, 'Livre fini - Edition collector ((roman)) [auteur = X]');
+  await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
+
+  await waitFor(() =>
+    expect(editItem.run).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Livre fini', status: 'READ' }),
+      'Livre fini - Edition collector ((roman)) [auteur = X]',
+    ),
+  );
+  // The modal closed after a successful save.
+  await waitFor(() => expect(screen.queryByTestId('edit-item-input')).toBeNull());
 });
 
 test('/pal: the ⋮ menu orders position moves, a separator, then "Déplacer vers <état>"; haut hidden for the first item, bas for the last', async () => {
@@ -732,8 +774,8 @@ test('/pal: the ⋮ menu orders position moves, a separator, then "Déplacer ver
   expect(screen.getByRole('button', { name: 'Déplacer vers Finis' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Déplacer vers Abandonnés' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Remettre à En cours' })).toBeNull();
-  // Three groups (position, transitions, copy): two separators, none at the ends.
-  expect(screen.getAllByTestId('menu-sep')).toHaveLength(2);
+  // Four groups (position, transitions, copy, edit): three separators, none at the ends.
+  expect(screen.getAllByTestId('menu-sep')).toHaveLength(3);
   expect(screen.getByRole('button', { name: 'Copier dans le presse-papier' })).toBeTruthy();
   await user.press(screen.getByRole('button', { name: 'Fermer' }));
 

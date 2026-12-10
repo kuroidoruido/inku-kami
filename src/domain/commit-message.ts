@@ -41,6 +41,11 @@ export function reorderCommitMessage(file: string, title: string): string {
   return `${yearOf(file)} - reorder ${title}`;
 }
 
+/** `<year> - update <title>` — the "Modifier" edit of a book (`title` = the title AFTER the edit). */
+export function updateCommitMessage(file: string, title: string): string {
+  return `${yearOf(file)} - update ${title}`;
+}
+
 /**
  * The username change's commit message: a conventional-commit `chore` scoped to the Inku
  * Kami root inside the repo — `chore(inku-kami): update username` at the repo root,

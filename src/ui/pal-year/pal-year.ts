@@ -5,6 +5,7 @@ import { Keyboard } from '@ng-native/device';
 import { parsePal, STATUS_TRANSITIONS, type PalItem, type ReadStatus } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
 import { CopyItem } from '../../domain/workflows/copy-item.ts';
+import { EditItem } from '../../domain/workflows/edit-item.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { formatDateDMY } from '../format-date.ts';
@@ -21,10 +22,11 @@ interface PalSection {
 /** The statuses in display order: finis, abandonnés, en cours, à lire (labels: pal-status.ts). */
 const SECTIONS: readonly ReadStatus[] = ['READ', 'ABANDONED', 'READING', 'TO_READ'];
 
-/** One entry of a book's ⋮ menu: a move action, the copy action, or a separator between groups. */
+/** One entry of a book's ⋮ menu: a move action, the copy action, the edit action, or a separator. */
 type MoveMenuEntry =
   | { readonly kind: 'item'; readonly label: string; readonly target: ReadStatus; readonly position: 'top' | 'bottom' }
   | { readonly kind: 'copy'; readonly label: string }
+  | { readonly kind: 'edit'; readonly label: string }
   | { readonly kind: 'sep' };
 
 /**
@@ -193,10 +195,47 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
                 >
                   <text class="menu-item-label">{{ opt.label }}</text>
                 </pressable>
+              } @else if (opt.kind === 'edit') {
+                <pressable
+                  accessibilityRole="button"
+                  class="menu-item"
+                  [accessibilityLabel]="opt.label"
+                  (press)="openEdit(item)"
+                >
+                  <text class="menu-item-label">{{ opt.label }}</text>
+                </pressable>
               } @else {
                 <view class="menu-sep" testID="menu-sep" />
               }
             }
+          </view>
+        }
+      </modal>
+
+      <modal [visible]="editFor() !== null" transparent animationType="fade" (requestClose)="closeEdit()">
+        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeEdit()">
+          <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
+        </pressable>
+        @if (editFor(); as item) {
+          <view class="edit-card">
+            <text class="menu-title">Modifier : {{ item.title }}</text>
+            <text-input
+              class="add-input"
+              testID="edit-item-input"
+              [(value)]="editText"
+              accessibilityLabel="Ligne PAL du livre, sans le tiret"
+            />
+            @if (editError()) {
+              <text class="error" testID="edit-item-error">La modification a échoué, réessaie.</text>
+            }
+            <pressable
+              accessibilityRole="button"
+              class="add-button"
+              [disabled]="editBusy() || !editText().trim()"
+              (press)="saveEdit(item)"
+            >
+              <text class="add-label">Enregistrer</text>
+            </pressable>
           </view>
         }
       </modal>
@@ -236,6 +275,13 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
       background-color: var(--color--surface);
       border: 1px solid var(--color--border-strong);
     }
+    /* The "Modifier" modal: same card as the move menu, with the PAL-line field + save button. */
+    .edit-card {
+      position: absolute; top: 25%; left: 24px; right: 24px;
+      gap: 8px; padding: 12px; border-radius: 14px;
+      background-color: var(--color--surface);
+      border: 1px solid var(--color--border-strong);
+    }
     .add-section { gap: var(--size--half); padding-top: 12px; margin-bottom: var(--size--1); }
     .add-input {
       padding: 12px; border-radius: 10px;
@@ -254,6 +300,7 @@ export class PalYearComponent {
   private readonly addItem = inject(AddItem);
   private readonly moveItem = inject(MoveItem);
   private readonly copyItem = inject(CopyItem);
+  private readonly editItem = inject(EditItem);
   private readonly keyboard = inject(Keyboard);
 
   /**
@@ -413,8 +460,9 @@ export class PalYearComponent {
    * each only when the item is not already first/last of it — then the state transitions
    * "Déplacer vers <état>" (STATUS_TRANSITIONS, as on the home, landing at the end of the
    * target section), then on Finis/Abandonnés only "Remettre à En cours"/"Remettre à À lire"
-   * (top of the reading / to-read list), and last "Copier dans le presse-papier" (the raw PAL
-   * line without the dash, to paste into the "Ajouter un livre" field). Groups are separated
+   * (top of the reading / to-read list), then "Copier dans le presse-papier" (the raw PAL
+   * line without the dash, to paste into the "Ajouter un livre" field), and last the
+   * "Modifier" group opening the edit modal. Groups are separated
    * by one horizontal trait, and empty groups vanish with their trait: never a trait at the
    * start/end or two in a row.
    */
@@ -440,8 +488,9 @@ export class PalYearComponent {
           ]
         : [];
     const copyGroup: MoveMenuEntry[] = [{ kind: 'copy', label: 'Copier dans le presse-papier' }];
+    const editGroup: MoveMenuEntry[] = [{ kind: 'edit', label: 'Modifier' }];
     const entries: MoveMenuEntry[] = [];
-    for (const group of [positionGroup, transitionGroup, resetGroup, copyGroup].filter((g) => g.length > 0)) {
+    for (const group of [positionGroup, transitionGroup, resetGroup, copyGroup, editGroup].filter((g) => g.length > 0)) {
       if (entries.length > 0) entries.push({ kind: 'sep' });
       entries.push(...group);
     }
@@ -471,6 +520,47 @@ export class PalYearComponent {
   protected async copyLine(item: PalItem): Promise<void> {
     this.closeMenu();
     await this.copyItem.run(item);
+  }
+
+  /** The item being edited in the "Modifier" modal, null when closed; the field's PAL line. */
+  protected readonly editFor = signal<PalItem | null>(null);
+  protected readonly editText = signal('');
+  protected readonly editBusy = signal(false);
+  protected readonly editError = signal(false);
+
+  /** "Modifier": open the edit modal, the field prefilled with the item's raw PAL line (no dash). */
+  protected async openEdit(item: PalItem): Promise<void> {
+    this.closeMenu();
+    const line = await this.editItem.lineOf(item);
+    if (line === null) return;
+    this.editText.set(line);
+    this.editError.set(false);
+    this.editFor.set(item);
+  }
+
+  protected closeEdit(): void {
+    this.editFor.set(null);
+  }
+
+  /**
+   * "Enregistrer" of the edit modal: replace the item's line in its PAL file (EditItem → the
+   * pending change "<year> - update <new title>" → debounced commit → push). The year's PAL is
+   * reloaded when the write ends; a failure shows the error line.
+   */
+  protected async saveEdit(item: PalItem): Promise<void> {
+    const pal = this.current();
+    const text = this.editText().trim();
+    if (!pal || !text || this.editBusy()) return;
+    this.editBusy.set(true);
+    this.editError.set(false);
+    const outcome = await this.editItem.run(item, text);
+    this.editBusy.set(false);
+    if (!outcome.ok) {
+      this.editError.set(true);
+      return;
+    }
+    this.closeEdit();
+    this.current.set(await this.loadHome.palFor(Number(pal.year)));
   }
 
   /** Optimistic move: the item leaves its status list and lands at the top or end of the target's. */

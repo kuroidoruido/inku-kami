@@ -41,6 +41,7 @@ src/
 │       ├── write-scheduler.test.ts  # Node tests (fake timers) for the debounces and the flush
 │       ├── copy-item.ts        # "Copier dans le presse-papier": the item's raw PAL line (no dash) onto the clipboard, no commit
 │       ├── copy-item.test.ts   # Node tests for CopyItem against fake ports
+│       ├── edit-item.ts        # "Modifier": lineOf reads the raw PAL line (no dash) for the edit modal; run replaces the line (replaceItemLine) and records "<year> - update <new title>"
 │       ├── init-username.ts    # config.json read/merge/write + commit → pull --rebase → push (retry once); readUsername
 │       ├── introspect.ts       # Introspect: the tree listing of the repo's rootPath directory (listWorkFiles + treeLines) + its commits (logPath, short hash + message) — the /debug view
 │       ├── last-sync.ts        # LastSync: committer date of HEAD's newest commit (GitPort.log), null when no commit — the "Dernier sync" line of /settings

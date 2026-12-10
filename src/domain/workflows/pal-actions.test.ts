@@ -5,6 +5,7 @@ import { ClockPort } from '../ports/clock.port.ts';
 import { GitPort } from '../ports/git.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { AddItem } from './add-item.ts';
+import { EditItem } from './edit-item.ts';
 import { MoveItem } from './move-item.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 import type { PalItem } from '../pal.ts';
@@ -32,6 +33,7 @@ function make(palSource: string = PAL) {
   const providers = [
     MoveItem,
     AddItem,
+    EditItem,
     { provide: GitPort, useValue: git },
     { provide: ConnectionStorePort, useValue: store },
     { provide: WriteScheduler, useValue: scheduler },
@@ -41,6 +43,7 @@ function make(palSource: string = PAL) {
   return {
     moveItem: injector.get(MoveItem),
     addItem: injector.get(AddItem),
+    editItem: injector.get(EditItem),
     scheduler,
     git,
   };
@@ -147,4 +150,21 @@ test('AddItem records "<year> - add <title>" with the title parsed from the type
   const { addItem, scheduler } = make();
   await addItem.run(2026, 'One Piece Tome 9 ((manga)) [auteur = Eiichiro Oda]', 'bottom');
   expect(scheduler.record).toHaveBeenCalledWith('2026 - add One Piece Tome 9');
+});
+
+test('EditItem replaces the line and records "<year> - update <title>" with the title AFTER the edit', async () => {
+  const { editItem, scheduler, git } = make();
+  await expect(
+    editItem.run(SANDMAN, 'Sandman Tome 1 - Edition collector ((comics)) [auteur = Neil Gaiman] [note = 5/5]'),
+  ).resolves.toEqual({ ok: true });
+  const written = git.writeWorkFile.mock.calls[0][1] as string;
+  expect(written).toContain('- Sandman Tome 1 - Edition collector ((comics)) [auteur = Neil Gaiman] [note = 5/5]');
+  expect(written).not.toContain('- Sandman Tome 1 ((comics))');
+  // The recorded message names the NEW title.
+  expect(scheduler.record).toHaveBeenCalledWith('2026 - update Sandman Tome 1 - Edition collector');
+});
+
+test('EditItem.lineOf returns the raw PAL line without the dash', async () => {
+  const { editItem } = make();
+  await expect(editItem.lineOf(SANDMAN)).resolves.toBe('Sandman Tome 1 ((comics)) [auteur = Neil Gaiman]');
 });

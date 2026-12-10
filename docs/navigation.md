@@ -176,7 +176,11 @@ landing at the end of the target section), then on **Finis**/**Abandonnés** onl
 En cours** / **Remettre à À lire** (top of the reading / to-read list), and last **Copier dans le
 presse-papier** — the item's raw PAL line as written in the file, without the leading "- "
 (`CopyItem` use case over `ClipboardPort`/expo-clipboard, no commit), ready to paste into the
-"Ajouter un livre" field. The move rewrites the PAL file,
+"Ajouter un livre" field, and last a **Modifier** group opening an edit modal: a text field
+prefilled with the item's raw PAL line (without the dash, `EditItem.lineOf`) and an
+**Enregistrer** button (`EditItem.run` replaces the line via `replaceItemLine` and records the
+pending change `<year> - update <title>` with the title AFTER the edit, then the year is
+reloaded). The move rewrites the PAL file,
 commits and syncs (`MoveItem` with a top/bottom position), shows optimistically, and reloads
 the year when the sync ends; a failure shows an error line.
 

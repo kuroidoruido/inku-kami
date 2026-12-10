@@ -41,7 +41,7 @@
 - [x] Feat: Show started/ended date on complete view
 - [x] Fix: commit name on manual sync
 - [x] Fix: app version
-- [ ] Feat: Can edit a book entry
+- [x] Feat: Can edit a book entry
 - [ ] Feat: Can define implicit tags
 - [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)
 - [ ] Feat: Can see stats by year or globally on book type

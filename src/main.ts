@@ -26,6 +26,7 @@ import { AddItem } from './domain/workflows/add-item.ts';
 import { CloneRepo } from './domain/workflows/clone-repo.ts';
 import { CommitAndSync } from './domain/workflows/commit-and-sync.ts';
 import { CopyItem } from './domain/workflows/copy-item.ts';
+import { EditItem } from './domain/workflows/edit-item.ts';
 import { InitUsername } from './domain/workflows/init-username.ts';
 import { Introspect } from './domain/workflows/introspect.ts';
 import { LastSync } from './domain/workflows/last-sync.ts';
@@ -62,6 +63,7 @@ const mountOptions = () => ({
     AddItem,
     CloneRepo,
     CopyItem,
+    EditItem,
     Sync,
     CommitAndSync,
     InitUsername,
