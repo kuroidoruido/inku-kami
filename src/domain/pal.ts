@@ -122,17 +122,53 @@ export function isoDateLocal(d: Date): string {
 }
 
 /**
- * The "à lire → en cours" rule: append ` [started = <isoDate>]` to the item on line `lineNo`
- * (1-based). When the line already has a `started` tag it is left untouched — never overwrite
- * a started date on a mistaken move. Returns the source unchanged when `lineNo` is not a
- * list-item line. Pure.
+ * Set `[<key> = <isoDate>]` on the item line `lineNo` (1-based): replace the existing tag when
+ * `overwrite` (the "en cours → finis" `ended` rule), leave the line untouched when the tag is
+ * already there and `overwrite` is false (the "à lire → en cours" `started` rule — never erase
+ * a started date on a mistaken move). Appends the tag at the end of the line when absent.
+ * Returns the source unchanged when `lineNo` is not a list-item line. Pure.
  */
-export function withStartedTag(source: string, lineNo: number, isoDate: string): string {
+function setDateTag(source: string, lineNo: number, key: 'started' | 'ended', isoDate: string, overwrite: boolean): string {
   const lines = source.split('\n');
   const idx = lineNo - 1;
   if (idx < 0 || idx >= lines.length || !/^\s*-\s+/.test(lines[idx])) return source;
-  if (/\[\s*started\s*=/.test(lines[idx])) return source;
-  lines[idx] = `${lines[idx].replace(/\s+$/, '')} [started = ${isoDate}]`;
+  const tag = new RegExp(`\\[\\s*${key}\\s*=[^\\]]*\\]`);
+  if (tag.test(lines[idx])) {
+    if (!overwrite) return source;
+    lines[idx] = lines[idx].replace(tag, `[${key} = ${isoDate}]`);
+  } else {
+    lines[idx] = `${lines[idx].replace(/\s+$/, '')} [${key} = ${isoDate}]`;
+  }
+  return lines.join('\n');
+}
+
+/**
+ * The "à lire → en cours" rule: append ` [started = <isoDate>]` to the item on line `lineNo`
+ * (1-based). When the line already has a `started` tag it is left untouched — never overwrite
+ * a started date on a mistaken move. Pure.
+ */
+export function withStartedTag(source: string, lineNo: number, isoDate: string): string {
+  return setDateTag(source, lineNo, 'started', isoDate, false);
+}
+
+/**
+ * The "en cours → finis" rule: set ` [ended = <isoDate>]` on the item on line `lineNo`
+ * (1-based), REPLACING an existing `ended` tag (a re-read updates the finish date). Pure.
+ */
+export function withEndedTag(source: string, lineNo: number, isoDate: string): string {
+  return setDateTag(source, lineNo, 'ended', isoDate, true);
+}
+
+/**
+ * The "→ abandonné" rule: remove the `ended` tag from the item on line `lineNo` (1-based) —
+ * an abandoned book has no finish date. No `ended` tag → the source is unchanged. Returns the
+ * source unchanged when `lineNo` is not a list-item line. Pure.
+ */
+export function withoutEndedTag(source: string, lineNo: number): string {
+  const lines = source.split('\n');
+  const idx = lineNo - 1;
+  if (idx < 0 || idx >= lines.length || !/^\s*-\s+/.test(lines[idx])) return source;
+  lines[idx] = lines[idx].replace(/\s*\[\s*ended\s*=[^\]]*\]/, '');
   return lines.join('\n');
 }
 

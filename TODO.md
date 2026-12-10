@@ -36,9 +36,11 @@
 - [x] Feat: Sync in background on startup
 - [ ] CI: apk signature
 - [x] Feat: Show start/end year date on complete view
-- [ ] Fix: Add ended tag when pass to state Read / Abandoned
+- [x] Fix: Add ended tag when pass to state Read / Abandoned
 - [x] Fix: Add started tag when pass to state Reading
 - [ ] Feat: Show started/ended date on complete view
+- [ ] Fix: commit name on manual sync
+- [ ] Fix: app version
 - [ ] Feat: Can edit a book entry
 - [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)
 - [ ] Feat: Can define implicit tags

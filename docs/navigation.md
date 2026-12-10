@@ -138,7 +138,7 @@ to `READING` (à lire → en cours, or "Remettre à En cours" from finis/abandon
 the line with `[started = <today>]` when it has none (`yyyy-MM-dd`, local date via the
 ClockPort; an existing `started` tag is never overwritten — `withStartedTag` in `pal.ts`).
 An en cours → finis move sets `[ended = <today>]`, replacing an existing `ended` tag
-(`withEndedTag`). The item moves
+(`withEndedTag`); a move to abandonné removes an existing `ended` tag (`withoutEndedTag`). The item moves
 visually **immediately** (optimistic local update of the shown PAL); the commit →
 pull --rebase → push runs behind, and the PAL is reloaded when it ends. A failure reloads
 the real PAL (the optimistic move is reverted) and shows an error line.

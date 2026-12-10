@@ -127,6 +127,16 @@ test('MoveItem READING → ABANDONED adds neither started nor ended', async () =
   expect(written).not.toContain('[ended');
 });
 
+test('MoveItem READING → ABANDONED removes an existing ended tag', async () => {
+  const pal = PAL.replace('- Le Halo ((roman))', '- Le Halo ((roman)) [started = 2026-01-05] [ended = 2026-06-10]');
+  const { moveItem, git } = make(pal);
+  const halo: PalItem = { status: 'READING', title: 'Le Halo', authors: [], extra: {}, origin: { file: '2026.md', line: 7 } };
+  await moveItem.move(halo, 'ABANDONED');
+  const written = git.writeWorkFile.mock.calls[0][1] as string;
+  expect(written).toContain('- Le Halo ((roman)) [started = 2026-01-05]');
+  expect(written).not.toContain('[ended');
+});
+
 test('MoveItem records "<year> - reorder <title>" when the section does not change', async () => {
   const { moveItem, scheduler } = make();
   await moveItem.move(SANDMAN, 'TO_READ', 'top');

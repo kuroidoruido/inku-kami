@@ -57,7 +57,8 @@ The app can flag (without blocking) inconsistencies: READ item without `ended`, 
 `ABANDONED`) appends ` [started = <today>]` (`YYYY-MM-DD`, local date) to its line when it has
 none — an existing `started` tag is never overwritten, a mistaken move must not erase the
 original start date. Moving from `READING` to `READ` sets `[ended = <today>]`, REPLACING an
-existing `ended` tag (a re-read updates the finish date).
+existing `ended` tag (a re-read updates the finish date). Moving an item to `ABANDONED`
+removes its `ended` tag, if any — an abandoned book has no finish date.
 
 ## 2. Item line grammar
 

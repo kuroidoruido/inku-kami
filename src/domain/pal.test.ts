@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addItemToStatus, coversDate, isoDateLocal, itemsOf, moveItem, moveItemToStatus, parsePal, withStartedTag } from './pal.ts';
+import { addItemToStatus, coversDate, isoDateLocal, itemsOf, moveItem, moveItemToStatus, parsePal, withoutEndedTag, withEndedTag, withStartedTag } from './pal.ts';
 
 const EXAMPLE = `---
 startOfYear: 2026-03-01
@@ -136,6 +136,32 @@ test('withStartedTag leaves non-item lines unchanged', () => {
   expect(withStartedTag(src, 1, '2026-06-10')).toBe(src); // header
   expect(withStartedTag(src, 2, '2026-06-10')).toBe(src); // blank
   expect(withStartedTag(src, 99, '2026-06-10')).toBe(src); // out of range
+});
+
+test('withEndedTag appends [ended = <date>] to the item line', () => {
+  const src = ['## READING', '', '- A ((roman)) [started = 2026-01-05]', ''].join('\n');
+  expect(withEndedTag(src, 3, '2026-06-10')).toBe(
+    ['## READING', '', '- A ((roman)) [started = 2026-01-05] [ended = 2026-06-10]', ''].join('\n'),
+  );
+});
+
+test('withEndedTag REPLACES an existing ended tag (re-read updates the finish date)', () => {
+  const src = ['## READING', '', '- A ((roman)) [ended = 2026-01-05]', ''].join('\n');
+  expect(withEndedTag(src, 3, '2026-06-10')).toBe(
+    ['## READING', '', '- A ((roman)) [ended = 2026-06-10]', ''].join('\n'),
+  );
+});
+
+test('withoutEndedTag removes the ended tag and keeps the rest of the line', () => {
+  const src = ['## READING', '', '- A ((roman)) [started = 2026-01-05] [ended = 2026-06-10]', ''].join('\n');
+  expect(withoutEndedTag(src, 3)).toBe(['## READING', '', '- A ((roman)) [started = 2026-01-05]', ''].join('\n'));
+});
+
+test('withoutEndedTag is a no-op when there is no ended tag or the line is not an item', () => {
+  const src = ['## READING', '', '- A ((roman))', ''].join('\n');
+  expect(withoutEndedTag(src, 3)).toBe(src);
+  expect(withoutEndedTag(src, 1)).toBe(src); // header
+  expect(withoutEndedTag(src, 99)).toBe(src); // out of range
 });
 
 test('isoDateLocal formats a local date as yyyy-MM-dd', () => {

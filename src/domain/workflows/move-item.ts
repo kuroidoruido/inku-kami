@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { moveCommitMessage, reorderCommitMessage } from '../commit-message.ts';
-import { isoDateLocal, moveItem, withEndedTag, withStartedTag, type PalItem, type ReadStatus } from '../pal.ts';
+import { isoDateLocal, moveItem, withoutEndedTag, withEndedTag, withStartedTag, type PalItem, type ReadStatus } from '../pal.ts';
 import type { WriteOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { ClockPort } from '../ports/clock.port.ts';
@@ -18,7 +18,8 @@ import { WriteScheduler } from './write-scheduler.ts';
  * Moving TO READING (à lire → en cours, or "Remettre à En cours" from finis/abandonnés) also
  * stamps the line with `[started = <today>]` (yyyy-MM-dd, local, via the ClockPort) when it
  * has none — an existing `started` tag is never overwritten. Moving READING → READ sets
- * `[ended = <today>]`, replacing an existing `ended` tag.
+ * `[ended = <today>]`, replacing an existing `ended` tag. Moving to ABANDONED removes an
+ * existing `ended` tag — an abandoned book has no finish date.
  */
 @Injectable()
 export class MoveItem {
@@ -39,6 +40,8 @@ export class MoveItem {
         source = withStartedTag(source, item.origin.line, today);
       } else if (item.status === 'READING' && target === 'READ') {
         source = withEndedTag(source, item.origin.line, today);
+      } else if (target === 'ABANDONED') {
+        source = withoutEndedTag(source, item.origin.line);
       }
       const next = moveItem(source, item.origin.line, target, position);
       if (next === null) return { ok: false, error: 'io' };
