@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { GitError, type CloneOutcome } from '../errors.ts';
+import { type CloneOutcome, GitError } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { type Credentials, GitPort } from '../ports/git.port.ts';
 
@@ -38,19 +38,12 @@ export class CloneRepo {
       // used because it matches the protocol of clone's internal fetch; getRemoteInfo2's
       // default v2 returns no refs against some servers (isomorphic-git 1.45.x).
       const serverRefs = await this.git.listServerRefs(req.remoteUrl, creds);
-      const heads = serverRefs
-        .filter((r) => r.ref.startsWith('refs/heads/'))
-        .map((r) => ({ branch: r.ref.slice('refs/heads/'.length), oid: r.oid }));
+      const heads = serverRefs.filter((r) => r.ref.startsWith('refs/heads/')).map((r) => ({ branch: r.ref.slice('refs/heads/'.length), oid: r.oid }));
       const headOid = serverRefs.find((r) => r.ref === 'HEAD')?.oid;
       // listServerRefs does not carry the symref target: HEAD's branch is the one sharing its oid.
       const headBranch = heads.find((h) => h.oid === headOid)?.branch;
       const defaultBranch =
-        headBranch ??
-        (heads.some((h) => h.branch === 'main')
-          ? 'main'
-          : heads.some((h) => h.branch === 'master')
-            ? 'master'
-            : (heads[0]?.branch ?? 'main'));
+        headBranch ?? (heads.some((h) => h.branch === 'main') ? 'main' : heads.some((h) => h.branch === 'master') ? 'master' : (heads[0]?.branch ?? 'main'));
       logInfo('git.clone', 'remote info', {
         headOid,
         heads: heads.map((h) => h.branch),

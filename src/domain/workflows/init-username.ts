@@ -23,7 +23,7 @@ export class InitUsername {
   async readUsername(): Promise<string | null> {
     const info = await this.store.get();
     if (!info) return null;
-    const username = (await this.readConfig(info.rootPath))['username'];
+    const username = (await this.readConfig(info.rootPath)).username;
     return typeof username === 'string' && username ? username : null;
   }
 
@@ -35,8 +35,8 @@ export class InitUsername {
       logInfo('git.initUsername', 'writing config', { rootPath: info.rootPath, branch: info.branch });
       const configRel = info.rootPath ? `${info.rootPath}/config.json` : 'config.json';
       const config = await this.readConfig(info.rootPath);
-      config['username'] = username;
-      config['auth'] = { tokenKey: info.tokenKey };
+      config.username = username;
+      config.auth = { tokenKey: info.tokenKey };
       if (info.rootPath) await this.git.makeWorkDir(info.rootPath);
       await this.git.writeWorkFile(configRel, JSON.stringify(config, null, 2));
 

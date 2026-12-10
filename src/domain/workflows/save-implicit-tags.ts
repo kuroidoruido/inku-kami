@@ -46,10 +46,7 @@ export class SaveImplicitTags {
           config = {};
         }
       }
-      const old = (config['implicitTags'] && typeof config['implicitTags'] === 'object' ? config['implicitTags'] : {}) as Record<
-        string,
-        unknown
-      >;
+      const old = (config.implicitTags && typeof config.implicitTags === 'object' ? config.implicitTags : {}) as Record<string, unknown>;
       const next: Record<string, string> = {};
       for (const key of IMPLICIT_TAG_KEYS) {
         const value = input[key].enabled ? input[key].value.trim() : '';
@@ -60,8 +57,8 @@ export class SaveImplicitTags {
         const before = typeof old[key] === 'string' ? old[key] : undefined;
         if (before !== next[key]) this.scheduler.record(implicitTagCommitMessage(key));
       }
-      if (Object.keys(next).length > 0) config['implicitTags'] = next;
-      else delete config['implicitTags'];
+      if (Object.keys(next).length > 0) config.implicitTags = next;
+      else delete config.implicitTags;
       await this.git.writeWorkFile(configRel, JSON.stringify(config, null, 2));
       logInfo('pal.saveImplicitTags', 'saved', { implicitTags: next });
       return { ok: true };

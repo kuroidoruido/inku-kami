@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router } from '@angular/router';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
 import { greetingAt } from '../../domain/greeting.ts';
-import { STATUS_TRANSITIONS, type PalItem, type ReadStatus } from '../../domain/pal.ts';
+import { type PalItem, type ReadStatus, STATUS_TRANSITIONS } from '../../domain/pal.ts';
 import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';

@@ -1,10 +1,10 @@
 import { Injector, runInInjectionContext } from '@angular/core';
 import { expect, test, vi } from 'vitest';
 import type { ConnectionInfo } from '../connection.ts';
+import type { PalItem } from '../pal.ts';
 import { ClipboardPort } from '../ports/clipboard.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
-import type { PalItem } from '../pal.ts';
 import { CopyItem } from './copy-item.ts';
 
 const INFO: ConnectionInfo = {
@@ -22,8 +22,7 @@ function make(git: Partial<GitPort>, clipboard: Partial<ClipboardPort>, info: Co
     { provide: ClipboardPort, useValue: clipboard },
     CopyItem,
   ];
-  const run = () =>
-    runInInjectionContext(Injector.create({ providers: providers as never }), () => new CopyItem());
+  const run = () => runInInjectionContext(Injector.create({ providers: providers as never }), () => new CopyItem());
   return run();
 }
 

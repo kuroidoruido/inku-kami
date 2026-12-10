@@ -4,6 +4,7 @@
 // This file must be the first import of main.ts, before any isomorphic-git module evaluates.
 import { Buffer } from 'buffer';
 
+// biome-ignore lint/suspicious/noExplicitAny: the globals bag is written field by field below
 const g = global as unknown as Record<string, any>;
 g.Buffer = g.Buffer ?? Buffer;
 g.process = g.process ?? {};

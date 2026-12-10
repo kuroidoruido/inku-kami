@@ -44,7 +44,7 @@ export class SaveColors {
           config = {};
         }
       }
-      const colors = config['colors'] && typeof config['colors'] === 'object' ? { ...(config['colors'] as Record<string, unknown>) } : {};
+      const colors = config.colors && typeof config.colors === 'object' ? { ...(config.colors as Record<string, unknown>) } : {};
       for (const group of COLOR_GROUPS) {
         const entries = groups[group];
         if (!entries) continue;
@@ -62,8 +62,8 @@ export class SaveColors {
         if (Object.keys(next).length > 0) colors[group] = next;
         else delete colors[group];
       }
-      if (Object.keys(colors).length > 0) config['colors'] = colors;
-      else delete config['colors'];
+      if (Object.keys(colors).length > 0) config.colors = colors;
+      else delete config.colors;
       await this.git.writeWorkFile(configRel, JSON.stringify(config, null, 2));
       logInfo('pal.saveColors', 'saved', { colors });
       return { ok: true };

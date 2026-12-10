@@ -4,14 +4,14 @@ Summary of architecture decisions. The PAL file format is specified separately i
 
 ## 1. Stack
 
-| Layer | Choice | Rationale |
-|---|---|---|
-| UI | **ng-native** (Angular rendered as native views via Renderer2) | Angular everywhere, no webview, desktop possible |
+| Layer          | Choice                                                          | Rationale                                          |
+| -------------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| UI             | **ng-native** (Angular rendered as native views via Renderer2)  | Angular everywhere, no webview, desktop possible   |
 | Mobile runtime | **Expo** (Expo Go in dev, EAS or `expo run:android` for builds) | Expo modules exposed as Angular services (signals) |
-| Local storage | App sandbox via the **Expo FileSystem** module | Bare local git repo + config |
-| Sync | **isomorphic-git** (100% JS git client) | No git binary on mobile; custom storage/transport |
-| Secrets | **expo-secure-store** (Android keystore) | Git access token, never in plain text |
-| APK build | `npx expo run:android` or EAS | Standard Expo |
+| Local storage  | App sandbox via the **Expo FileSystem** module                  | Bare local git repo + config                       |
+| Sync           | **isomorphic-git** (100% JS git client)                         | No git binary on mobile; custom storage/transport  |
+| Secrets        | **expo-secure-store** (Android keystore)                        | Git access token, never in plain text              |
+| APK build      | `npx expo run:android` or EAS                                   | Standard Expo                                      |
 
 Accepted risks: ng-native is a young project (recently maintained by Coralogix); check early the maturity of the Expo modules the sync depends on.
 
@@ -64,7 +64,7 @@ Two stores, one rule — the token is never in a file:
   never inside the connection entry, never in any file. Nothing repo-related is stored in
   a local file before the first clone.
 - A single **versioned `config.json` at the Inku Kami root inside the repo** contains:
-  `username` (display name for the greeting), `auth.tokenKey` (a *reference* to the
+  `username` (display name for the greeting), `auth.tokenKey` (a _reference_ to the
   secure-store key — never the token itself), display preferences, PAL folder if not the
   root.
 

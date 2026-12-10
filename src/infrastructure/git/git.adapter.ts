@@ -1,12 +1,7 @@
 import { Injectable } from '@angular/core';
-import git from 'isomorphic-git';
 import * as LegacyFS from 'expo-file-system/legacy';
-import type {
-  Commit,
-  Credentials,
-  ServerRef,
-  StatusRow,
-} from '../../domain/ports/git.port.ts';
+import git from 'isomorphic-git';
+import type { Commit, Credentials, ServerRef, StatusRow } from '../../domain/ports/git.port.ts';
 import { GitPort } from '../../domain/ports/git.port.ts';
 import { expoFsClient } from './expo-fs.ts';
 import { toGitError } from './git-errors.ts';
@@ -132,9 +127,7 @@ export class IsomorphicGitAdapter extends GitPort {
   }
 
   override addRemote(url: string): Promise<void> {
-    return this.op(() =>
-      git.addRemote({ fs: this.fs, dir: WORK_DIR, gitdir: GIT_DIR, remote: ORIGIN, url }),
-    );
+    return this.op(() => git.addRemote({ fs: this.fs, dir: WORK_DIR, gitdir: GIT_DIR, remote: ORIGIN, url }));
   }
 
   override listRefs(filepath: string): Promise<string[]> {
@@ -153,11 +146,7 @@ export class IsomorphicGitAdapter extends GitPort {
     }
   }
 
-  override writeRef(
-    ref: string,
-    value: string,
-    opts?: { symbolic?: boolean; force?: boolean },
-  ): Promise<void> {
+  override writeRef(ref: string, value: string, opts?: { symbolic?: boolean; force?: boolean }): Promise<void> {
     return this.op(() =>
       git.writeRef({
         fs: this.fs,
@@ -176,11 +165,7 @@ export class IsomorphicGitAdapter extends GitPort {
   }
 
   override async currentBranch(): Promise<string | null> {
-    return (
-      (await this.op(() =>
-        git.currentBranch({ fs: this.fs, dir: WORK_DIR, gitdir: GIT_DIR, fullname: false }),
-      )) ?? null
-    );
+    return (await this.op(() => git.currentBranch({ fs: this.fs, dir: WORK_DIR, gitdir: GIT_DIR, fullname: false }))) ?? null;
   }
 
   override findMergeBase(oids: readonly [string, string]): Promise<string[]> {

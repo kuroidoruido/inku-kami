@@ -1,4 +1,4 @@
-import { GitError, type CloneError, type PullError } from '../../domain/errors.ts';
+import { type CloneError, GitError, type PullError } from '../../domain/errors.ts';
 
 /**
  * Map a raw isomorphic-git / expo / network failure to a domain error kind. HTTP status

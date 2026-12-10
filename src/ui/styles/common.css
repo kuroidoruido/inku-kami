@@ -12,8 +12,29 @@
    .section-title/.saved/.button-label-dark). :host { flex: 1; } also stays local.
    A shared sheet must be a .css file in styleUrls: the OXC transform compiles
    one file at a time and cannot evaluate an imported const in `styles`. */
-.screen { flex: 1; background-color: var(--color--bg); }
-.label { font-size: 13px; font-weight: 600; color: var(--color--text); margin-top: var(--size--half); }
-.input { background-color: var(--color--input-bg); border-radius: 8px; padding: 10px; font-size: 15px; color: var(--color--text); }
-.error { color: var(--color--error); font-size: 13px; }
-.button-label { color: var(--color--on-primary); font-size: 16px; font-weight: 600; }
+.screen {
+  flex: 1;
+  background-color: var(--color--bg);
+}
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color--text);
+  margin-top: var(--size--half);
+}
+.input {
+  background-color: var(--color--input-bg);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 15px;
+  color: var(--color--text);
+}
+.error {
+  color: var(--color--error);
+  font-size: 13px;
+}
+.button-label {
+  color: var(--color--on-primary);
+  font-size: 16px;
+  font-weight: 600;
+}

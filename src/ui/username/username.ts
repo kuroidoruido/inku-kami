@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { FormField, form, required } from '@angular/forms/signals';
+import { Router } from '@angular/router';
 import { Pressable, SafeAreaView, Text, TextInput, View } from '@ng-native/components';
 import { InitUsername } from '../../domain/workflows/init-username.ts';
 import { FormPage } from '../form-state.ts';

@@ -9,15 +9,7 @@ vi.mock('expo-file-system/legacy', () => ({
 }));
 
 import { cloneError, pullError, pushError } from './git-errors.ts';
-import {
-  decodeUriPath,
-  DOCUMENT_PATH,
-  DOCUMENT_URI,
-  parentDir,
-  resolvePath,
-  toUri,
-  WORK_DIR,
-} from './paths.ts';
+import { DOCUMENT_PATH, DOCUMENT_URI, decodeUriPath, parentDir, resolvePath, toUri, WORK_DIR } from './paths.ts';
 
 test('decodeUriPath strips the file:// prefix and decodes percent-encoding', () => {
   expect(decodeUriPath('file:///a/b%20c')).toBe('/a/b c');

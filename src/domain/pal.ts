@@ -64,12 +64,7 @@ export const STATUS_TRANSITIONS: Record<ReadStatus, readonly ReadStatus[]> = {
  * or null when `lineNo` is not a list-item line.
  * Pure: the file editing rule of a move (docs/file-format.md).
  */
-export function moveItem(
-  source: string,
-  lineNo: number,
-  target: ReadStatus,
-  position: 'top' | 'bottom',
-): string | null {
+export function moveItem(source: string, lineNo: number, target: ReadStatus, position: 'top' | 'bottom'): string | null {
   const lines = source.split('\n');
   const idx = lineNo - 1;
   if (idx < 0 || idx >= lines.length || !/^\s*-\s+/.test(lines[idx])) return null;
@@ -196,12 +191,7 @@ export function replaceItemLine(source: string, lineNo: number, text: string): s
  * is added here (a text that already starts with "-" is kept as-is). Returns the new file
  * source, or null when `text` is blank.
  */
-export function addItemToStatus(
-  source: string,
-  text: string,
-  target: ReadStatus,
-  position: 'top' | 'bottom',
-): string | null {
+export function addItemToStatus(source: string, text: string, target: ReadStatus, position: 'top' | 'bottom'): string | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
   const itemLine = trimmed.startsWith('-') ? trimmed : `- ${trimmed}`;
@@ -237,8 +227,7 @@ export function addItemToStatus(
 }
 
 /** One metadata block after the title: `((..))`, `[[..]]`, `{..}`, `[k = v]` (space before). */
-const META =
-  /\s+(?:\(\((?<t>[^)]*)\)\)|\[\[(?<s>[^\]]*)\]\]|\{(?<src>[^}]*)\}|\[(?<k>[^\]=]+)=\s*(?<v>[^\]]*)\])/g;
+const META = /\s+(?:\(\((?<t>[^)]*)\)\)|\[\[(?<s>[^\]]*)\]\]|\{(?<src>[^}]*)\}|\[(?<k>[^\]=]+)=\s*(?<v>[^\]]*)\])/g;
 
 function parseItemLine(line: string, file: string, lineNo: number, status: ReadStatus): PalItem {
   const item: PalItem = { status, title: '', authors: [], extra: {}, origin: { file, line: lineNo } };
@@ -315,8 +304,8 @@ export function itemsOf(pal: PalYear, status: ReadStatus): PalItem[] {
  * ISO dates compared lexicographically, both ends inclusive. No frontmatter range → false.
  */
 export function coversDate(pal: PalYear, date: Date): boolean {
-  const start = pal.frontmatter['startOfYear'];
-  const end = pal.frontmatter['endOfYear'];
+  const start = pal.frontmatter.startOfYear;
+  const end = pal.frontmatter.endOfYear;
   if (!start || !end) return false;
   const day = date.toISOString().slice(0, 10);
   return day >= start && day <= end;

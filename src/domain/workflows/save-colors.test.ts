@@ -1,8 +1,8 @@
 import { Injector } from '@angular/core';
 import { expect, test, vi } from 'vitest';
 import type { ConnectionInfo } from '../connection.ts';
-import { GitPort } from '../ports/git.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
+import { GitPort } from '../ports/git.port.ts';
 import { SaveColors } from './save-colors.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
@@ -46,11 +46,7 @@ test('SaveColors writes colors per group and records one "color - update <group>
   const written = JSON.parse(git.writeWorkFile.mock.calls[0][1] as string);
   expect(written).toEqual({ username: 'Camille', colors: { type: { roman: '#00FF00', BD: '#4363d8' }, source: { Kindle: '#222222' } } });
   expect(git.writeWorkFile.mock.calls[0][0]).toBe('books/config.json');
-  expect(scheduler.record.mock.calls.map((c) => c[0]).sort()).toEqual([
-    'color - update source Kindle',
-    'color - update type BD',
-    'color - update type roman',
-  ]);
+  expect(scheduler.record.mock.calls.map((c) => c[0]).sort()).toEqual(['color - update source Kindle', 'color - update type BD', 'color - update type roman']);
 });
 
 test('SaveColors removes a deleted entry (and records the update); an empty group drops its map', async () => {

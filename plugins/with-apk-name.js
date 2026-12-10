@@ -10,6 +10,7 @@ const BLOCK = [
   'android {',
   '    applicationVariants.all { variant ->',
   '        variant.outputs.all {',
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: this is Gradle code, the placeholder is Groovy's
   '            outputFileName = "inku-kami-v${variant.versionName}.apk"',
   '        }',
   '    }',

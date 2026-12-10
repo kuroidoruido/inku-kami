@@ -11,11 +11,7 @@ function make() {
   };
   const sync = { sync: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }) };
   const injector = Injector.create({
-    providers: [
-      WriteScheduler,
-      { provide: CommitAndSync, useValue: commitAndSync },
-      { provide: Sync, useValue: sync },
-    ],
+    providers: [WriteScheduler, { provide: CommitAndSync, useValue: commitAndSync }, { provide: Sync, useValue: sync }],
   });
   return { scheduler: injector.get(WriteScheduler), commitAndSync, sync };
 }

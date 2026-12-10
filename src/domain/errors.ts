@@ -10,24 +10,18 @@ export type CloneError = 'auth' | 'not-found' | 'network' | 'invalid-url' | 'int
 
 export type CloneFailure = { readonly ok: false; readonly error: CloneError; readonly detail?: string };
 
-export type CloneOutcome =
-  | { readonly ok: true; readonly branch: string }
-  | CloneFailure;
+export type CloneOutcome = { readonly ok: true; readonly branch: string } | CloneFailure;
 
 export type RebaseResult = 'up-to-date' | 'fast-forward' | 'rebased';
 
 /** pull --rebase failure kinds: a real conflict, an auth failure, or anything network-ish. */
 export type PullError = 'conflict' | 'auth' | 'network';
 
-export type PullRebaseOutcome =
-  | { readonly ok: true; readonly result: RebaseResult }
-  | { readonly ok: false; readonly error: PullError };
+export type PullRebaseOutcome = { readonly ok: true; readonly result: RebaseResult } | { readonly ok: false; readonly error: PullError };
 
 export type PushError = 'auth' | 'network';
 
-export type PushOutcome =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly error: PushError };
+export type PushOutcome = { readonly ok: true } | { readonly ok: false; readonly error: PushError };
 
 /** Sync (pull --rebase then push) reports the pull's result, or a push failure as auth/network. */
 export type SyncOutcome = PullRebaseOutcome;
@@ -50,15 +44,11 @@ export type CopyItemOutcome = { readonly ok: true } | { readonly ok: false; read
 export type WriteOutcome = { readonly ok: true } | { readonly ok: false; readonly error: 'io' };
 
 /** Stage + commit under the root, no network. `committed: false` when there was nothing to commit. */
-export type CommitOutcome =
-  | { readonly ok: true; readonly committed: boolean }
-  | { readonly ok: false; readonly error: SyncNowError };
+export type CommitOutcome = { readonly ok: true; readonly committed: boolean } | { readonly ok: false; readonly error: SyncNowError };
 
 export type InitError = 'push-failed' | 'auth' | 'conflict' | 'io';
 
-export type InitOutcome =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly error: InitError };
+export type InitOutcome = { readonly ok: true } | { readonly ok: false; readonly error: InitError };
 
 /**
  * Kinds a GitPort primitive can fail with. `invalid-url` is a clone-request problem and

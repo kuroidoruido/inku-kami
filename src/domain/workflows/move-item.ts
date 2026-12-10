@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { moveCommitMessage, reorderCommitMessage } from '../commit-message.ts';
-import { isoDateLocal, moveItem, withoutEndedTag, withEndedTag, withStartedTag, type PalItem, type ReadStatus } from '../pal.ts';
 import type { WriteOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
+import { isoDateLocal, moveItem, type PalItem, type ReadStatus, withEndedTag, withoutEndedTag, withStartedTag } from '../pal.ts';
 import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
@@ -57,10 +57,7 @@ export class MoveItem {
       logError('pal.moveItem', err, { file: item.origin.file, title: item.title, target, position });
       return { ok: false, error: 'io' };
     }
-    const message =
-      target === item.status
-        ? reorderCommitMessage(item.origin.file, item.title)
-        : moveCommitMessage(item.origin.file, item.title, target);
+    const message = target === item.status ? reorderCommitMessage(item.origin.file, item.title) : moveCommitMessage(item.origin.file, item.title, target);
     this.scheduler.record(message);
     return { ok: true };
   }

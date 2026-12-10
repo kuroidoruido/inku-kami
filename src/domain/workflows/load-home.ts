@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { itemsOf, parsePal, type PalItem, type PalYear } from '../pal.ts';
+import { itemsOf, type PalItem, type PalYear, parsePal } from '../pal.ts';
 import { pickPalYearIndex } from '../pal-year.ts';
 import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
@@ -81,10 +81,10 @@ export class LoadHome {
       abandoned: current ? itemsOf(current, 'ABANDONED') : [],
       reading: current ? itemsOf(current, 'READING') : [],
       toRead: current ? itemsOf(current, 'TO_READ') : [],
-      implicitSource: tags['source'] ?? null,
-      startOfYear: current?.frontmatter['startOfYear'] ?? null,
-      endOfYear: current?.frontmatter['endOfYear'] ?? null,
-      typeColors: colors['type'],
+      implicitSource: tags.source ?? null,
+      startOfYear: current?.frontmatter.startOfYear ?? null,
+      endOfYear: current?.frontmatter.endOfYear ?? null,
+      typeColors: colors.type,
     };
   }
 
@@ -133,16 +133,15 @@ export class LoadHome {
     const info = await this.store.get();
     if (!info) return [];
     const prefix = info.rootPath ? `${info.rootPath}/` : '';
-    const files = (await this.git.listWorkFiles()).filter(
-      (f) => f.startsWith(prefix) && /^\d{4}\.md$/.test(f.slice(prefix.length)),
-    );
+    const files = (await this.git.listWorkFiles()).filter((f) => f.startsWith(prefix) && /^\d{4}\.md$/.test(f.slice(prefix.length)));
     const values = new Set<string>();
     for (const f of files) {
       const source = await this.git.readWorkFile(f);
-      if (source) for (const item of parsePal(source, f).items) {
-        const v = pick(item);
-        if (v) values.add(v);
-      }
+      if (source)
+        for (const item of parsePal(source, f).items) {
+          const v = pick(item);
+          if (v) values.add(v);
+        }
     }
     return [...values].sort((a, b) => a.localeCompare(b));
   }
@@ -155,14 +154,12 @@ export class LoadHome {
     if (!raw) return {};
     try {
       const config = JSON.parse(raw) as Record<string, unknown>;
-      const colors = config['colors'];
+      const colors = config.colors;
       if (!colors || typeof colors !== 'object') return {};
       const out: Record<string, Record<string, string>> = {};
       for (const [group, map] of Object.entries(colors as Record<string, unknown>)) {
         if (!map || typeof map !== 'object') continue;
-        out[group] = Object.fromEntries(
-          Object.entries(map as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
-        );
+        out[group] = Object.fromEntries(Object.entries(map as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
       }
       return out;
     } catch {
@@ -186,10 +183,8 @@ export class LoadHome {
     } catch {
       return {};
     }
-    const tags = config['implicitTags'];
+    const tags = config.implicitTags;
     if (!tags || typeof tags !== 'object') return {};
-    return Object.fromEntries(
-      Object.entries(tags as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
-    );
+    return Object.fromEntries(Object.entries(tags as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
   }
 }

@@ -3,9 +3,7 @@
     "name": "Inku Kami",
     "slug": "inku-kami",
     "version": "1.0.0",
-    "platforms": [
-      "android"
-    ],
+    "platforms": ["android"],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -34,11 +32,6 @@
         "root": "src/ui"
       }
     },
-    "plugins": [
-      "@ng-native/metro",
-      "expo-secure-store",
-      "./plugins/with-apk-name.js",
-      "./plugins/with-release-optimizations.js"
-    ]
+    "plugins": ["@ng-native/metro", "expo-secure-store", "./plugins/with-apk-name.js", "./plugins/with-release-optimizations.js"]
   }
 }

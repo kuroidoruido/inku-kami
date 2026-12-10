@@ -29,12 +29,8 @@ const FORBIDDEN_MODULE =
   /(?:^|\n)\s*(?:import|export)\b[^\n'"]*?from\s*['"](?:expo[^'"]*|isomorphic-git[^'"]*|react-native[^'"]*|@ng-native\/[^'"]*)['"]|(?:^|\n)\s*import\s*['"](?:expo[^'"]*|isomorphic-git[^'"]*|react-native[^'"]*|@ng-native\/[^'"]*)['"]/;
 
 test('domain does not depend on infrastructure or ui files', async () => {
-  await expect(
-    projectFiles().inFolder('src/domain/**').shouldNot().dependOnFiles().inFolder('src/infrastructure/**'),
-  ).toPassAsync();
-  await expect(
-    projectFiles().inFolder('src/domain/**').shouldNot().dependOnFiles().inFolder('src/ui/**'),
-  ).toPassAsync();
+  await expect(projectFiles().inFolder('src/domain/**').shouldNot().dependOnFiles().inFolder('src/infrastructure/**')).toPassAsync();
+  await expect(projectFiles().inFolder('src/domain/**').shouldNot().dependOnFiles().inFolder('src/ui/**')).toPassAsync();
 });
 
 test('domain imports no expo-*, isomorphic-git, react-native or @ng-native/* module', async () => {
@@ -42,15 +38,10 @@ test('domain imports no expo-*, isomorphic-git, react-native or @ng-native/* mod
     projectFiles()
       .inFolder('src/domain/**')
       .should()
-      .adhereTo(
-        (file) => !FORBIDDEN_MODULE.test(file.content),
-        'domain files must not import expo-*, isomorphic-git, react-native or @ng-native/*',
-      ),
+      .adhereTo((file) => !FORBIDDEN_MODULE.test(file.content), 'domain files must not import expo-*, isomorphic-git, react-native or @ng-native/*'),
   ).toPassAsync();
 });
 
 test('ui does not depend on infrastructure files', async () => {
-  await expect(
-    projectFiles().inFolder('src/ui/**').shouldNot().dependOnFiles().inFolder('src/infrastructure/**'),
-  ).toPassAsync();
+  await expect(projectFiles().inFolder('src/ui/**').shouldNot().dependOnFiles().inFolder('src/infrastructure/**')).toPassAsync();
 });

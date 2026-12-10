@@ -1,5 +1,17 @@
 import { expect, test } from 'vitest';
-import { addItemToStatus, coversDate, isoDateLocal, itemsOf, moveItem, moveItemToStatus, parsePal, replaceItemLine, withoutEndedTag, withEndedTag, withStartedTag } from './pal.ts';
+import {
+  addItemToStatus,
+  coversDate,
+  isoDateLocal,
+  itemsOf,
+  moveItem,
+  moveItemToStatus,
+  parsePal,
+  replaceItemLine,
+  withEndedTag,
+  withoutEndedTag,
+  withStartedTag,
+} from './pal.ts';
 
 const EXAMPLE = `---
 startOfYear: 2026-03-01
@@ -43,7 +55,7 @@ test('parseItemLine reads [language = …] into item.language (not into extra)',
 });
 
 test('statuses come from the section, unknown sections are ignored', () => {
-  const pal = parsePal(EXAMPLE + '\n## WHATEVER\n\n- Ignored ((BD))\n', '2026.md');
+  const pal = parsePal(`${EXAMPLE}\n## WHATEVER\n\n- Ignored ((BD))\n`, '2026.md');
   expect(itemsOf(pal, 'READ')).toHaveLength(2);
   expect(itemsOf(pal, 'ABANDONED')).toHaveLength(1);
   expect(itemsOf(pal, 'READING')).toHaveLength(2);
@@ -90,17 +102,7 @@ test('title stops at the first spaced metadata; unspaced parens stay in the titl
 });
 
 test('moveItemToStatus moves the line to the end of an existing target section', () => {
-  const src = [
-    '## TO READ',
-    '',
-    '- A ((roman))',
-    '- B ((roman))',
-    '',
-    '## READING',
-    '',
-    '- C ((roman))',
-    '',
-  ].join('\n');
+  const src = ['## TO READ', '', '- A ((roman))', '- B ((roman))', '', '## READING', '', '- C ((roman))', ''].join('\n');
   // Move line 3 ("- A") to READING: it lands after "- C", at the end of the section.
   const next = moveItemToStatus(src, 3, 'READING');
   expect(next).toBe(['## TO READ', '', '- B ((roman))', '', '## READING', '', '- C ((roman))', '- A ((roman))', ''].join('\n'));
@@ -128,9 +130,7 @@ test('moveItemToStatus returns null for a non-item line and keeps the source oth
 
 test('withStartedTag appends [started = <date>] to the item line', () => {
   const src = ['## TO READ', '', '- A ((roman)) [auteur = X]', ''].join('\n');
-  expect(withStartedTag(src, 3, '2026-06-10')).toBe(
-    ['## TO READ', '', '- A ((roman)) [auteur = X] [started = 2026-06-10]', ''].join('\n'),
-  );
+  expect(withStartedTag(src, 3, '2026-06-10')).toBe(['## TO READ', '', '- A ((roman)) [auteur = X] [started = 2026-06-10]', ''].join('\n'));
 });
 
 test('withStartedTag never overwrites an existing started tag', () => {
@@ -147,16 +147,12 @@ test('withStartedTag leaves non-item lines unchanged', () => {
 
 test('withEndedTag appends [ended = <date>] to the item line', () => {
   const src = ['## READING', '', '- A ((roman)) [started = 2026-01-05]', ''].join('\n');
-  expect(withEndedTag(src, 3, '2026-06-10')).toBe(
-    ['## READING', '', '- A ((roman)) [started = 2026-01-05] [ended = 2026-06-10]', ''].join('\n'),
-  );
+  expect(withEndedTag(src, 3, '2026-06-10')).toBe(['## READING', '', '- A ((roman)) [started = 2026-01-05] [ended = 2026-06-10]', ''].join('\n'));
 });
 
 test('withEndedTag REPLACES an existing ended tag (re-read updates the finish date)', () => {
   const src = ['## READING', '', '- A ((roman)) [ended = 2026-01-05]', ''].join('\n');
-  expect(withEndedTag(src, 3, '2026-06-10')).toBe(
-    ['## READING', '', '- A ((roman)) [ended = 2026-06-10]', ''].join('\n'),
-  );
+  expect(withEndedTag(src, 3, '2026-06-10')).toBe(['## READING', '', '- A ((roman)) [ended = 2026-06-10]', ''].join('\n'));
 });
 
 test('withoutEndedTag removes the ended tag and keeps the rest of the line', () => {
@@ -173,13 +169,9 @@ test('withoutEndedTag is a no-op when there is no ended tag or the line is not a
 
 test('replaceItemLine replaces the item line content, re-adding the dash', () => {
   const src = ['## TO READ', '', '- A ((roman)) [auteur = X]', '- B ((manga))', ''].join('\n');
-  expect(replaceItemLine(src, 3, 'A ((BD)) [auteur = Y]')).toBe(
-    ['## TO READ', '', '- A ((BD)) [auteur = Y]', '- B ((manga))', ''].join('\n'),
-  );
+  expect(replaceItemLine(src, 3, 'A ((BD)) [auteur = Y]')).toBe(['## TO READ', '', '- A ((BD)) [auteur = Y]', '- B ((manga))', ''].join('\n'));
   // A text that already starts with a dash is kept as-is.
-  expect(replaceItemLine(src, 4, '- B ((manga)) [[neuf]]')).toBe(
-    ['## TO READ', '', '- A ((roman)) [auteur = X]', '- B ((manga)) [[neuf]]', ''].join('\n'),
-  );
+  expect(replaceItemLine(src, 4, '- B ((manga)) [[neuf]]')).toBe(['## TO READ', '', '- A ((roman)) [auteur = X]', '- B ((manga)) [[neuf]]', ''].join('\n'));
   // Non-item lines are rejected.
   expect(replaceItemLine(src, 1, 'X')).toBeNull();
   expect(replaceItemLine(src, 99, 'X')).toBeNull();
@@ -212,9 +204,7 @@ test('addItemToStatus creates a missing section at the end of the file', () => {
 test('addItemToStatus returns null for blank text and keeps a leading dash as-is', () => {
   const src = ['## TO READ', '', '- A ((roman))', ''].join('\n');
   expect(addItemToStatus(src, '   ', 'TO_READ', 'top')).toBeNull();
-  expect(addItemToStatus(src, '- C ((roman))', 'TO_READ', 'top')).toBe(
-    ['## TO READ', '', '- C ((roman))', '- A ((roman))', ''].join('\n'),
-  );
+  expect(addItemToStatus(src, '- C ((roman))', 'TO_READ', 'top')).toBe(['## TO READ', '', '- C ((roman))', '- A ((roman))', ''].join('\n'));
 });
 
 test('moveItem "top" moves the line to the first item of its own section', () => {

@@ -8,6 +8,7 @@ One file = one annual PAL: `2026.md`, `2027.md`…
 
 ```markdown
 ---
+
 startOfYear: 2026-03-01
 endOfYear: 2027-02-28
 ---
@@ -85,25 +86,25 @@ key        = ? identifier (letters, digits, hyphens) ? ;
 
 The parser normalizes everything into canonical keys. Three equivalent writings:
 
-| Shortcut          | Long form                    | Canonical key         |
-| ----------------- | ---------------------------- | --------------------- |
-| `((BD))`          | `[type = BD]`                | `type: string`        |
-| `{Kindle Scribe}` | `[source = Kindle Scribe]`   | `source: string`      |
-| `[[neuf]]`        | `[bought-state = neuf]`      | `boughtState: string` |
+| Shortcut          | Long form                  | Canonical key         |
+| ----------------- | -------------------------- | --------------------- |
+| `((BD))`          | `[type = BD]`              | `type: string`        |
+| `{Kindle Scribe}` | `[source = Kindle Scribe]` | `source: string`      |
+| `[[neuf]]`        | `[bought-state = neuf]`    | `boughtState: string` |
 
 `bought-state` vocabulary (open, not fixed): `neuf` (new), `occasion` (used), `ebook`, `emprunté` (borrowed), … The entry `emprunté` is an assumed `bought-state` (even though it could be deduced from the source), to make stats easier. Semantics: `emprunté` describes **exclusively the initial state when the copy comes into the reader's hands**; any eventual return is not tracked (no `rendu`/returned state).
 
 ### Recognized default keys
 
-| Key            | Type       | Notes                                                        |
-| -------------- | ---------- | ------------------------------------------------------------ |
-| `type`         | `string`   | BD (comic), roman (novel), manga, biographie (biography)…   |
-| `source`       | `string`   | where the copy is located (library, device)                  |
-| `bought-state` | `string`   | see vocabulary above                                         |
+| Key            | Type       | Notes                                                                |
+| -------------- | ---------- | -------------------------------------------------------------------- |
+| `type`         | `string`   | BD (comic), roman (novel), manga, biographie (biography)…            |
+| `source`       | `string`   | where the copy is located (library, device)                          |
+| `bought-state` | `string`   | see vocabulary above                                                 |
 | `auteur`       | `string[]` | **repeatable**: `[auteur = X] [auteur = Y]` aggregated into an array |
-| `started`      | `string`   | ISO `YYYY-MM-DD`                                             |
-| `ended`        | `string`   | ISO `YYYY-MM-DD`                                             |
-| `note`         | `string`   | e.g. `4/5` (reserved, future use)                            |
+| `started`      | `string`   | ISO `YYYY-MM-DD`                                                     |
+| `ended`        | `string`   | ISO `YYYY-MM-DD`                                                     |
+| `note`         | `string`   | e.g. `4/5` (reserved, future use)                                    |
 
 **Repeated keys:** any key other than the single-value ones (`type`, `source`, `bought-state`, `started`, `ended`, `note`) is aggregated into an array if repeated. For single-value keys, a repetition is a warning (last one wins) in order to keep the grammar simple.
 
@@ -116,7 +117,7 @@ The parser normalizes everything into canonical keys. Three equivalent writings:
 ## 4. TypeScript schema
 
 ```typescript
-type ReadStatus = "READ" | "ABANDONED" | "READING" | "TO_READ";
+type ReadStatus = 'READ' | 'ABANDONED' | 'READING' | 'TO_READ';
 
 interface PalYear {
   /** frontmatter metadata, free-form keys */
@@ -136,7 +137,7 @@ interface PalItem {
   boughtState?: string;
   authors: string[];
   started?: string; // ISO date
-  ended?: string;    // ISO date
+  ended?: string; // ISO date
   note?: string;
   /** unknown or extension keys, kebab-case prefix preserved */
   extra: Record<string, string>;

@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest';
-import { addCommitMessage, colorCommitMessage, implicitTagCommitMessage, moveCommitMessage, reorderCommitMessage, updateCommitMessage, updateUsernameCommitMessage } from './commit-message.ts';
+import {
+  addCommitMessage,
+  colorCommitMessage,
+  implicitTagCommitMessage,
+  moveCommitMessage,
+  reorderCommitMessage,
+  updateCommitMessage,
+  updateUsernameCommitMessage,
+} from './commit-message.ts';
 
 test('book action messages: "<year> - add/move/reorder <title>", year from the PAL file', () => {
   expect(addCommitMessage('2026', 'Sandman Tome 1')).toBe('2026 - add Sandman Tome 1');

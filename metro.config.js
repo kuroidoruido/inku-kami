@@ -14,11 +14,7 @@ const config = withDeviceTests(withAngularNative(getDefaultConfig(__dirname)));
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (moduleName === 'buffer' || moduleName === 'path') {
-    return context.resolveRequest(
-      context,
-      require.resolve(moduleName === 'buffer' ? 'buffer' : 'path-browserify'),
-      platform,
-    );
+    return context.resolveRequest(context, require.resolve(moduleName === 'buffer' ? 'buffer' : 'path-browserify'), platform);
   }
   return (defaultResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };

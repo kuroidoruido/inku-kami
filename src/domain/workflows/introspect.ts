@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { treeLines } from '../tree.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { treeLines } from '../tree.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
 /** One commit entry of the debug view's history: 6-char hash, committer date (ms), first message line, pushed flag. */
@@ -43,15 +43,11 @@ export class Introspect {
     const info = await this.store.get();
     const root = info?.rootPath ?? '';
     const prefix = root ? `${root}/` : '';
-    const files = (await this.git.listWorkFiles())
-      .filter((f) => f.startsWith(prefix))
-      .map((f) => f.slice(prefix.length));
+    const files = (await this.git.listWorkFiles()).filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length));
     const commits = await this.git.logPath('HEAD', prefix);
     // Unpushed = not reachable from the remote-tracking ref (written after each successful push).
     const remoteRef = `refs/remotes/origin/${info?.branch ?? 'main'}`;
-    const pushedOids = new Set(
-      (await this.git.resolveRefOrNull(remoteRef)) === null ? [] : (await this.git.log(remoteRef)).map((c) => c.oid),
-    );
+    const pushedOids = new Set((await this.git.resolveRefOrNull(remoteRef)) === null ? [] : (await this.git.log(remoteRef)).map((c) => c.oid));
     return {
       root: root || '.',
       lines: treeLines(root || '.', files),

@@ -2,5 +2,14 @@
    a full-screen pressable that closes the modal, carrying a VisualEffect whose tint dims the
    content below (--color--backdrop). On Android the VisualEffect is a translucent tint, not a
    real blur — see docs. */
-.backdrop { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
-.backdrop-blur { flex: 1; background-color: var(--color--backdrop); }
+.backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.backdrop-blur {
+  flex: 1;
+  background-color: var(--color--backdrop);
+}

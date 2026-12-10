@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router } from '@angular/router';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect } from '@ng-native/components';
 import { Keyboard } from '@ng-native/device';
-import { parsePal, STATUS_TRANSITIONS, type PalItem, type ReadStatus } from '../../domain/pal.ts';
+import { type PalItem, parsePal, type ReadStatus, STATUS_TRANSITIONS } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
 import { CopyItem } from '../../domain/workflows/copy-item.ts';
 import { EditItem } from '../../domain/workflows/edit-item.ts';
@@ -483,7 +483,7 @@ export class PalYearComponent {
     }
     const transitionGroup: MoveMenuEntry[] = STATUS_TRANSITIONS[item.status].map((target) => ({
       kind: 'item',
-      label: 'Déplacer vers ' + STATUS_LABEL[target],
+      label: `Déplacer vers ${STATUS_LABEL[target]}`,
       target,
       position: 'bottom',
     }));

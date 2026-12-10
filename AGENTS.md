@@ -27,6 +27,7 @@ npm test            # Vitest, in Node against a fake native layer: no emulator n
 npx vitest --project android   # tests in src/**/*.device.ts, inside the running app on an
                                # emulator, which it builds and starts, with its own Metro
 npm run typecheck
+npm run lint        # Biome: lint + format check of the whole repo (npm run lint:fix applies fixes)
 ```
 
 `src/main.ts` mounts the root component, `src/ui/app.ts`. The code is layered hexagonally:

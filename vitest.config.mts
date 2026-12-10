@@ -1,5 +1,5 @@
-import { ngNative } from '@ng-native/testing/vitest';
 import { deviceTests } from '@ng-native/testing/device/vitest';
+import { ngNative } from '@ng-native/testing/vitest';
 import { defineConfig } from 'vitest/config';
 
 // Two projects. `node` compiles Angular for the tests the way Metro compiles it for the app and
@@ -8,9 +8,6 @@ import { defineConfig } from 'vitest/config';
 // and the app themselves. `npm test` runs `node` alone.
 export default defineConfig({
   test: {
-    projects: [
-      { plugins: [ngNative()], test: { name: 'node' } },
-      { plugins: [deviceTests({ platform: 'android' })] },
-    ],
+    projects: [{ plugins: [ngNative()], test: { name: 'node' } }, { plugins: [deviceTests({ platform: 'android' })] }],
   },
 });

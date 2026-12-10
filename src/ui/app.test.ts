@@ -1,20 +1,20 @@
-import { render, screen, userEvent, waitFor } from '@ng-native/testing';
 import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { expect, test, vi } from 'vitest';
+import { render, screen, userEvent, waitFor } from '@ng-native/testing';
 import { Subject } from 'rxjs';
-import { greetingAt } from '../domain/greeting.ts';
-import { AddItem } from '../domain/workflows/add-item.ts';
-import { CopyItem } from '../domain/workflows/copy-item.ts';
-import { EditItem } from '../domain/workflows/edit-item.ts';
+import { expect, test, vi } from 'vitest';
 import type { ConnectionInfo } from '../domain/connection.ts';
+import { greetingAt } from '../domain/greeting.ts';
 import { AppInfoPort } from '../domain/ports/app-info.port.ts';
 import { ClockPort } from '../domain/ports/clock.port.ts';
 import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
 import { GitPort } from '../domain/ports/git.port.ts';
 import { ToastPort } from '../domain/ports/toast.port.ts';
+import { AddItem } from '../domain/workflows/add-item.ts';
 import { CloneRepo } from '../domain/workflows/clone-repo.ts';
 import { CommitAndSync } from '../domain/workflows/commit-and-sync.ts';
+import { CopyItem } from '../domain/workflows/copy-item.ts';
+import { EditItem } from '../domain/workflows/edit-item.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
 import { Introspect } from '../domain/workflows/introspect.ts';
 import { LastSync } from '../domain/workflows/last-sync.ts';
@@ -27,12 +27,12 @@ import { Sync } from '../domain/workflows/sync.ts';
 import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
 import { DebugComponent } from './debug/debug.ts';
 import { HomeComponent } from './home/home.ts';
+import { InitComponent } from './init/init.ts';
+import { NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
 import { PalDataStore } from './pal-data.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
 import { initialRedirect, palResolver, palYearsResolver, routes, usernameResolver } from './routes.ts';
 import { SettingsComponent } from './settings/settings.ts';
-import { NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
-import { InitComponent } from './init/init.ts';
 import { UsernameComponent } from './username/username.ts';
 
 test('greeting follows the French 18:00 convention', () => {
@@ -126,11 +126,7 @@ function mocks(overrides?: {
     logPath: vi.fn().mockResolvedValue([]),
     // Repo-relative file list, for LoadHome.years() (the /pal year picker).
     listWorkFiles: vi.fn().mockImplementation(() => {
-      const md = overrides?.palByYear
-        ? Object.keys(overrides.palByYear).map((y) => `${y}.md`)
-        : overrides?.pal
-          ? [`${new Date().getFullYear()}.md`]
-          : [];
+      const md = overrides?.palByYear ? Object.keys(overrides.palByYear).map((y) => `${y}.md`) : overrides?.pal ? [`${new Date().getFullYear()}.md`] : [];
       return Promise.resolve([...md, 'config.json']);
     }),
   };
@@ -174,14 +170,31 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, editItem, saveImplicitTags, saveColors, palData, toast, scheduler, git, connection, navigate, providers };
+  return {
+    cloneRepo,
+    initUsername,
+    sync,
+    commitAndSync,
+    moveItem,
+    lastSync,
+    addItem,
+    copyItem,
+    editItem,
+    saveImplicitTags,
+    saveColors,
+    palData,
+    toast,
+    scheduler,
+    git,
+    connection,
+    navigate,
+    providers,
+  };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
 function resolvePal(providers: unknown[]): Promise<PalData> {
-  return runInInjectionContext(Injector.create({ providers: providers as never }), () =>
-    palResolver({} as never, {} as never),
-  ) as Promise<PalData>;
+  return runInInjectionContext(Injector.create({ providers: providers as never }), () => palResolver({} as never, {} as never)) as Promise<PalData>;
 }
 
 /** Empty PAL data, for rendering HomeComponent without exercising the resolver. */
@@ -217,10 +230,7 @@ test('init: valid form clones, saves the connection, goes to /init/username when
     repoUsername: 'camille-dev',
     token: 'tok',
   });
-  expect(connection.save).toHaveBeenCalledWith(
-    expect.objectContaining({ remoteUrl: 'https://github.com/a/b.git', branch: 'main', rootPath: '' }),
-    'tok',
-  );
+  expect(connection.save).toHaveBeenCalledWith(expect.objectContaining({ remoteUrl: 'https://github.com/a/b.git', branch: 'main', rootPath: '' }), 'tok');
 });
 
 test('init: initialized repo goes straight to /home', async () => {
@@ -374,18 +384,7 @@ test('home: divider between the two sections; source shown only when not the imp
 
 test('home: each book row has a rounded left bar colored by its type (colors.type), transparent when none', async () => {
   const year = new Date().getFullYear();
-  const pal = [
-    `# ${year}`,
-    '',
-    '## READING',
-    '',
-    '- Le Halo des Ombres ((roman))',
-    '',
-    '## TO READ',
-    '',
-    '- Sandman Tome 1 ((comics))',
-    '',
-  ].join('\n');
+  const pal = [`# ${year}`, '', '## READING', '', '- Le Halo des Ombres ((roman))', '', '## TO READ', '', '- Sandman Tome 1 ((comics))', ''].join('\n');
   const { providers } = mocks({ username: 'Camille', pal, colorTypes: { roman: '#e6194b' } });
   const palData = await resolvePal(providers);
   await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: palData } });
@@ -412,10 +411,17 @@ test('home: Voir plus at the end of À lire navigates to /pal', async () => {
 test('home: section headers show the item count and collapse on press', async () => {
   const year = new Date().getFullYear();
   const pal = [
-    `# ${year}`, '', '## READING', '',
-    '- Le Halo des Ombres ((roman)) [auteur = Viviane De Clairval]', '',
-    '## TO READ', '',
-    '- Sandman Tome 1 ((comics))', '- One Piece Tome 9 ((manga))', '',
+    `# ${year}`,
+    '',
+    '## READING',
+    '',
+    '- Le Halo des Ombres ((roman)) [auteur = Viviane De Clairval]',
+    '',
+    '## TO READ',
+    '',
+    '- Sandman Tome 1 ((comics))',
+    '- One Piece Tome 9 ((manga))',
+    '',
   ].join('\n');
   const { providers } = mocks({ username: 'Camille', pal });
   const palData = await resolvePal(providers);
@@ -647,9 +653,7 @@ test('/pal: the year picker lists the years that have a file and shows the chose
   };
   const { git, providers } = mocks({ username: 'Camille', palByYear });
   const palData = await resolvePal(providers);
-  const years = await runInInjectionContext(Injector.create({ providers: providers as never }), () =>
-    palYearsResolver({} as never, {} as never),
-  );
+  const years = await runInInjectionContext(Injector.create({ providers: providers as never }), () => palYearsResolver({} as never, {} as never));
   expect(years).toEqual([year, year - 1]);
   expect(git.listWorkFiles).toHaveBeenCalled();
 
@@ -870,9 +874,7 @@ test('initialRedirect: with a connection, goes to /home at once (local PAL) and 
   connection.has.mockResolvedValue(true);
   const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
   const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
-  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
-    initialRedirect({} as never, {} as never, {} as never),
-  );
+  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () => initialRedirect({} as never, {} as never, {} as never));
   expect(tree).toEqual({ commands: ['/home'] });
   expect(scheduler.flush).toHaveBeenCalled(); // fired in parallel, not awaited before navigating
   await waitFor(() => expect(palData.load).toHaveBeenCalledTimes(1)); // remote data → display refresh
@@ -884,9 +886,7 @@ test('initialRedirect: a failed startup flush does not refresh the PAL store (lo
   scheduler.flush.mockResolvedValue({ ok: false, error: 'network' });
   const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
   const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
-  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
-    initialRedirect({} as never, {} as never, {} as never),
-  );
+  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () => initialRedirect({} as never, {} as never, {} as never));
   expect(tree).toEqual({ commands: ['/home'] });
   await new Promise((r) => setTimeout(r, 20));
   expect(palData.load).not.toHaveBeenCalled();
@@ -896,9 +896,7 @@ test('initialRedirect: without a connection, no sync, goes to /init', async () =
   const { sync, providers } = mocks();
   const router = { createUrlTree: (commands: unknown[]) => ({ commands }) };
   const all = [...providers.filter((p) => (p as { provide?: unknown }).provide !== Router), { provide: Router, useValue: router }];
-  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () =>
-    initialRedirect({} as never, {} as never, {} as never),
-  );
+  const tree = await runInInjectionContext(Injector.create({ providers: all as never }), () => initialRedirect({} as never, {} as never, {} as never));
   expect(sync.sync).not.toHaveBeenCalled();
   expect(tree).toEqual({ commands: ['/init'] });
 });
@@ -1265,11 +1263,13 @@ test('settings: changed repo info reloads the repo (clone + save), no initUserna
   await user.type(urlInput, 'https://github.com/a/autre.git');
   await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
 
-  await waitFor(() => expect(cloneRepo.run).toHaveBeenCalledWith({
-    remoteUrl: 'https://github.com/a/autre.git',
-    repoUsername: 'camille-dev',
-    token: 'tok',
-  }));
+  await waitFor(() =>
+    expect(cloneRepo.run).toHaveBeenCalledWith({
+      remoteUrl: 'https://github.com/a/autre.git',
+      repoUsername: 'camille-dev',
+      token: 'tok',
+    }),
+  );
   await waitFor(() => expect(connection.save).toHaveBeenCalled());
   expect(initUsername.run).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByText('Enregistré.')).toBeTruthy());

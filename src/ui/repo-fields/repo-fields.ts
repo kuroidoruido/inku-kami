@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { FormField, type Field } from '@angular/forms/signals';
+import { type Field, FormField } from '@angular/forms/signals';
 import { Text, TextInput } from '@ng-native/components';
 import { fieldErrorMessage, showFieldError } from '../form-state.ts';
 

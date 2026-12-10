@@ -2,12 +2,12 @@ import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SafeAreaProvider, SafeAreaView } from '@ng-native/components';
-import { NativeStackOutlet } from '@ng-native/router';
 import { AppState, Keyboard, StatusBar } from '@ng-native/device';
+import { NativeStackOutlet } from '@ng-native/router';
 import { filter, map } from 'rxjs';
-import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
-import { NavigationBarComponent, NavItem } from './navigation-bar/navigation-bar.ts';
 import logoBlack from '../../assets/logo_black.png';
+import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
+import { type NavItem, NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
 
 /** The bottom navigation bar's entries: one per main screen (routes.ts). */
 const NAV_ITEMS: readonly NavItem[] = [

@@ -30,6 +30,7 @@
   "devDependencies": {
     "@angular/compiler-cli": "^22.0.0",
     "@babel/core": "^7.29.7",
+    "@biomejs/biome": "^2.6.10",
     "@ng-native/testing": "0.33.0",
     "@types/react": "~19.3.0",
     "archunit": "^2.5.5",
@@ -42,7 +43,9 @@
     "run:android": "expo run:android",
     "web": "node -e \"console.error('This app targets Android: use npm start or npm run android. To render it in a browser, see https://ng-native.com/packages/web#beside-a-native-app'); process.exit(1)\"",
     "typecheck": "node metro.config.js && ngc -p tsconfig.json --noEmit",
-    "test": "vitest run --project node"
+    "test": "vitest run --project node",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
   },
   "private": true
 }

@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, ResolveFn, Router, Routes } from '@angular/router';
+import { type CanMatchFn, type ResolveFn, Router, type Routes } from '@angular/router';
 import { logInfo } from '../domain/logger.ts';
 import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
@@ -8,8 +8,8 @@ import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
 import { DebugComponent } from './debug/debug.ts';
 import { HomeComponent } from './home/home.ts';
-import { PalDataStore } from './pal-data.ts';
 import { InitComponent } from './init/init.ts';
+import { PalDataStore } from './pal-data.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
 import { SettingsComponent } from './settings/settings.ts';
 import { UsernameComponent } from './username/username.ts';

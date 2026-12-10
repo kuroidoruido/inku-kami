@@ -31,8 +31,7 @@ export class Sync {
       await this.git.fetch(info.branch, creds);
       logInfo('git.pullRebase', 'fetch ok');
       const localOid = await this.git.resolveRef(branchRef);
-      const remoteOid =
-        (await this.git.resolveRefOrNull(remoteRef)) ?? (await this.git.resolveRef('FETCH_HEAD'));
+      const remoteOid = (await this.git.resolveRefOrNull(remoteRef)) ?? (await this.git.resolveRef('FETCH_HEAD'));
       logInfo('git.pullRebase', 'refs resolved', { localOid, remoteOid });
       if (localOid === remoteOid) return { ok: true, result: 'up-to-date' };
 

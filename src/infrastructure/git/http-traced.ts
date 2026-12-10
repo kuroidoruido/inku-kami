@@ -37,7 +37,9 @@ export function tracedHttp() {
               if (value) {
                 count += value.byteLength;
                 if (head.length < 120) {
-                  head += Buffer.from(value).toString('latin1').slice(0, 120 - head.length);
+                  head += Buffer.from(value)
+                    .toString('latin1')
+                    .slice(0, 120 - head.length);
                 }
               }
               if (done) {

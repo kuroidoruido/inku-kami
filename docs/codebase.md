@@ -169,6 +169,14 @@ logged as `hasToken: true/false`.
 - `npx vitest --project android` — `*.device.ts` files run inside the real app on an
   emulator.
 - `npm run typecheck` — ngc, must stay at 0 errors.
+- `npm run lint` — Biome (`biome.json`), checked in CI before the tests: lint + format of the
+  whole repo (src, plugins, metro/vitest configs, JSON, CSS), plus organize-imports.
+  `npm run lint:fix` applies formatting and safe fixes. House settings: 2-space indent, single
+  quotes, lineWidth 160, `.gitignore` honored via VCS integration. Rules switched off on
+  purpose: `useReactNativePlatformComponents` and `noUnusedPrivateClassMembers` (an Angular
+  `effect()` field self-registers and Biome cannot see it), `noConsole` (logger.ts),
+  `noExplicitAny` in `*.test.ts`/`*.device.ts` (fakes). Inline Angular templates are template
+  literals: Biome never reformats their content.
 
 ## 7. Commits
 

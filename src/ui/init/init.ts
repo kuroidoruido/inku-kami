@@ -1,20 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { form, required, validate } from '@angular/forms/signals';
-import {
-  Modal,
-  Pressable,
-  SafeAreaView,
-  Text,
-  View,
-} from '@ng-native/components';
+import { Router } from '@angular/router';
+import { Modal, Pressable, SafeAreaView, Text, View } from '@ng-native/components';
 import { type ConnectionInfo, tokenKeyFor } from '../../domain/connection.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { CloneRepo } from '../../domain/workflows/clone-repo.ts';
 import { InitUsername } from '../../domain/workflows/init-username.ts';
 import { FormPage } from '../form-state.ts';
-import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 import { CLONE_ERRORS, cloneErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
+import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 
 @Component({
   imports: [Modal, Pressable, SafeAreaView, Text, View, RepoFieldsComponent],
@@ -75,9 +69,7 @@ export class InitComponent extends FormPage {
     required(p.remoteUrl, { message: 'URL requise' });
     required(p.repoUsername, { message: 'Identifiant requis' });
     required(p.token, { message: 'Token requis' });
-    validate(p.remoteUrl, ({ value }) =>
-      normalizeHttpsUrl(value()) ? undefined : { kind: 'https', message: 'HTTPS uniquement' },
-    );
+    validate(p.remoteUrl, ({ value }) => (normalizeHttpsUrl(value()) ? undefined : { kind: 'https', message: 'HTTPS uniquement' }));
   });
 
   protected readonly busy = signal(false);
@@ -128,12 +120,7 @@ export class InitComponent extends FormPage {
     await this.saveAndContinue(normalizeHttpsUrl(remoteUrl) ?? '', repoUsername, token, this.pendingRootPath());
   }
 
-  private async saveAndContinue(
-    url: string,
-    repoUsername: string,
-    token: string,
-    rootPath: string,
-  ): Promise<void> {
+  private async saveAndContinue(url: string, repoUsername: string, token: string, rootPath: string): Promise<void> {
     this.busy.set(true);
     this.stage.set('Enregistrement de la configuration…');
     const info: ConnectionInfo = {

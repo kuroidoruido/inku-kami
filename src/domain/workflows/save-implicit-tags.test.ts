@@ -1,9 +1,9 @@
 import { Injector } from '@angular/core';
 import { expect, test, vi } from 'vitest';
 import type { ConnectionInfo } from '../connection.ts';
-import { GitPort } from '../ports/git.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
-import { SaveImplicitTags, type ImplicitTagsInput } from './save-implicit-tags.ts';
+import { GitPort } from '../ports/git.port.ts';
+import { type ImplicitTagsInput, SaveImplicitTags } from './save-implicit-tags.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
 const INFO: ConnectionInfo = {
@@ -50,10 +50,7 @@ test('SaveImplicitTags writes implicitTags and records one "implicit tag - updat
   const written = JSON.parse(git.writeWorkFile.mock.calls[0][1] as string);
   expect(written).toEqual({ username: 'Camille', implicitTags: { source: 'Kindle', language: 'english' } });
   expect(git.writeWorkFile.mock.calls[0][0]).toBe('books/config.json');
-  expect(scheduler.record.mock.calls.map((c) => c[0]).sort()).toEqual([
-    'implicit tag - update language',
-    'implicit tag - update source',
-  ]);
+  expect(scheduler.record.mock.calls.map((c) => c[0]).sort()).toEqual(['implicit tag - update language', 'implicit tag - update source']);
 });
 
 test('SaveImplicitTags removes the entry (and records the update) when the tag is unchecked', async () => {

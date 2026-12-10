@@ -2,22 +2,22 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { Modal, Pressable, SafeAreaView, ScrollView, Switch, Text, TextInput, View, VisualEffect } from '@ng-native/components';
+import { Keyboard } from '@ng-native/device';
 import { COLOR_PALETTE, NO_COLOR } from '../../domain/colors.ts';
 import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { ToastPort } from '../../domain/ports/toast.port.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { LoadHome } from '../../domain/workflows/load-home.ts';
-import { COLOR_GROUPS, SaveColors, type ColorEntry, type ColorGroup } from '../../domain/workflows/save-colors.ts';
-import { SaveImplicitTags, type ImplicitTagKey, type ImplicitTagState } from '../../domain/workflows/save-implicit-tags.ts';
+import { type ColorEntry, type ColorGroup, SaveColors } from '../../domain/workflows/save-colors.ts';
+import { type ImplicitTagKey, type ImplicitTagState, SaveImplicitTags } from '../../domain/workflows/save-implicit-tags.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
-import { Keyboard } from '@ng-native/device';
 import { DividerComponent } from '../divider.ts';
+import { FormPage } from '../form-state.ts';
 import { formatDateTime } from '../format-date.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
-import { FormPage } from '../form-state.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 
 /**
@@ -269,7 +269,6 @@ export class SettingsComponent extends FormPage {
     paddingBottom: this.keyboard.visible() ? this.keyboard.height() + this.keyboard.windowTop : 0,
   }));
 
-
   /** Current display name, resolved by `usernameResolver` on the route (routes.ts). */
   protected readonly username = input.required<string>();
 
@@ -279,9 +278,7 @@ export class SettingsComponent extends FormPage {
     required(p.remoteUrl, { message: 'URL requise' });
     required(p.repoUsername, { message: 'Identifiant requis' });
     required(p.token, { message: 'Token requis' });
-    validate(p.remoteUrl, ({ value }) =>
-      normalizeHttpsUrl(value()) ? undefined : { kind: 'https', message: 'HTTPS uniquement' },
-    );
+    validate(p.remoteUrl, ({ value }) => (normalizeHttpsUrl(value()) ? undefined : { kind: 'https', message: 'HTTPS uniquement' }));
   });
   // Prefill the display name with the resolved username once it arrives.
   private readonly prefillName = effect(() => {
@@ -545,8 +542,8 @@ export class SettingsComponent extends FormPage {
     }
     const groups: Partial<Record<ColorGroup, ColorEntry[]>> = {};
     for (const g of this.colorGroups) {
-      groups[g.key] = this.colorEntries()[g.key]
-        .filter((e) => e.name.trim() !== '')
+      groups[g.key] = this.colorEntries()
+        [g.key].filter((e) => e.name.trim() !== '')
         .map((e) => ({ name: e.name.trim(), color: e.color }));
     }
     const colorsOutcome = await this.saveColors.run(groups);

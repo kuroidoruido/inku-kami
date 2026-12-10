@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { addCommitMessage } from '../commit-message.ts';
-import { addItemToStatus, parsePal } from '../pal.ts';
 import type { WriteOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
+import { addItemToStatus, parsePal } from '../pal.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
 import { WriteScheduler } from './write-scheduler.ts';

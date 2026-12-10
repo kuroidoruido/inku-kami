@@ -1,14 +1,14 @@
 import { Injector } from '@angular/core';
 import { expect, test, vi } from 'vitest';
 import type { ConnectionInfo } from '../connection.ts';
+import type { PalItem } from '../pal.ts';
 import { ClockPort } from '../ports/clock.port.ts';
-import { GitPort } from '../ports/git.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
+import { GitPort } from '../ports/git.port.ts';
 import { AddItem } from './add-item.ts';
 import { EditItem } from './edit-item.ts';
 import { MoveItem } from './move-item.ts';
 import { WriteScheduler } from './write-scheduler.ts';
-import type { PalItem } from '../pal.ts';
 
 const INFO: ConnectionInfo = {
   remoteUrl: 'https://github.com/a/b.git',
@@ -69,9 +69,7 @@ test('MoveItem TO_READ → READING stamps the line with [started = <today>] (yyy
   const written = git.writeWorkFile.mock.calls[0][1] as string;
   expect(written).toContain('- Sandman Tome 1 ((comics)) [auteur = Neil Gaiman] [started = 2026-06-10]');
   // The stamped line landed at the end of the READING section.
-  expect(written).toBe(
-    '## TO READ\n\n\n## READING\n\n- Le Halo ((roman))\n- Sandman Tome 1 ((comics)) [auteur = Neil Gaiman] [started = 2026-06-10]\n',
-  );
+  expect(written).toBe('## TO READ\n\n\n## READING\n\n- Le Halo ((roman))\n- Sandman Tome 1 ((comics)) [auteur = Neil Gaiman] [started = 2026-06-10]\n');
 });
 
 test('MoveItem TO_READ → READING never overwrites an existing started tag', async () => {
@@ -154,9 +152,7 @@ test('AddItem records "<year> - add <title>" with the title parsed from the type
 
 test('EditItem replaces the line and records "<year> - update <title>" with the title AFTER the edit', async () => {
   const { editItem, scheduler, git } = make();
-  await expect(
-    editItem.run(SANDMAN, 'Sandman Tome 1 - Edition collector ((comics)) [auteur = Neil Gaiman] [note = 5/5]'),
-  ).resolves.toEqual({ ok: true });
+  await expect(editItem.run(SANDMAN, 'Sandman Tome 1 - Edition collector ((comics)) [auteur = Neil Gaiman] [note = 5/5]')).resolves.toEqual({ ok: true });
   const written = git.writeWorkFile.mock.calls[0][1] as string;
   expect(written).toContain('- Sandman Tome 1 - Edition collector ((comics)) [auteur = Neil Gaiman] [note = 5/5]');
   expect(written).not.toContain('- Sandman Tome 1 ((comics))');

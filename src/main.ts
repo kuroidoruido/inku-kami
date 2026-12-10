@@ -5,17 +5,12 @@ import './shims.ts';
 // structuredClone. Metro runs it before this file only when something imports it, and nothing
 // else does in a release build, which would then get React Native's fetch, with no body.
 import 'expo';
-import { AppRegistry, Image, Platform, processColor } from 'react-native';
 import { withComponentInputBinding } from '@angular/router';
+import { currentConditions, deviceTokens, watchConditions } from '@ng-native/device';
+import { getFabricUIManager, registerPlatformComponents, styleSheetOf } from '@ng-native/fabric';
 import { mount } from '@ng-native/platform';
 import { provideNativeRouter } from '@ng-native/router';
-import { currentConditions, deviceTokens, watchConditions } from '@ng-native/device';
-import { getFabricUIManager, registerPlatformComponents } from '@ng-native/fabric';
-import { styleSheetOf } from '@ng-native/fabric';
-import { App } from './ui/app.ts';
-import { GlobalStyles } from './ui/global-styles.ts';
-import { PalDataStore } from './ui/pal-data.ts';
-import { routes } from './ui/routes.ts';
+import { AppRegistry, Image, Platform, processColor } from 'react-native';
 import { AppInfoPort } from './domain/ports/app-info.port.ts';
 import { ClipboardPort } from './domain/ports/clipboard.port.ts';
 import { ClockPort } from './domain/ports/clock.port.ts';
@@ -43,6 +38,10 @@ import { SystemClockAdapter } from './infrastructure/clock.adapter.ts';
 import { IsomorphicGitAdapter } from './infrastructure/git/git.adapter.ts';
 import { SecureStoreConnectionAdapter } from './infrastructure/secure-store/connection-store.adapter.ts';
 import { AndroidToastAdapter } from './infrastructure/toast.adapter.ts';
+import { App } from './ui/app.ts';
+import { GlobalStyles } from './ui/global-styles.ts';
+import { PalDataStore } from './ui/pal-data.ts';
+import { routes } from './ui/routes.ts';
 
 registerPlatformComponents(Platform.OS);
 
@@ -98,8 +97,7 @@ const mountOptions = () => ({
 
 if (process.env.EXPO_PUBLIC_DEVICE_TESTS) {
   // Metro was started for `vitest --project android`: the test host, not the app.
-  const { startDeviceTests } =
-    require('@ng-native/testing/device/host') as typeof import('@ng-native/testing/device/host');
+  const { startDeviceTests } = require('@ng-native/testing/device/host') as typeof import('@ng-native/testing/device/host');
   startDeviceTests({
     mount: mountOptions,
     // The host follows rotation, the theme and reduced motion as the app does.
