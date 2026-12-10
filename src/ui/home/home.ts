@@ -8,6 +8,7 @@ import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { DividerComponent } from '../divider.ts';
 import { PalDataStore } from '../pal-data.ts';
+import { PalItemRowComponent } from '../pal-item-row.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
@@ -26,7 +27,7 @@ type HomeSection = 'READING' | 'TO_READ';
  * ("Déplacer vers <état>", STATUS_TRANSITIONS): the move rewrites the PAL file and syncs.
  */
 @Component({
-  imports: [DividerComponent, Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
+  imports: [DividerComponent, Modal, PalItemRowComponent, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
   selector: 'app-home',
   styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
@@ -52,21 +53,7 @@ type HomeSection = 'READING' | 'TO_READ';
           </pressable>
           @if (!isCollapsed('READING')) {
             @for (item of reading(); track item.origin.file + ':' + item.origin.line) {
-              <view class="item item-row">
-                <view class="item-bar" testID="item-bar" [style]="{ backgroundColor: barColor(item) ?? 'transparent' }" />
-                <view class="item-body">
-                  <text class="item-title">{{ item.title }}</text>
-                  <text class="item-meta">{{ meta(item) }}</text>
-                </view>
-                <pressable
-                  accessibilityRole="button"
-                  class="item-actions"
-                  [accessibilityLabel]="'Actions pour ' + item.title"
-                  (press)="openMenu(item)"
-                >
-                  <text class="dots">⋮</text>
-                </pressable>
-              </view>
+              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" (actions)="openMenu($event)" />
             }
           }
         }
@@ -89,21 +76,7 @@ type HomeSection = 'READING' | 'TO_READ';
           </pressable>
           @if (!isCollapsed('TO_READ')) {
             @for (item of toReadPreview(); track item.origin.file + ':' + item.origin.line) {
-              <view class="item item-row">
-                <view class="item-bar" testID="item-bar" [style]="{ backgroundColor: barColor(item) ?? 'transparent' }" />
-                <view class="item-body">
-                  <text class="item-title">{{ item.title }}</text>
-                  <text class="item-meta">{{ meta(item) }}</text>
-                </view>
-                <pressable
-                  accessibilityRole="button"
-                  class="item-actions"
-                  [accessibilityLabel]="'Actions pour ' + item.title"
-                  (press)="openMenu(item)"
-                >
-                  <text class="dots">⋮</text>
-                </pressable>
-              </view>
+              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" (actions)="openMenu($event)" />
             }
           }
           <pressable accessibilityRole="button" class="more-button" (press)="openAll()">

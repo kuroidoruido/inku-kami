@@ -52,6 +52,11 @@
   font-size: 13px;
   color: var(--color--text-muted);
 }
+/* The optional started/ended dates line of a /pal row (yyyy-MM-dd -> yyyy-MM-dd). */
+.item-dates {
+  font-size: 13px;
+  color: var(--color--text-muted);
+}
 .item-actions {
   padding: var(--size--half);
 }

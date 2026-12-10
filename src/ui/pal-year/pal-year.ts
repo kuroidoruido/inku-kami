@@ -10,6 +10,7 @@ import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
+import { PalItemRowComponent } from '../pal-item-row.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
@@ -51,7 +52,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
  * startOfYear/endOfYear, defaulting to 01/01/<year> and 31/12/<year> when absent.
  */
 @Component({
-  imports: [DividerComponent, Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
+  imports: [DividerComponent, Modal, PalItemRowComponent, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
   selector: 'app-pal-year',
   styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
@@ -96,24 +97,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
           </pressable>
           @if (!isCollapsed(section.status)) {
             @for (item of section.items; track item.origin.file + ':' + item.origin.line) {
-              <view class="item item-row">
-                <view class="item-bar" testID="item-bar" [style]="{ backgroundColor: barColor(item) ?? 'transparent' }" />
-                <view class="item-body">
-                  <text class="item-title">{{ item.title }}</text>
-                  <text class="item-meta">{{ meta(item) }}</text>
-                  @if (dates(item)) {
-                    <text class="item-dates">{{ dates(item) }}</text>
-                  }
-                </view>
-                <pressable
-                  accessibilityRole="button"
-                  class="item-actions"
-                  [accessibilityLabel]="'Actions pour ' + item.title"
-                  (press)="openMenu(item)"
-                >
-                  <text class="dots">⋮</text>
-                </pressable>
-              </view>
+              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" [dates]="dates(item)" (actions)="openMenu($event)" />
             }
           }
         }
@@ -259,7 +243,6 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .year-picker { padding: var(--size--half); }
     .year-bounds { flex-direction: row; justify-content: space-between; margin-bottom: var(--size--half); }
     .year-bound { font-size: 14px; color: var(--color--text-muted); }
-    .item-dates { font-size: 13px; color: var(--color--text-muted); }
     .menu-card {
       position: absolute; top: 72px; right: 24px; min-width: 140px;
       gap: 4px; padding: 12px; border-radius: 14px;
