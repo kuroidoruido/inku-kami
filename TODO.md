@@ -37,7 +37,7 @@
 - [ ] CI: apk signature
 - [x] Feat: Show start/end year date on complete view
 - [ ] Fix: Add ended tag when pass to state Read / Abandoned
-- [ ] Fix: Add started tag when pass to state Reading
+- [x] Fix: Add started tag when pass to state Reading
 - [ ] Feat: Show started/ended date on complete view
 - [ ] Feat: Can edit a book entry
 - [ ] Feat: Can set a color on each book type in settings (used in stats + on book list)

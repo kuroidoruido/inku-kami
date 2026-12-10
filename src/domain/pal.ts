@@ -115,6 +115,27 @@ export function moveItemToStatus(source: string, lineNo: number, target: ReadSta
   return moveItem(source, lineNo, target, 'bottom');
 }
 
+/** Local "yyyy-MM-dd" of a date, zero-padded — the `[started = …]` tag value. */
+export function isoDateLocal(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * The "à lire → en cours" rule: append ` [started = <isoDate>]` to the item on line `lineNo`
+ * (1-based). When the line already has a `started` tag it is left untouched — never overwrite
+ * a started date on a mistaken move. Returns the source unchanged when `lineNo` is not a
+ * list-item line. Pure.
+ */
+export function withStartedTag(source: string, lineNo: number, isoDate: string): string {
+  const lines = source.split('\n');
+  const idx = lineNo - 1;
+  if (idx < 0 || idx >= lines.length || !/^\s*-\s+/.test(lines[idx])) return source;
+  if (/\[\s*started\s*=/.test(lines[idx])) return source;
+  lines[idx] = `${lines[idx].replace(/\s+$/, '')} [started = ${isoDate}]`;
+  return lines.join('\n');
+}
+
 /**
  * Add one item to a status section ("Ajouter un livre" on /pal): at the TOP of the section's
  * list ("en haut de la pile") or at its END ("en bas de la pile"); the section is created at

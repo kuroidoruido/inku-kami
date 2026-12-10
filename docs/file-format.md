@@ -53,6 +53,12 @@ endOfYear: 2027-02-28
 
 The app can flag (without blocking) inconsistencies: READ item without `ended`, READING without `started`, etc.
 
+**Transition rules:** moving an item TO `READING` (from `TO READ`, or back from `READ` /
+`ABANDONED`) appends ` [started = <today>]` (`YYYY-MM-DD`, local date) to its line when it has
+none — an existing `started` tag is never overwritten, a mistaken move must not erase the
+original start date. Moving from `READING` to `READ` sets `[ended = <today>]`, REPLACING an
+existing `ended` tag (a re-read updates the finish date).
+
 ## 2. Item line grammar
 
 ```ebnf

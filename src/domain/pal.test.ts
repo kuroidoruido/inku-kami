@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addItemToStatus, coversDate, itemsOf, moveItem, moveItemToStatus, parsePal } from './pal.ts';
+import { addItemToStatus, coversDate, isoDateLocal, itemsOf, moveItem, moveItemToStatus, parsePal, withStartedTag } from './pal.ts';
 
 const EXAMPLE = `---
 startOfYear: 2026-03-01
@@ -117,6 +117,30 @@ test('moveItemToStatus returns null for a non-item line and keeps the source oth
   expect(moveItemToStatus(src, 1, 'READ')).toBeNull(); // header line
   expect(moveItemToStatus(src, 2, 'READ')).toBeNull(); // blank line
   expect(moveItemToStatus(src, 99, 'READ')).toBeNull(); // out of range
+});
+
+test('withStartedTag appends [started = <date>] to the item line', () => {
+  const src = ['## TO READ', '', '- A ((roman)) [auteur = X]', ''].join('\n');
+  expect(withStartedTag(src, 3, '2026-06-10')).toBe(
+    ['## TO READ', '', '- A ((roman)) [auteur = X] [started = 2026-06-10]', ''].join('\n'),
+  );
+});
+
+test('withStartedTag never overwrites an existing started tag', () => {
+  const src = ['## TO READ', '', '- A ((roman)) [started = 2026-01-05]', ''].join('\n');
+  expect(withStartedTag(src, 3, '2026-06-10')).toBe(src);
+});
+
+test('withStartedTag leaves non-item lines unchanged', () => {
+  const src = ['## TO READ', '', '- A ((roman))', ''].join('\n');
+  expect(withStartedTag(src, 1, '2026-06-10')).toBe(src); // header
+  expect(withStartedTag(src, 2, '2026-06-10')).toBe(src); // blank
+  expect(withStartedTag(src, 99, '2026-06-10')).toBe(src); // out of range
+});
+
+test('isoDateLocal formats a local date as yyyy-MM-dd', () => {
+  expect(isoDateLocal(new Date(2026, 5, 9, 23, 59))).toBe('2026-06-09');
+  expect(isoDateLocal(new Date(2026, 0, 5))).toBe('2026-01-05');
 });
 
 test('addItemToStatus "top" inserts the line as first item of the section, keeping the blank under the header', () => {

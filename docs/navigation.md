@@ -133,7 +133,12 @@ modal menu of the item's available state transitions — *Déplacer vers {état}
 (`STATUS_TRANSITIONS` in `pal/pal.ts`: à lire → en cours; en cours → finis ou abandonnés;
 finis/abandonnés are terminal). Choosing one rewrites the PAL file — the item's line moves to
 the end of the target section, created at the end of the file when absent
-(`moveItemToStatus`) — then commits and syncs (`MoveItem` use case). The item moves
+(`moveItemToStatus`) — then commits and syncs (`MoveItem` use case). A à lire → en cours move
+to `READING` (à lire → en cours, or "Remettre à En cours" from finis/abandonnés) also stamps
+the line with `[started = <today>]` when it has none (`yyyy-MM-dd`, local date via the
+ClockPort; an existing `started` tag is never overwritten — `withStartedTag` in `pal.ts`).
+An en cours → finis move sets `[ended = <today>]`, replacing an existing `ended` tag
+(`withEndedTag`). The item moves
 visually **immediately** (optimistic local update of the shown PAL); the commit →
 pull --rebase → push runs behind, and the PAL is reloaded when it ends. A failure reloads
 the real PAL (the optimistic move is reverted) and shows an error line.
@@ -150,7 +155,9 @@ Choosing a year loads that year's PAL (`LoadHome.palFor`). Above the sections, o
 gives the shown year's bounds — `startOfYear` left-aligned, `endOfYear` right-aligned, as
 `dd/MM/yyyy`: the file frontmatter's `startOfYear` / `endOfYear`, defaulting to `01/01/<year>`
 and `31/12/<year>` when absent (`PalData.startOfYear`/`endOfYear` from `LoadHome`, formatted
-by `formatDateDMY`). Below, one
+by `formatDateDMY`). Each item line also shows its `started`/`ended` tags as
+`yyyy-MM-dd -> yyyy-MM-dd` under the meta line — a missing side is omitted (`yyyy-MM-dd ->`
+and `-> yyyy-MM-dd` are valid), and the line is hidden when neither date is present. Below, one
 collapsible section per status, in order **Finis**
 (READ), **Abandonnés** (ABANDONED), **En cours** (READING), **À lire** (TO READ) — en cours and
 à lire always open by default; finis and abandonnés collapsed by default, **unless both en
