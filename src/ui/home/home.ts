@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
+import { Pressable, SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
 import { greetingAt } from '../../domain/greeting.ts';
-import { type PalItem, type ReadStatus, STATUS_TRANSITIONS } from '../../domain/pal.ts';
+import type { PalItem, ReadStatus } from '../../domain/pal.ts';
 import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
@@ -10,8 +10,8 @@ import { DividerComponent } from '../divider.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
 import { applyLocalMove } from '../pal-local.ts';
+import { ItemMenuComponent, type ItemMenuEntry, transitionsMenuEntries } from '../pal-menu.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
-import { STATUS_LABEL } from '../pal-status.ts';
 
 /** The home shows at most this many TO READ items; "Voir plus" opens the full list on /pal. */
 const TO_READ_PREVIEW_COUNT = 10;
@@ -28,9 +28,9 @@ type HomeSection = 'READING' | 'TO_READ';
  * ("Déplacer vers <état>", STATUS_TRANSITIONS): the move rewrites the PAL file and syncs.
  */
 @Component({
-  imports: [DividerComponent, Modal, PalItemRowComponent, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
+  imports: [DividerComponent, ItemMenuComponent, PalItemRowComponent, Pressable, SafeAreaView, ScrollView, Text, View],
   selector: 'app-home',
-  styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
+  styleUrls: ['../styles/pal-sections.css'],
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
       <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: 24 }">
@@ -86,26 +86,7 @@ type HomeSection = 'READING' | 'TO_READ';
         }
       </scroll-view>
 
-      <modal [visible]="menuFor() !== null" transparent animationType="fade" (requestClose)="closeMenu()">
-        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeMenu()">
-          <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
-        </pressable>
-        @if (menuFor(); as item) {
-          <view class="menu-card">
-            <text class="menu-title">{{ item.title }}</text>
-            @for (target of transitionsOf(item); track target) {
-              <pressable
-                accessibilityRole="button"
-                class="menu-item"
-                [accessibilityLabel]="'Déplacer vers ' + labelOf(target)"
-                (press)="move(item, target)"
-              >
-                <text class="menu-item-label">Déplacer vers {{ labelOf(target) }}</text>
-              </pressable>
-            }
-          </view>
-        }
-      </modal>
+      <app-item-menu [item]="menuFor()" [entries]="menuEntries()" (picked)="onPicked($event)" (dismissed)="closeMenu()" />
     </safe-area-view>
   `,
   styles: `
@@ -116,15 +97,6 @@ type HomeSection = 'READING' | 'TO_READ';
     .error { color: var(--color--error); font-size: 14px; margin-bottom: var(--size--half); }
     .more-button { align-items: center; margin-top: var(--size--half); margin-bottom: var(--size--half); padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
     .more-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
-    .menu-card {
-      position: absolute; top: 30%; left: 24px; right: 24px;
-      gap: 4px; padding: 12px; border-radius: 14px;
-      background-color: var(--color--surface);
-      border: 1px solid var(--color--border-strong);
-    }
-    .menu-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: 8px; }
-    .menu-item { padding: 10px; border-radius: 8px; }
-    .menu-item-label { font-size: 16px; color: var(--color--text); }
   `,
 })
 export class HomeComponent {
@@ -212,14 +184,17 @@ export class HomeComponent {
     this.menuFor.set(null);
   }
 
-  /** The available transitions of the item whose menu is open (STATUS_TRANSITIONS). */
-  protected transitionsOf(item: PalItem): readonly ReadStatus[] {
-    return STATUS_TRANSITIONS[item.status];
-  }
+  /** The entries of the open ⋮ menu (the state transitions, pal-menu.ts); empty when closed. */
+  protected readonly menuEntries = computed<readonly ItemMenuEntry[]>(() => {
+    const item = this.menuFor();
+    return item ? transitionsMenuEntries(item) : [];
+  });
 
-  /** French label of a status in the menu (pal-status.ts, shared with /pal). */
-  protected labelOf(status: ReadStatus): string {
-    return STATUS_LABEL[status];
+  /** A menu entry was picked: on the home every entry is a move to the target status, at the bottom. */
+  protected onPicked(entry: ItemMenuEntry): void {
+    const item = this.menuFor();
+    if (!item || entry.kind !== 'item') return;
+    void this.move(item, entry.target);
   }
 
   /**

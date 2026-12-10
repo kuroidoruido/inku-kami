@@ -62,12 +62,14 @@ src/
 │   ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
 │   ├── init/init.ts            # /init onboarding form + path-missing <modal>
 │   ├── username/username.ts    # /init/username display-name step
-│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all, rows via <app-pal-item-row>) + Voir plus → /pal + ⋮ per-item move menu (MoveItem)
-│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼, rows via <app-pal-item-row> with the dates line), back button (Retour) + year picker, resolved pal input + "Ajouter un livre" form (AddItem)
+│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all, rows via <app-pal-item-row>) + Voir plus → /pal + ⋮ per-item menu via the shared <app-item-menu> (transitions only, MoveItem)
+│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼, rows via <app-pal-item-row> with the dates line), back button (Retour) + year picker (own .menu-card modal), resolved pal input + "Ajouter un livre" form (AddItem) + ⋮ per-item menu via the shared <app-item-menu> (full menu: positions, transitions, reset, copy, edit)
 │   ├── debug/debug.ts          # /debug: the raw tree listing of the repo's target directory (debug mode, from Settings), navbar visible
 │   ├── pal-data.ts             # PalDataStore: the PAL as a signal, reloaded after each sync so the home (kept alive in the native stack) refreshes without relaunch
 │   ├── divider.ts              # <app-divider>: the shared horizontal divider between sections (home, /pal, /settings, /debug), testID passes through
 │   ├── pal-item-row.ts         # <app-pal-item-row>: the shared PAL book row (color bar + title + meta + optional dates line + ⋮ actions output), used by home and pal-year
+│   ├── pal-menu.ts             # <app-item-menu>: the single shared ⋮ item-menu modal (backdrop from styles/backdrop.css + card CSS owned here), used by home and pal-year; + the pure entry builders ItemMenuEntry/transitionsMenuEntries (home menu) / fullMenuEntries (pal-year menu, siblings = current section)
+│   ├── pal-menu.test.ts        # Node unit tests for transitionsMenuEntries/fullMenuEntries (ordering, haut/bas hidden at the ends, reset group on READ/ABANDONED, separators never leading/trailing/doubled)
 │   ├── pal-local.ts            # pure optimistic local PAL updates shared by home and /pal (no Angular): applyLocalMove(pal, item, target, top|bottom) + applyLocalAdd(pal, text, top|bottom, parsePal on a synthetic '## TO READ' source)
 │   ├── pal-local.test.ts       # Node unit tests for the optimistic local move/add helpers
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit) + itemBarColor (colors.type bar)
@@ -77,7 +79,7 @@ src/
 │   └── styles/
 │       ├── common.css          # shared form-screen CSS, in styleUrls of init/username/settings (OXC cannot evaluate an imported const in styles)
 │       ├── pal-sections.css    # shared PAL section CSS (collapsible header, count, ◀/▼ triangle, item rows with the ⋮ actions button and the .item-dates line), in styleUrls of home, pal-year and pal-item-row
-│       └── backdrop.css        # shared modal backdrop (.backdrop/.backdrop-blur, dims with --color--backdrop), in styleUrls of home and pal-year
+│       └── backdrop.css        # shared modal backdrop (.backdrop/.backdrop-blur, dims with --color--backdrop), in styleUrls of pal-menu (item menu) and pal-year (year picker + edit modals)
 └── infrastructure/             # driven adapters implementing the domain ports; wired only in main.ts
     ├── git/
     │   ├── git.adapter.ts      # GitPort over isomorphic-git: primitives only (dir+gitdir always passed); raw errors mapped to GitError

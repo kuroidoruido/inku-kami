@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router } from '@angular/router';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect } from '@ng-native/components';
 import { Keyboard } from '@ng-native/device';
-import { type PalItem, type ReadStatus, STATUS_TRANSITIONS } from '../../domain/pal.ts';
+import type { PalItem, ReadStatus } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
 import { CopyItem } from '../../domain/workflows/copy-item.ts';
 import { EditItem } from '../../domain/workflows/edit-item.ts';
@@ -12,6 +12,7 @@ import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
 import { applyLocalAdd, applyLocalMove } from '../pal-local.ts';
+import { fullMenuEntries, ItemMenuComponent, type ItemMenuEntry } from '../pal-menu.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 
@@ -24,13 +25,6 @@ interface PalSection {
 
 /** The statuses in display order: finis, abandonnés, en cours, à lire (labels: pal-status.ts). */
 const SECTIONS: readonly ReadStatus[] = ['READ', 'ABANDONED', 'READING', 'TO_READ'];
-
-/** One entry of a book's ⋮ menu: a move action, the copy action, the edit action, or a separator. */
-type MoveMenuEntry =
-  | { readonly kind: 'item'; readonly label: string; readonly target: ReadStatus; readonly position: 'top' | 'bottom' }
-  | { readonly kind: 'copy'; readonly label: string }
-  | { readonly kind: 'edit'; readonly label: string }
-  | { readonly kind: 'sep' };
 
 /**
  * The sections collapsed by default for a given year: finis and abandonnés, unless nothing
@@ -53,7 +47,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
  * startOfYear/endOfYear, defaulting to 01/01/<year> and 31/12/<year> when absent.
  */
 @Component({
-  imports: [DividerComponent, Modal, PalItemRowComponent, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
+  imports: [DividerComponent, ItemMenuComponent, Modal, PalItemRowComponent, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, VisualEffect],
   selector: 'app-pal-year',
   styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
@@ -156,48 +150,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
         </view>
       </modal>
 
-      <modal [visible]="menuFor() !== null" transparent animationType="fade" (requestClose)="closeMenu()">
-        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeMenu()">
-          <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
-        </pressable>
-        @if (menuFor(); as item) {
-          <view class="move-card">
-            <text class="menu-title">{{ item.title }}</text>
-            @for (opt of menuOptionsOf(item); track $index) {
-              @if (opt.kind === 'item') {
-                <pressable
-                  accessibilityRole="button"
-                  class="menu-item"
-                  [accessibilityLabel]="opt.label"
-                  (press)="move(item, opt.target, opt.position)"
-                >
-                  <text class="menu-item-label">{{ opt.label }}</text>
-                </pressable>
-              } @else if (opt.kind === 'copy') {
-                <pressable
-                  accessibilityRole="button"
-                  class="menu-item"
-                  [accessibilityLabel]="opt.label"
-                  (press)="copyLine(item)"
-                >
-                  <text class="menu-item-label">{{ opt.label }}</text>
-                </pressable>
-              } @else if (opt.kind === 'edit') {
-                <pressable
-                  accessibilityRole="button"
-                  class="menu-item"
-                  [accessibilityLabel]="opt.label"
-                  (press)="openEdit(item)"
-                >
-                  <text class="menu-item-label">{{ opt.label }}</text>
-                </pressable>
-              } @else {
-                <view class="menu-sep" testID="menu-sep" />
-              }
-            }
-          </view>
-        }
-      </modal>
+      <app-item-menu [item]="menuFor()" [entries]="menuEntries()" (picked)="onPicked($event)" (dismissed)="closeMenu()" />
 
       <modal [visible]="editFor() !== null" transparent animationType="fade" (requestClose)="closeEdit()">
         <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeEdit()">
@@ -253,15 +206,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .menu-title { font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: 8px; }
     .menu-item { padding: 10px; border-radius: 8px; }
     .menu-item-label { font-size: 16px; color: var(--color--text); }
-    .menu-sep { height: 1px; background-color: var(--color--border); margin: 4px 0; }
-    /* The move menu's card, bounded on both sides (as on the home) so a long title wraps instead of overflowing. */
-    .move-card {
-      position: absolute; top: 30%; left: 24px; right: 24px;
-      gap: 4px; padding: 12px; border-radius: 14px;
-      background-color: var(--color--surface);
-      border: 1px solid var(--color--border-strong);
-    }
-    /* The "Modifier" modal: same card as the move menu, with the PAL-line field + save button. */
+    /* The "Modifier" modal: a card like the move menu's, with the PAL-line field + save button. */
     .edit-card {
       position: absolute; top: 25%; left: 24px; right: 24px;
       gap: 8px; padding: 12px; border-radius: 14px;
@@ -436,46 +381,24 @@ export class PalYearComponent {
   }
 
   /**
-   * The move menu of an item, as an ordered list of entries (items and separators), in three
-   * groups: the position moves in the CURRENT section — "Déplacer vers le haut"/"vers le bas",
-   * each only when the item is not already first/last of it — then the state transitions
-   * "Déplacer vers <état>" (STATUS_TRANSITIONS, as on the home, landing at the end of the
-   * target section), then on Finis/Abandonnés only "Remettre à En cours"/"Remettre à À lire"
-   * (top of the reading / to-read list), then "Copier dans le presse-papier" (the raw PAL
-   * line without the dash, to paste into the "Ajouter un livre" field), and last the
-   * "Modifier" group opening the edit modal. Groups are separated
-   * by one horizontal trait, and empty groups vanish with their trait: never a trait at the
-   * start/end or two in a row.
+   * The entries of the open ⋮ menu (pal-menu.ts, fullMenuEntries): the position moves in the
+   * item's CURRENT section (the siblings are that section's items), the state transitions,
+   * the reset moves on Finis/Abandonnés, copy, edit — empty when the menu is closed.
    */
-  protected menuOptionsOf(item: PalItem): MoveMenuEntry[] {
+  protected readonly menuEntries = computed<readonly ItemMenuEntry[]>(() => {
+    const item = this.menuFor();
+    if (!item) return [];
     const siblings = this.sections().find((s) => s.status === item.status)?.items ?? [];
-    const idx = siblings.findIndex((i) => i.origin.file === item.origin.file && i.origin.line === item.origin.line);
-    const positionGroup: MoveMenuEntry[] = [];
-    if (idx > 0) positionGroup.push({ kind: 'item', label: 'Déplacer vers le haut', target: item.status, position: 'top' });
-    if (idx >= 0 && idx < siblings.length - 1) {
-      positionGroup.push({ kind: 'item', label: 'Déplacer vers le bas', target: item.status, position: 'bottom' });
-    }
-    const transitionGroup: MoveMenuEntry[] = STATUS_TRANSITIONS[item.status].map((target) => ({
-      kind: 'item',
-      label: `Déplacer vers ${STATUS_LABEL[target]}`,
-      target,
-      position: 'bottom',
-    }));
-    const resetGroup: MoveMenuEntry[] =
-      item.status === 'READ' || item.status === 'ABANDONED'
-        ? [
-            { kind: 'item', label: 'Remettre à En cours', target: 'READING', position: 'top' },
-            { kind: 'item', label: 'Remettre à À lire', target: 'TO_READ', position: 'top' },
-          ]
-        : [];
-    const copyGroup: MoveMenuEntry[] = [{ kind: 'copy', label: 'Copier dans le presse-papier' }];
-    const editGroup: MoveMenuEntry[] = [{ kind: 'edit', label: 'Modifier' }];
-    const entries: MoveMenuEntry[] = [];
-    for (const group of [positionGroup, transitionGroup, resetGroup, copyGroup, editGroup].filter((g) => g.length > 0)) {
-      if (entries.length > 0) entries.push({ kind: 'sep' });
-      entries.push(...group);
-    }
-    return entries;
+    return fullMenuEntries(item, siblings);
+  });
+
+  /** A menu entry was picked: a move, the copy, or the edit of the item whose menu is open. */
+  protected onPicked(entry: ItemMenuEntry): void {
+    const item = this.menuFor();
+    if (!item) return;
+    if (entry.kind === 'item') void this.move(item, entry.target, entry.position);
+    else if (entry.kind === 'copy') void this.copyLine(item);
+    else if (entry.kind === 'edit') void this.openEdit(item);
   }
 
   /**
