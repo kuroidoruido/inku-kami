@@ -36,6 +36,12 @@ test('parsePal reads frontmatter, title and sections', () => {
   expect(pal.items).toHaveLength(8);
 });
 
+test('parseItemLine reads [language = …] into item.language (not into extra)', () => {
+  const pal = parsePal('## TO READ\n\n- A ((roman)) [language = english] [foo = bar]\n', '2026.md');
+  expect(pal.items[0]?.language).toBe('english');
+  expect(pal.items[0]?.extra).toEqual({ foo: 'bar' });
+});
+
 test('statuses come from the section, unknown sections are ignored', () => {
   const pal = parsePal(EXAMPLE + '\n## WHATEVER\n\n- Ignored ((BD))\n', '2026.md');
   expect(itemsOf(pal, 'READ')).toHaveLength(2);
@@ -78,7 +84,8 @@ test('title stops at the first spaced metadata; unspaced parens stay in the titl
   const it = pal.items[0];
   expect(it.title).toBe('Titre (sous-titre)');
   expect(it.type).toBe('BD');
-  expect(it.extra).toEqual({ language: 'english' }); // unknown key kept as-is
+  expect(it.language).toBe('english'); // first-class key since the "Langue" color group
+  expect(it.extra).toEqual({}); // unknown keys are kept as-is, known ones are not
   expect(it.origin).toEqual({ file: 'x.md', line: 3 });
 });
 

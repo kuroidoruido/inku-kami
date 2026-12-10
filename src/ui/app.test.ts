@@ -989,27 +989,30 @@ test('settings: "Implicite tags" section (after Profil) — checkbox reveals the
 });
 
 test('settings: "Couleurs" section has a "Type" and a "Source" group listing the md values (used → no trash); palette modal picks a color; saved via SaveColors', async () => {
-  const pal = ['# 2026', '', '## TO READ', '', '- A ((roman)) {Kindle}', '- B ((manga)) [[neuf]]', ''].join('\n');
+  const pal = ['# 2026', '', '## TO READ', '', '- A ((roman)) {Kindle}', '- B ((manga)) [[neuf]] [language = english]', ''].join('\n');
   const { saveColors, connection, providers } = mocks({
     username: 'Camille',
     pal,
     colorTypes: { roman: '#e6194b' },
-    implicitTags: { source: 'librairie', 'bought-state': 'occasion' },
+    implicitTags: { source: 'librairie', 'bought-state': 'occasion', language: 'français' },
   });
   storedConnection(connection);
   await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
 
-  // All three groups; values from the PAL files: Type → manga, roman; Source → Kindle + the
-  // implicit "librairie"; État d'achat → neuf + the implicit "occasion" (both marked used).
+  // All four groups; values from the PAL files + implicit tags: Type → manga, roman;
+  // Source → Kindle + "librairie"; État d'achat → neuf + "occasion"; Langue → english + "français".
   await waitFor(() => expect(screen.getByText('Type')).toBeTruthy());
   expect(screen.getByText('Source')).toBeTruthy();
   expect(screen.getByText("État d'achat")).toBeTruthy();
+  expect(screen.getByText('Langue')).toBeTruthy();
   await waitFor(() => expect(screen.getByText('manga')).toBeTruthy());
   expect(screen.getByText('roman')).toBeTruthy();
   expect(screen.getByText('Kindle')).toBeTruthy();
   expect(screen.getByText('librairie')).toBeTruthy();
   expect(screen.getByText('neuf')).toBeTruthy();
   expect(screen.getByText('occasion')).toBeTruthy();
+  expect(screen.getByText('english')).toBeTruthy();
+  expect(screen.getByText('français')).toBeTruthy();
   // All used: plain text, no trash button anywhere.
   expect(screen.queryByRole('button', { name: /^Supprimer/ })).toBeNull();
 
@@ -1041,6 +1044,10 @@ test('settings: "Couleurs" section has a "Type" and a "Source" group listing the
       'bought-state': [
         { name: 'neuf', color: null },
         { name: 'occasion', color: null },
+      ],
+      language: [
+        { name: 'english', color: null },
+        { name: 'français', color: null },
       ],
     }),
   );

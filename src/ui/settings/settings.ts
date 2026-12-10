@@ -346,11 +346,13 @@ export class SettingsComponent extends FormPage {
     { key: 'type', label: 'Type', addLabel: 'Ajouter un type' },
     { key: 'source', label: 'Source', addLabel: 'Ajouter une source' },
     { key: 'bought-state', label: "État d'achat", addLabel: "Ajouter un état d'achat" },
+    { key: 'language', label: 'Langue', addLabel: 'Ajouter une langue' },
   ];
   protected readonly colorEntries = signal<Record<ColorGroup, { name: string; color: string | null; used: boolean }[]>>({
     type: [],
     source: [],
     'bought-state': [],
+    language: [],
   });
   /** The palette modal: which group/entry is being colored, and the picked color until Valider. */
   protected readonly colorPicker = signal<{ group: ColorGroup; index: number } | null>(null);
@@ -397,10 +399,11 @@ export class SettingsComponent extends FormPage {
 
   /** Prefill each group's lines: values used in the PAL files + the saved colors (roman/BD default for "type"). */
   private readonly prefillColors = (async () => {
-    const [types, sources, boughtStates, savedColors, implicitTags] = await Promise.all([
+    const [types, sources, boughtStates, languages, savedColors, implicitTags] = await Promise.all([
       this.loadHome.types(),
       this.loadHome.sources(),
       this.loadHome.boughtStates(),
+      this.loadHome.languages(),
       this.loadHome.colors(),
       this.loadHome.implicitTags(),
     ]);
@@ -408,18 +411,20 @@ export class SettingsComponent extends FormPage {
       type: new Set(types),
       source: new Set(sources),
       'bought-state': new Set(boughtStates),
+      language: new Set(languages),
     };
     // The implicit tags (Implicite tags) belong to their group too, marked used (referenced by
     // config.json, so no trash button here).
-    for (const key of ['source', 'bought-state'] as const) {
+    for (const key of ['source', 'bought-state', 'language'] as const) {
       const implicit = implicitTags[key] ?? '';
       if (implicit) used[key].add(implicit);
     }
-    const fallback: Record<ColorGroup, string[]> = { type: ['roman', 'BD'], source: [], 'bought-state': [] };
+    const fallback: Record<ColorGroup, string[]> = { type: ['roman', 'BD'], source: [], 'bought-state': [], language: [] };
     const next = {
       type: [] as { name: string; color: string | null; used: boolean }[],
       source: [] as { name: string; color: string | null; used: boolean }[],
       'bought-state': [] as { name: string; color: string | null; used: boolean }[],
+      language: [] as { name: string; color: string | null; used: boolean }[],
     };
     for (const g of this.colorGroups) {
       const saved = savedColors[g.key] ?? {};

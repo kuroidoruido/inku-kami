@@ -17,6 +17,7 @@ export interface PalItem {
   started?: string;
   ended?: string;
   note?: string;
+  language?: string;
   /** unknown or extension keys, kebab-case preserved */
   extra: Record<string, string>;
   /** original line (1-based) and file, for diagnostics */
@@ -260,6 +261,7 @@ function parseItemLine(line: string, file: string, lineNo: number, status: ReadS
       else if (key === 'started') item.started = value;
       else if (key === 'ended') item.ended = value;
       else if (key === 'note') item.note = value;
+      else if (key === 'language') item.language = value;
       else item.extra[key] = value; // unknown keys kept as-is (forward compat)
     }
     m = META.exec(rest);

@@ -117,6 +117,14 @@ export class LoadHome {
     return this.palValues((item) => item.boughtState);
   }
 
+  /**
+   * The languages used in the repo's PAL files (`[language = …]`) — the "Langue" group of
+   * /settings' "Couleurs" section.
+   */
+  async languages(): Promise<string[]> {
+    return this.palValues((item) => item.language);
+  }
+
   /** All non-empty string values of one item field across the repo's PAL files, sorted. */
   private async palValues(pick: (item: PalItem) => string | undefined): Promise<string[]> {
     const info = await this.store.get();
