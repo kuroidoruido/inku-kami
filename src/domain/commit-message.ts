@@ -51,6 +51,11 @@ export function implicitTagCommitMessage(tag: string): string {
   return `implicit tag - update ${tag}`;
 }
 
+/** `color - update type <name>` — a colors.type entry of config.json changed (set, changed, or removed). */
+export function colorCommitMessage(name: string): string {
+  return `color - update type ${name}`;
+}
+
 /**
  * The username change's commit message: a conventional-commit `chore` scoped to the Inku
  * Kami root inside the repo — `chore(inku-kami): update username` at the repo root,

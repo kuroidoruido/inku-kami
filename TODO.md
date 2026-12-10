@@ -58,6 +58,7 @@
 
 ## Low
 
+- [ ] Feat: update notification (based on Github release)
 - [ ] Feat: Can search a book across years
 - [ ] CI: Make it works with [Komi Store](https://github.com/komi-store/komi-store)
 - [ ] Feat: Can see the app in light/dark/system

@@ -20,6 +20,7 @@ import { Introspect } from '../domain/workflows/introspect.ts';
 import { LastSync } from '../domain/workflows/last-sync.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
 import { MoveItem } from '../domain/workflows/move-item.ts';
+import { SaveColors } from '../domain/workflows/save-colors.ts';
 import { SaveImplicitTags } from '../domain/workflows/save-implicit-tags.ts';
 import { SaveSettings } from '../domain/workflows/save-settings.ts';
 import { Sync } from '../domain/workflows/sync.ts';
@@ -54,6 +55,7 @@ function mocks(overrides?: {
   pal?: string | null;
   palByYear?: Record<number, string | null>;
   implicitTags?: Record<string, string>;
+  colorTypes?: Record<string, string>;
   lastSyncAt?: Date | null;
 }) {
   // Use-case fakes: the components inject these, never an infrastructure class.
@@ -92,6 +94,9 @@ function mocks(overrides?: {
   const saveImplicitTags = {
     run: vi.fn().mockResolvedValue({ ok: true }),
   };
+  const saveColors = {
+    run: vi.fn().mockResolvedValue({ ok: true }),
+  };
   // The post-sync PAL refresh channel: data starts null (the resolved pal input is the initial value).
   const palData = {
     data: signal<PalData | null>(null),
@@ -102,7 +107,12 @@ function mocks(overrides?: {
   const git = {
     readWorkFile: vi.fn().mockImplementation((rel: string) => {
       if (rel === 'config.json') {
-        return Promise.resolve(JSON.stringify({ implicitTags: overrides?.implicitTags ?? {} }));
+        return Promise.resolve(
+          JSON.stringify({
+            implicitTags: overrides?.implicitTags ?? {},
+            ...(overrides?.colorTypes ? { colors: { type: overrides.colorTypes } } : {}),
+          }),
+        );
       }
       if (rel.endsWith('.md')) {
         if (overrides?.palByYear) {
@@ -149,6 +159,7 @@ function mocks(overrides?: {
     { provide: CopyItem, useValue: copyItem },
     { provide: EditItem, useValue: editItem },
     { provide: SaveImplicitTags, useValue: saveImplicitTags },
+    { provide: SaveColors, useValue: saveColors },
     { provide: PalDataStore, useValue: palData },
     { provide: ToastPort, useValue: toast },
     { provide: WriteScheduler, useValue: scheduler },
@@ -163,7 +174,7 @@ function mocks(overrides?: {
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];
-  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, editItem, saveImplicitTags, palData, toast, scheduler, git, connection, navigate, providers };
+  return { cloneRepo, initUsername, sync, commitAndSync, moveItem, lastSync, addItem, copyItem, editItem, saveImplicitTags, saveColors, palData, toast, scheduler, git, connection, navigate, providers };
 }
 
 /** Runs palResolver against the mocked providers, as the /home route's resolve would. */
@@ -974,6 +985,40 @@ test('settings: "Implicite tags" section (after Profil) — checkbox reveals the
       'bought-state': { enabled: false, value: '' },
       language: { enabled: true, value: 'english' },
     }),
+  );
+});
+
+test('settings: "Couleurs" section lists the md types (used → no trash, plain text); palette modal picks a color; saved via SaveColors', async () => {
+  const pal = ['# 2026', '', '## TO READ', '', '- A ((roman))', '- B ((manga))', ''].join('\n');
+  const { saveColors, connection, providers } = mocks({ username: 'Camille', pal, colorTypes: { roman: '#e6194b' } });
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  // Types from the PAL files, sorted: manga, roman — both used: plain text, no trash button.
+  await waitFor(() => expect(screen.getByText('manga')).toBeTruthy());
+  expect(screen.getByText('roman')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Supprimer le type' })).toBeNull();
+
+  const user = userEvent.setup();
+  // "Ajouter un type" adds an editable, deletable line (not used in any md).
+  await user.press(screen.getByRole('button', { name: 'Ajouter un type' }));
+  const newInput = screen.getByTestId('color-name-2') as any;
+  await user.type(newInput, 'BD');
+  expect(screen.getByRole('button', { name: 'Supprimer le type' })).toBeTruthy();
+
+  // The circle of "roman" opens the palette modal; pick green, Valider.
+  await user.press(screen.getByRole('button', { name: 'Couleur du type roman' }));
+  await user.press(screen.getByRole('button', { name: 'Couleur #3cb44b' }));
+  await user.press(screen.getByRole('button', { name: 'Valider' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull());
+
+  await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
+  await waitFor(() =>
+    expect(saveColors.run).toHaveBeenCalledWith([
+      { name: 'manga', color: null },
+      { name: 'roman', color: '#3cb44b' },
+      { name: 'BD', color: null },
+    ]),
   );
 });
 

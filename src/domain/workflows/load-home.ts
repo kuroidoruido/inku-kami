@@ -93,6 +93,46 @@ export class LoadHome {
   }
 
   /**
+   * The book types used in the repo's PAL files (`<root>/<year>.md`, both the `((type))` and
+   * `[type = …]` forms) — the "Type" group of /settings' "Couleurs" section. Empty when no
+   * book has a type (the UI then defaults to roman/BD).
+   */
+  async types(): Promise<string[]> {
+    const info = await this.store.get();
+    if (!info) return [];
+    const prefix = info.rootPath ? `${info.rootPath}/` : '';
+    const files = (await this.git.listWorkFiles()).filter(
+      (f) => f.startsWith(prefix) && /^\d{4}\.md$/.test(f.slice(prefix.length)),
+    );
+    const types = new Set<string>();
+    for (const f of files) {
+      const source = await this.git.readWorkFile(f);
+      if (source) for (const item of parsePal(source, f).items) if (item.type) types.add(item.type);
+    }
+    return [...types].sort((a, b) => a.localeCompare(b));
+  }
+
+  /** `colors.type` from `<root>/config.json` — the saved type colors of the "Couleurs" section. */
+  async colorTypes(): Promise<Record<string, string>> {
+    const info = await this.store.get();
+    if (!info) return {};
+    const raw = await this.git.readWorkFile(info.rootPath ? `${info.rootPath}/config.json` : 'config.json');
+    if (!raw) return {};
+    try {
+      const config = JSON.parse(raw) as Record<string, unknown>;
+      const colors = config['colors'];
+      if (!colors || typeof colors !== 'object') return {};
+      const type = (colors as Record<string, unknown>)['type'];
+      if (!type || typeof type !== 'object') return {};
+      return Object.fromEntries(
+        Object.entries(type as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
+      );
+    } catch {
+      return {};
+    }
+  }
+
+  /**
    * `implicitTags` from `<root>/config.json` (docs/file-format.md): the default values that
    * do not need to be written on an item line. Empty object when absent or unreadable.
    * Also read by /settings to prefill the "Implicite tags" section.

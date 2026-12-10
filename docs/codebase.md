@@ -47,6 +47,7 @@ src/
 │       ├── last-sync.ts        # LastSync: committer date of HEAD's newest commit (GitPort.log), null when no commit — the "Dernier sync" line of /settings
 │       ├── load-home.ts        # PalData: pal() picks the covering year (year-1..year+1), palFor(year) reads one year, years() lists the <year>.md files in the repo, + implicitTags
 │       ├── move-item.ts        # one book's state transition: moveItemToStatus rewrites the PAL file, then CommitAndSync
+│       ├── save-colors.ts        # the "Couleurs" section of /settings: write config.json colors.type + record "color - update type <name>" per changed entry
 │       ├── save-implicit-tags.ts  # the "Implicite tags" section of /settings: write config.json implicitTags + record "implicit tag - update <tag>" per changed tag
 │       └── save-settings.ts    # the repoChanged ? re-clone : initUsername rule
 ├── ui/                         # components/screens: inject the domain use cases / port tokens, never an infrastructure class
