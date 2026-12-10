@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
@@ -14,6 +14,7 @@ import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
 import { DividerComponent } from '../divider.ts';
 import { FormPage } from '../form-state.ts';
 import { formatDateTime } from '../format-date.ts';
+import { keyboardScreenPadding } from '../keyboard-padding.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
@@ -159,18 +160,8 @@ export class SettingsComponent extends FormPage {
   /** App version from the bundled manifest — the git tag's version in a built APK (CI sets it). */
   protected readonly version = this.appInfo.version() ?? 'inconnue';
 
-  /**
-   * While the keyboard is up, pad the page's bottom by the keyboard height (measured 254 dp
-   * here): Expo Go pans the window rather than resizing it, so without this the scroll view
-   * keeps the full window height and its content "fits" — nothing scrolls. Padding (not a
-   * height bound) keeps the view's own background painted over the whole window, so no
-   * black band appears behind the keyboard.
-   */
-  protected readonly screenStyle = computed(() => ({
-    // Keyboard height plus the window's top offset (status bar): measured on device, this
-    // lands the page's bottom exactly on the keyboard's top edge.
-    paddingBottom: this.keyboard.visible() ? this.keyboard.height() + this.keyboard.windowTop : 0,
-  }));
+  /** Keyboard padding of the screen's bottom edge — the shared helper (keyboard-padding.ts). */
+  protected readonly screenStyle = keyboardScreenPadding(this.keyboard);
 
   /** Current display name, resolved by `usernameResolver` on the route (routes.ts). */
   protected readonly username = input.required<string>();

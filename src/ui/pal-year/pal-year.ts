@@ -10,6 +10,7 @@ import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
+import { keyboardScreenPadding } from '../keyboard-padding.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
 import { applyLocalAdd, applyLocalMove } from '../pal-local.ts';
 import { fullMenuEntries, ItemMenuComponent, type ItemMenuEntry } from '../pal-menu.ts';
@@ -186,16 +187,8 @@ export class PalYearComponent {
   private readonly editItem = inject(EditItem);
   private readonly keyboard = inject(Keyboard);
 
-  /**
-   * While the keyboard is up (the "Ajouter un livre" field focused), pad the page's bottom by
-   * the keyboard height: Expo Go pans the window rather than resizing it, so without this the
-   * scroll view keeps the full window height and the focused field ends up under the keyboard.
-   * Padding (not a height bound) keeps the view's own background painted over the whole window,
-   * so no black band appears behind the keyboard. Same rule as the settings screen.
-   */
-  protected readonly screenStyle = computed(() => ({
-    paddingBottom: this.keyboard.visible() ? this.keyboard.height() + this.keyboard.windowTop : 0,
-  }));
+  /** Keyboard padding of the screen's bottom edge — the shared helper (keyboard-padding.ts). */
+  protected readonly screenStyle = keyboardScreenPadding(this.keyboard);
 
   /** Resolved by `palResolver` on the /pal route (routes.ts): the current PAL year's data. */
   protected readonly pal = input.required<PalData>();

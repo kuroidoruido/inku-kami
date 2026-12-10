@@ -56,6 +56,7 @@ src/
 │   ├── global-styles.ts        # never-rendered carrier component whose styleUrls (../theme.css) compile to the sheet main.ts passes as globalStyles
 │   ├── routes.ts               # routes + initialRedirect (startup sync via the Sync use case) + usernameResolver + palResolver/palYearsResolver (LoadHome; /home and /pal)
 │   ├── form-state.ts           # shared Signal Forms field-state helpers + FormPage base class (attempted + error wrappers) extended by init/settings/username
+│   ├── keyboard-padding.ts     # keyboardScreenPadding(keyboard): the shared screenStyle computed — paddingBottom = keyboard height + windowTop while the keyboard is visible, else 0 (Expo Go pans the window instead of resizing; the padding keeps the view background painted over the whole window, so no black band appears behind the keyboard); used by settings and pal-year
 │   ├── app.test.ts             # Node tests (render/screen/userEvent); fakes at the use-case/port seams, real SaveSettings/LoadHome over fake ports
 │   ├── repo-config.ts          # UI helpers (CLONE_ERRORS, normalizeHttpsUrl, normalizeRootPath, cloneErrorMessage, initErrorMessage) — kind→French-message mapping only
 │   ├── repo-config.test.ts     # Node unit tests for the repo-config helpers
