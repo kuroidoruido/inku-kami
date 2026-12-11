@@ -44,6 +44,7 @@
       "recommended": true,
       "correctness": {
         "useReactNativePlatformComponents": "off",
+        "useHookAtTopLevel": "off",
         "noUnusedPrivateClassMembers": "off"
       },
       "suspicious": {

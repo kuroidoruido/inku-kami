@@ -73,8 +73,8 @@ src/
 │   ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
 │   ├── init/init.ts            # /init onboarding form + path-missing <modal>
 │   ├── username/username.ts    # /init/username display-name step
-│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (À lire capped at 10 items, header counts all, rows via <app-pal-item-row>) + Voir plus → /pal + ⋮ per-item menu via createItemMenu (transitions only, MoveItem) rendered by <app-item-menu>; the shown PAL is the currentPal signal, following the PalDataStore reloads
-│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼, rows via <app-pal-item-row> with the dates line), back button (Retour) + year picker (own .menu-card modal), currentPal signal + <app-pal-add-form> (AddItem) + ⋮ per-item menu via createItemMenu (full menu: positions, transitions, reset, copy, edit) rendered by <app-item-menu> + <app-pal-edit-modal> (EditItem)
+│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (À lire capped at 10 items, header counts all, rows via <app-pal-item-row>) + Voir plus → /pal + ⋮ per-item menu via useItemMenu (transitions only, MoveItem) rendered by <app-item-menu>; the shown PAL is the currentPal signal, following the PalDataStore reloads
+│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼, rows via <app-pal-item-row> with the dates line), back button (Retour) + year picker (own .menu-card modal), currentPal signal + <app-pal-add-form> (AddItem) + ⋮ per-item menu via useItemMenu (full menu: positions, transitions, reset, copy, edit) rendered by <app-item-menu> + <app-pal-edit-modal> (EditItem)
 │   ├── pal-year/pal-add-form.ts # <app-pal-add-form>: the "Ajouter un livre" section (PAL-line field testID add-item-input + haut/bas buttons); owns the typed text (clears it on submit), busy/error inputs, submit { text, position } output, .add-section/.add-input/.add-button/.add-label CSS
 │   ├── pal-year/pal-edit-modal.ts # <app-pal-edit-modal>: the "Modifier" modal (backdrop from styles/backdrop.css + .edit-card, field testID edit-item-input, "Enregistrer"); owns the edited text (prefilled from initialText on open via an effect), item/busy/error inputs, save/dismissed outputs
 │   ├── debug/debug.ts          # /debug: the raw tree listing of the repo's target directory (debug mode, from Settings), navbar visible
@@ -83,7 +83,7 @@ src/
 │   ├── pal-item-row.ts         # <app-pal-item-row>: the shared PAL book row (color bar + title + meta + optional dates line + ⋮ actions output), used by home and pal-year
 │   ├── pal-menu.ts             # <app-item-menu>: the single shared ⋮ item-menu modal (backdrop from styles/backdrop.css + card CSS owned here), used by home and pal-year; + the pure entry builders ItemMenuEntry/transitionsMenuEntries (home menu) / fullMenuEntries (pal-year menu, siblings = current section)
 │   ├── pal-menu.test.ts        # Node unit tests for transitionsMenuEntries/fullMenuEntries (ordering, haut/bas hidden at the ends, reset group on READ/ABANDONED, separators never leading/trailing/doubled)
-│   ├── pal-item-menu.ts        # createItemMenu(moveItem, { current, entries, reload, onAction? }): the shared ⋮ menu controller of home and /pal — open/close state, the caller-built entries, the optimistic move (applyLocalMove) + reload; pal-menu.ts owns the modal itself
+│   ├── pal-item-menu.ts        # useItemMenu(moveItem, { current, entries, reload, onAction? }): the shared ⋮ menu controller of home and /pal — open/close state, the caller-built entries, the optimistic move (applyLocalMove) + reload; pal-menu.ts owns the modal itself
 │   ├── pal-local.ts            # pure optimistic local PAL updates shared by home and /pal (no Angular): applyLocalMove(pal, item, target, top|bottom) + applyLocalAdd(pal, text, top|bottom, parsePal on a synthetic '## TO READ' source)
 │   ├── pal-local.test.ts       # Node unit tests for the optimistic local move/add helpers
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit) + itemBarColor (colors.type bar)
@@ -198,7 +198,8 @@ logged as `hasToken: true/false`.
   `npm run lint:fix` applies formatting and safe fixes. House settings: 2-space indent, single
   quotes, lineWidth 160, `.gitignore` honored via VCS integration. Rules switched off on
   purpose: `useReactNativePlatformComponents` and `noUnusedPrivateClassMembers` (an Angular
-  `effect()` field self-registers and Biome cannot see it), `noConsole` (logger.ts),
+  `effect()` field self-registers and Biome cannot see it), `useHookAtTopLevel` (the `use…`
+  composables are Angular signal helpers, not React hooks), `noConsole` (logger.ts),
   `noExplicitAny` in `*.test.ts`/`*.device.ts` (fakes). Inline Angular templates are template
   literals: Biome never reformats their content.
 

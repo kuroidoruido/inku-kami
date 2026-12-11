@@ -12,7 +12,7 @@ import { currentPal } from '../current-pal.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { keyboardScreenPadding } from '../keyboard-padding.ts';
-import { createItemMenu } from '../pal-item-menu.ts';
+import { useItemMenu } from '../pal-item-menu.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
 import { applyLocalAdd } from '../pal-local.ts';
 import { fullMenuEntries, ItemMenuComponent } from '../pal-menu.ts';
@@ -312,7 +312,7 @@ export class PalYearComponent {
    * item's current section), moves at the top or the bottom of a section, the copy/edit actions,
    * and the shown year's PAL reloaded (palFor) after each move.
    */
-  protected readonly menu = createItemMenu(this.moveItem, {
+  protected readonly menu = useItemMenu(this.moveItem, {
     current: this.current,
     entries: (item) => fullMenuEntries(item, this.sections().find((s) => s.status === item.status)?.items ?? []),
     reload: (pal) => this.loadHome.palFor(Number(pal.year)),

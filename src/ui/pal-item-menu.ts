@@ -34,7 +34,7 @@ export interface ItemMenuController {
  * differ — the entries, the PAL reload (home: LoadHome.pal(); /pal: palFor of the shown year),
  * and the non-move actions (copy/edit on /pal) through `onAction`.
  */
-export function createItemMenu(
+export function useItemMenu(
   moveItem: MoveItem,
   options: {
     /** The screen's shown PAL, updated optimistically on a move and reloaded after it. */

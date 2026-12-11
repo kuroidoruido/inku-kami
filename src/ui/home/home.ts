@@ -9,7 +9,7 @@ import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { currentPal } from '../current-pal.ts';
 import { DividerComponent } from '../divider.ts';
 import { PalDataStore } from '../pal-data.ts';
-import { createItemMenu } from '../pal-item-menu.ts';
+import { useItemMenu } from '../pal-item-menu.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
 import { ItemMenuComponent, transitionsMenuEntries } from '../pal-menu.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
@@ -135,7 +135,7 @@ export class HomeComponent {
    * every move lands at the bottom of the target section, and the PAL is reloaded through
    * LoadHome.pal() after the move.
    */
-  protected readonly menu = createItemMenu(this.moveItem, {
+  protected readonly menu = useItemMenu(this.moveItem, {
     current: this.current,
     entries: (item) => transitionsMenuEntries(item),
     reload: () => this.loadHome.pal(),
