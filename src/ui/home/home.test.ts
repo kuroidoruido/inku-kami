@@ -176,6 +176,7 @@ test('home: the ⋮ menu of an à lire item offers only "Déplacer vers En cours
   expect(moveItem.move).toHaveBeenCalledWith(
     expect.objectContaining({ title: 'Sandman Tome 1', status: 'TO_READ', origin: { file: `${year}.md`, line: 5 } }),
     'READING',
+    'bottom',
   );
   // The menu closed after the move.
   expect(screen.queryByRole('button', { name: 'Déplacer vers En cours' })).toBeNull();
@@ -216,7 +217,7 @@ test('home: the ⋮ menu of an en cours item offers "Finis" and "Abandonnés"', 
   expect(screen.getByRole('button', { name: 'Déplacer vers Abandonnés' })).toBeTruthy();
 
   await user.press(screen.getByRole('button', { name: 'Déplacer vers Abandonnés' }));
-  expect(moveItem.move).toHaveBeenCalledWith(expect.objectContaining({ status: 'READING' }), 'ABANDONED');
+  expect(moveItem.move).toHaveBeenCalledWith(expect.objectContaining({ status: 'READING' }), 'ABANDONED', 'bottom');
 });
 
 test('home: a failed move shows the error line', async () => {

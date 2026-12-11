@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
 import { Keyboard } from '@ng-native/device';
@@ -8,12 +8,14 @@ import { CopyItem } from '../../domain/workflows/copy-item.ts';
 import { EditItem } from '../../domain/workflows/edit-item.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
+import { currentPal } from '../current-pal.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { keyboardScreenPadding } from '../keyboard-padding.ts';
+import { createItemMenu } from '../pal-item-menu.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
-import { applyLocalAdd, applyLocalMove } from '../pal-local.ts';
-import { fullMenuEntries, ItemMenuComponent, type ItemMenuEntry } from '../pal-menu.ts';
+import { applyLocalAdd } from '../pal-local.ts';
+import { fullMenuEntries, ItemMenuComponent } from '../pal-menu.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 import { type AddBookSubmit, PalAddFormComponent } from './pal-add-form.ts';
@@ -82,7 +84,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
             <text class="year">{{ current()?.year }} ▼</text>
           </pressable>
         </view>
-        @if (moveError()) {
+        @if (menu.moveError()) {
           <text class="error" testID="move-error">Le déplacement a échoué, réessaie.</text>
         }
         <view class="year-bounds">
@@ -108,7 +110,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
           </pressable>
           @if (!isCollapsed(section.status)) {
             @for (item of section.items; track item.origin.file + ':' + item.origin.line) {
-              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" [dates]="dates(item)" (actions)="openMenu($event)" />
+              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" [dates]="dates(item)" (actions)="menu.openMenu($event)" />
             }
           }
         }
@@ -138,7 +140,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
         </view>
       </modal>
 
-      <app-item-menu [item]="menuFor()" [entries]="menuEntries()" (picked)="onPicked($event)" (dismissed)="closeMenu()" />
+      <app-item-menu [item]="menu.menuFor()" [entries]="menu.menuEntries()" (picked)="menu.onPicked($event)" (dismissed)="menu.closeMenu()" />
 
       <app-pal-edit-modal
         [item]="editFor()"
@@ -196,20 +198,14 @@ export class PalYearComponent {
   /** Resolved by `palYearsResolver`: the years that have a `<year>.md` file in the repo. */
   protected readonly years = input.required<number[]>();
 
-  /** The PAL data shown — starts as the resolved current year, changes with the year picker. */
-  protected readonly current = signal<PalData | null>(null);
-  private readonly init = effect(() => {
-    if (!this.current()) {
-      this.current.set(this.pal());
-      this.collapsed.set(defaultCollapsed(this.pal()));
-    }
-  });
+  /** Collapsed state per status; defaults re-apply on every year change (defaultCollapsed). */
+  private readonly collapsed = signal<ReadonlySet<ReadStatus>>(new Set());
+
+  /** The PAL data shown — starts as the resolved current year, changes with the year picker (current-pal.ts). */
+  protected readonly current = currentPal(this.pal, null, (pal) => this.collapsed.set(defaultCollapsed(pal)));
 
   /** Whether the year dropdown (modal) is open. */
   protected readonly menuOpen = signal(false);
-
-  /** Collapsed state per status; defaults re-apply on every year change (defaultCollapsed). */
-  private readonly collapsed = signal<ReadonlySet<ReadStatus>>(new Set());
 
   /** The shown year's non-empty sections, in display order. */
   protected readonly sections = computed<PalSection[]>(() => {
@@ -311,62 +307,27 @@ export class PalYearComponent {
     this.current.set(await this.loadHome.palFor(Number(pal.year)));
   }
 
-  /** The item whose ⋮ menu is open, null when the menu is closed; set when a move fails. */
-  protected readonly menuFor = signal<PalItem | null>(null);
-  protected readonly moveError = signal(false);
-
-  /** The ⋮ button: open the move menu of this item. */
-  protected openMenu(item: PalItem): void {
-    this.menuFor.set(item);
-  }
-
-  protected closeMenu(): void {
-    this.menuFor.set(null);
-  }
-
   /**
-   * The entries of the open ⋮ menu (pal-menu.ts, fullMenuEntries): the position moves in the
-   * item's CURRENT section (the siblings are that section's items), the state transitions,
-   * the reset moves on Finis/Abandonnés, copy, edit — empty when the menu is closed.
+   * The ⋮ item menu (pal-item-menu.ts): the full menu (fullMenuEntries, the siblings being the
+   * item's current section), moves at the top or the bottom of a section, the copy/edit actions,
+   * and the shown year's PAL reloaded (palFor) after each move.
    */
-  protected readonly menuEntries = computed<readonly ItemMenuEntry[]>(() => {
-    const item = this.menuFor();
-    if (!item) return [];
-    const siblings = this.sections().find((s) => s.status === item.status)?.items ?? [];
-    return fullMenuEntries(item, siblings);
+  protected readonly menu = createItemMenu(this.moveItem, {
+    current: this.current,
+    entries: (item) => fullMenuEntries(item, this.sections().find((s) => s.status === item.status)?.items ?? []),
+    reload: (pal) => this.loadHome.palFor(Number(pal.year)),
+    onAction: (entry, item) => {
+      if (entry.kind === 'copy') void this.copyLine(item);
+      else if (entry.kind === 'edit') void this.openEdit(item);
+    },
   });
-
-  /** A menu entry was picked: a move, the copy, or the edit of the item whose menu is open. */
-  protected onPicked(entry: ItemMenuEntry): void {
-    const item = this.menuFor();
-    if (!item) return;
-    if (entry.kind === 'item') void this.move(item, entry.target, entry.position);
-    else if (entry.kind === 'copy') void this.copyLine(item);
-    else if (entry.kind === 'edit') void this.openEdit(item);
-  }
-
-  /**
-   * A menu entry: move the item in the shown year's PAL file (MoveItem → commit → pull
-   * --rebase → push). The item moves visually right away (optimistic local update); the year's
-   * PAL is reloaded when the sync ends, and a failure reloads the real PAL and shows the error
-   * line.
-   */
-  protected async move(item: PalItem, target: ReadStatus, position: 'top' | 'bottom'): Promise<void> {
-    const pal = this.current();
-    this.closeMenu();
-    this.moveError.set(false);
-    if (pal) this.current.set(applyLocalMove(pal, item, target, position));
-    const outcome = await this.moveItem.move(item, target, position);
-    if (!outcome.ok) this.moveError.set(true);
-    if (pal) this.current.set(await this.loadHome.palFor(Number(pal.year)));
-  }
 
   /**
    * "Copier dans le presse-papier": put the item's raw PAL line (without the leading dash) on
    * the clipboard via the CopyItem use case, then close the menu. No file change, no commit.
    */
   protected async copyLine(item: PalItem): Promise<void> {
-    this.closeMenu();
+    this.menu.closeMenu();
     await this.copyItem.run(item);
   }
 
@@ -378,7 +339,7 @@ export class PalYearComponent {
 
   /** "Modifier": open the edit modal, its field prefilled with the item's raw PAL line (no dash). */
   protected async openEdit(item: PalItem): Promise<void> {
-    this.closeMenu();
+    this.menu.closeMenu();
     const line = await this.editItem.lineOf(item);
     if (line === null) return;
     this.editText.set(line);

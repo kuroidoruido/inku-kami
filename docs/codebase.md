@@ -41,6 +41,7 @@ src/
 │       ├── commit-and-sync.ts  # commitOnly (stage under the root + commit, no network) + run (commitOnly then pull --rebase + push: the Sync button, flush)
 │       ├── write-scheduler.ts  # local-first: record() debounces the commit 1 min (message = one line per action), push debounced 3 min after the last commit; flush() = commit now + push once (app hide / startup)
 │       ├── write-scheduler.test.ts  # Node tests (fake timers) for the debounces and the flush
+│       ├── pal-write.ts        # the shared PAL-file write of the item use cases: palFilePath (rootPath join, null without connection) + editPalFile (read → edit → write → log; a missing file reads as `missingSource` or is 'io'; the commit message stays with the caller — it depends on the edit)
 │       ├── copy-item.ts        # "Copier dans le presse-papier": the item's raw PAL line (no dash) onto the clipboard, no commit
 │       ├── copy-item.test.ts   # Node tests for CopyItem against fake ports
 │       ├── edit-item.ts        # "Modifier": lineOf reads the raw PAL line (no dash) for the edit modal; run replaces the line (replaceItemLine) and records "<year> - update <new title>"
@@ -59,6 +60,7 @@ src/
 │   ├── routes.ts               # routes + initialRedirect (startup sync via the Sync use case) + usernameResolver + palResolver/palYearsResolver (LoadHome; /home and /pal)
 │   ├── form-state.ts           # shared Signal Forms field-state helpers + FormPage base class (attempted + error wrappers) extended by init/settings/username
 │   ├── keyboard-padding.ts     # keyboardScreenPadding(keyboard): the shared screenStyle computed — paddingBottom = keyboard height + windowTop while the keyboard is visible, else 0 (Expo Go pans the window instead of resizing; the padding keeps the view background painted over the whole window, so no black band appears behind the keyboard); used by settings and pal-year
+│   ├── current-pal.ts          # currentPal(pal, store?, onInit?): the shown PAL as a writable signal — starts as the resolved input, follows the PalDataStore reloads when a store is given (home), onInit runs once with the initial PAL (/pal sets its default collapsed sections); used by home and pal-year
 │   ├── testing/app-test-setup.ts  # shared Node-test module: fake ports/use cases at the seams, the render helper (real SaveSettings/LoadHome over fake ports), PAL fixtures
 │   ├── routes.test.ts          # Node tests for the routes/resolvers (usernameResolver, initialRedirect) + navigation-bar
 │   ├── init/init.test.ts       # Node tests for /init and /init/username (render/screen/userEvent)
@@ -71,8 +73,8 @@ src/
 │   ├── repo-fields/repo-fields.ts  # RepoFieldsComponent: the 4 repo fields (URL, identifiant, token, chemin racine) shared by init and settings, bound to the parent's Signal Forms fields via inputs
 │   ├── init/init.ts            # /init onboarding form + path-missing <modal>
 │   ├── username/username.ts    # /init/username display-name step
-│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (pal input; À lire capped at 10 items, header counts all, rows via <app-pal-item-row>) + Voir plus → /pal + ⋮ per-item menu via the shared <app-item-menu> (transitions only, MoveItem)
-│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼, rows via <app-pal-item-row> with the dates line), back button (Retour) + year picker (own .menu-card modal), resolved pal input + <app-pal-add-form> (AddItem) + ⋮ per-item menu via the shared <app-item-menu> (full menu: positions, transitions, reset, copy, edit) + <app-pal-edit-modal> (EditItem)
+│   ├── home/home.ts            # /home greeting (greetingAt(ClockPort.now())) + collapsible En cours / À lire sections (À lire capped at 10 items, header counts all, rows via <app-pal-item-row>) + Voir plus → /pal + ⋮ per-item menu via createItemMenu (transitions only, MoveItem) rendered by <app-item-menu>; the shown PAL is the currentPal signal, following the PalDataStore reloads
+│   ├── pal-year/pal-year.ts    # /pal full current-year PAL: collapsible sections per status (Finis/Abandonnés collapsed by default, count + ◀/▼, rows via <app-pal-item-row> with the dates line), back button (Retour) + year picker (own .menu-card modal), currentPal signal + <app-pal-add-form> (AddItem) + ⋮ per-item menu via createItemMenu (full menu: positions, transitions, reset, copy, edit) rendered by <app-item-menu> + <app-pal-edit-modal> (EditItem)
 │   ├── pal-year/pal-add-form.ts # <app-pal-add-form>: the "Ajouter un livre" section (PAL-line field testID add-item-input + haut/bas buttons); owns the typed text (clears it on submit), busy/error inputs, submit { text, position } output, .add-section/.add-input/.add-button/.add-label CSS
 │   ├── pal-year/pal-edit-modal.ts # <app-pal-edit-modal>: the "Modifier" modal (backdrop from styles/backdrop.css + .edit-card, field testID edit-item-input, "Enregistrer"); owns the edited text (prefilled from initialText on open via an effect), item/busy/error inputs, save/dismissed outputs
 │   ├── debug/debug.ts          # /debug: the raw tree listing of the repo's target directory (debug mode, from Settings), navbar visible
@@ -81,6 +83,7 @@ src/
 │   ├── pal-item-row.ts         # <app-pal-item-row>: the shared PAL book row (color bar + title + meta + optional dates line + ⋮ actions output), used by home and pal-year
 │   ├── pal-menu.ts             # <app-item-menu>: the single shared ⋮ item-menu modal (backdrop from styles/backdrop.css + card CSS owned here), used by home and pal-year; + the pure entry builders ItemMenuEntry/transitionsMenuEntries (home menu) / fullMenuEntries (pal-year menu, siblings = current section)
 │   ├── pal-menu.test.ts        # Node unit tests for transitionsMenuEntries/fullMenuEntries (ordering, haut/bas hidden at the ends, reset group on READ/ABANDONED, separators never leading/trailing/doubled)
+│   ├── pal-item-menu.ts        # createItemMenu(moveItem, { current, entries, reload, onAction? }): the shared ⋮ menu controller of home and /pal — open/close state, the caller-built entries, the optimistic move (applyLocalMove) + reload; pal-menu.ts owns the modal itself
 │   ├── pal-local.ts            # pure optimistic local PAL updates shared by home and /pal (no Angular): applyLocalMove(pal, item, target, top|bottom) + applyLocalAdd(pal, text, top|bottom, parsePal on a synthetic '## TO READ' source)
 │   ├── pal-local.test.ts       # Node unit tests for the optimistic local move/add helpers
 │   ├── pal-meta.ts             # palMetaLine(item, implicitSource): the shared "auteurs, type, source" line (source hidden when implicit) + itemBarColor (colors.type bar)

@@ -1,16 +1,17 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Pressable, SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
 import { greetingAt } from '../../domain/greeting.ts';
-import type { PalItem, ReadStatus } from '../../domain/pal.ts';
+import type { PalItem } from '../../domain/pal.ts';
 import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
+import { currentPal } from '../current-pal.ts';
 import { DividerComponent } from '../divider.ts';
 import { PalDataStore } from '../pal-data.ts';
+import { createItemMenu } from '../pal-item-menu.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
-import { applyLocalMove } from '../pal-local.ts';
-import { ItemMenuComponent, type ItemMenuEntry, transitionsMenuEntries } from '../pal-menu.ts';
+import { ItemMenuComponent, transitionsMenuEntries } from '../pal-menu.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 
 /** The home shows at most this many TO READ items; "Voir plus" opens the full list on /pal. */
@@ -35,7 +36,7 @@ type HomeSection = 'READING' | 'TO_READ';
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
       <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: 24 }">
         <text class="greeting">{{ line() }}</text>
-        @if (moveError()) {
+        @if (menu.moveError()) {
           <text class="error" testID="move-error">Le déplacement a échoué, réessaie.</text>
         }
         @if (reading().length > 0) {
@@ -54,7 +55,7 @@ type HomeSection = 'READING' | 'TO_READ';
           </pressable>
           @if (!isCollapsed('READING')) {
             @for (item of reading(); track item.origin.file + ':' + item.origin.line) {
-              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" (actions)="openMenu($event)" />
+              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" (actions)="menu.openMenu($event)" />
             }
           }
         }
@@ -77,7 +78,7 @@ type HomeSection = 'READING' | 'TO_READ';
           </pressable>
           @if (!isCollapsed('TO_READ')) {
             @for (item of toReadPreview(); track item.origin.file + ':' + item.origin.line) {
-              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" (actions)="openMenu($event)" />
+              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" (actions)="menu.openMenu($event)" />
             }
           }
           <pressable accessibilityRole="button" class="more-button" (press)="openAll()">
@@ -86,7 +87,7 @@ type HomeSection = 'READING' | 'TO_READ';
         }
       </scroll-view>
 
-      <app-item-menu [item]="menuFor()" [entries]="menuEntries()" (picked)="onPicked($event)" (dismissed)="closeMenu()" />
+      <app-item-menu [item]="menu.menuFor()" [entries]="menu.menuEntries()" (picked)="menu.onPicked($event)" (dismissed)="menu.closeMenu()" />
     </safe-area-view>
   `,
   styles: `
@@ -112,17 +113,12 @@ export class HomeComponent {
   /** Resolved by `palResolver` on the /home route (routes.ts). */
   protected readonly pal = input.required<PalData>();
 
-  /** The PAL data shown — starts as the resolved one, reloaded after each state move and after each sync. */
-  protected readonly current = signal<PalData | null>(null);
-  private readonly init = effect(() => {
-    if (!this.current()) this.current.set(this.pal());
-  });
-  // A sync (Sync button, app backgrounded) reloads the PAL through the PalDataStore: the home
-  // stays alive in the native stack, so its resolved input alone would go stale.
-  private readonly refresh = effect(() => {
-    const data = this.palData.data();
-    if (data) this.current.set(data);
-  });
+  /**
+   * The PAL data shown — starts as the resolved one, reloaded after each state move and after
+   * each sync (current-pal.ts: a sync reloads the PAL through the PalDataStore, and the home
+   * stays alive in the native stack, so its resolved input alone would go stale).
+   */
+  protected readonly current = currentPal(this.pal, this.palData);
 
   /** READING items of the current PAL year's file. */
   protected readonly reading = computed(() => this.current()?.reading ?? []);
@@ -134,10 +130,16 @@ export class HomeComponent {
   private readonly collapsed = signal<ReadonlySet<HomeSection>>(new Set());
   /** `implicitTags.source` from config.json: the source value not worth displaying. */
   private readonly implicitSource = computed(() => this.current()?.implicitSource ?? null);
-  /** The item whose ⋮ menu is open, null when the menu is closed. */
-  protected readonly menuFor = signal<PalItem | null>(null);
-  /** Set when a move fails, cleared on the next attempt. */
-  protected readonly moveError = signal(false);
+  /**
+   * The ⋮ item menu (pal-item-menu.ts): on the home the entries are the state transitions only,
+   * every move lands at the bottom of the target section, and the PAL is reloaded through
+   * LoadHome.pal() after the move.
+   */
+  protected readonly menu = createItemMenu(this.moveItem, {
+    current: this.current,
+    entries: (item) => transitionsMenuEntries(item),
+    reload: () => this.loadHome.pal(),
+  });
 
   protected isCollapsed(section: HomeSection): boolean {
     return this.collapsed().has(section);
@@ -173,46 +175,5 @@ export class HomeComponent {
   /** "Voir plus": the full current-year PAL on /pal (docs/navigation.md §2.5). */
   protected openAll(): void {
     void this.router.navigate(['/pal']);
-  }
-
-  /** The ⋮ button: open the state-transition menu of this item. */
-  protected openMenu(item: PalItem): void {
-    this.menuFor.set(item);
-  }
-
-  protected closeMenu(): void {
-    this.menuFor.set(null);
-  }
-
-  /** The entries of the open ⋮ menu (the state transitions, pal-menu.ts); empty when closed. */
-  protected readonly menuEntries = computed<readonly ItemMenuEntry[]>(() => {
-    const item = this.menuFor();
-    return item ? transitionsMenuEntries(item) : [];
-  });
-
-  /** A menu entry was picked: on the home every entry is a move to the target status, at the bottom. */
-  protected onPicked(entry: ItemMenuEntry): void {
-    const item = this.menuFor();
-    if (!item || entry.kind !== 'item') return;
-    void this.move(item, entry.target);
-  }
-
-  /**
-   * A "Déplacer vers <état>" menu entry: the item moves visually right away (optimistic local
-   * update of the shown PAL), then the file rewrite + commit + pull --rebase + push runs —
-   * that network push is what used to be awaited before anything showed. When it ends, the PAL
-   * is reloaded (fresh line numbers); on failure the real PAL is reloaded back and the error
-   * line shows.
-   */
-  protected async move(item: PalItem, target: ReadStatus): Promise<void> {
-    this.closeMenu();
-    this.moveError.set(false);
-    const cur = this.current();
-    if (cur) this.current.set(applyLocalMove(cur, item, target, 'bottom'));
-    const outcome = await this.moveItem.move(item, target);
-    if (!outcome.ok) {
-      this.moveError.set(true);
-    }
-    this.current.set(await this.loadHome.pal());
   }
 }
