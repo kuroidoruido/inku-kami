@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { moveCommitMessage, reorderCommitMessage } from '../commit-message.ts';
 import type { WriteOutcome } from '../errors.ts';
-import { logError, logInfo } from '../logger.ts';
 import type { PalItem, ReadStatus } from '../pal.ts';
 import { isoDateLocal, moveItem, withEndedTag, withoutEndedTag, withStartedTag } from '../pal-edit.ts';
 import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { editPalFile } from './pal-write.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
 /**
@@ -30,34 +30,26 @@ export class MoveItem {
   private readonly clock = inject(ClockPort);
 
   async move(item: PalItem, target: ReadStatus, position: 'top' | 'bottom' = 'bottom'): Promise<WriteOutcome> {
-    const info = await this.store.get();
-    if (!info) return { ok: false, error: 'io' };
-    const path = info.rootPath ? `${info.rootPath}/${item.origin.file}` : item.origin.file;
-    try {
-      let source = await this.git.readWorkFile(path);
-      if (source === null) return { ok: false, error: 'io' };
-      const today = isoDateLocal(this.clock.now());
-      if (target === 'READING') {
-        source = withStartedTag(source, item.origin.line, today);
-      } else if (item.status === 'READING' && target === 'READ') {
-        source = withEndedTag(source, item.origin.line, today);
-      } else if (target === 'ABANDONED') {
-        source = withoutEndedTag(source, item.origin.line);
-      }
-      const next = moveItem(source, item.origin.line, target, position);
-      if (next === null) return { ok: false, error: 'io' };
-      await this.git.writeWorkFile(path, next);
-      logInfo('pal.moveItem', 'moved', {
-        file: item.origin.file,
-        line: item.origin.line,
-        title: item.title,
-        target,
-        position,
-      });
-    } catch (err) {
-      logError('pal.moveItem', err, { file: item.origin.file, title: item.title, target, position });
-      return { ok: false, error: 'io' };
-    }
+    const today = isoDateLocal(this.clock.now());
+    const result = await editPalFile(
+      this.git,
+      this.store,
+      item.origin.file,
+      // The move-specific part: the date-tag rules, then the line move itself.
+      (source) => {
+        let next = source;
+        if (target === 'READING') {
+          next = withStartedTag(next, item.origin.line, today);
+        } else if (item.status === 'READING' && target === 'READ') {
+          next = withEndedTag(next, item.origin.line, today);
+        } else if (target === 'ABANDONED') {
+          next = withoutEndedTag(next, item.origin.line);
+        }
+        return moveItem(next, item.origin.line, target, position);
+      },
+      { scope: 'pal.moveItem', action: 'moved', extra: { line: item.origin.line, title: item.title, target, position } },
+    );
+    if (!result.ok) return { ok: false, error: 'io' };
     const message = target === item.status ? reorderCommitMessage(item.origin.file, item.title) : moveCommitMessage(item.origin.file, item.title, target);
     this.scheduler.record(message);
     return { ok: true };

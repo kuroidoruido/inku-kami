@@ -1,11 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { addCommitMessage } from '../commit-message.ts';
 import type { WriteOutcome } from '../errors.ts';
-import { logError, logInfo } from '../logger.ts';
 import { parsePal } from '../pal.ts';
 import { addItemToStatus } from '../pal-edit.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { editPalFile } from './pal-write.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
 /**
@@ -24,21 +24,18 @@ export class AddItem {
 
   async run(year: number, text: string, position: 'top' | 'bottom'): Promise<WriteOutcome> {
     if (!text.trim()) return { ok: false, error: 'io' };
-    const info = await this.store.get();
-    if (!info) return { ok: false, error: 'io' };
-    const path = info.rootPath ? `${info.rootPath}/${year}.md` : `${year}.md`;
-    try {
-      const source = (await this.git.readWorkFile(path)) ?? '';
-      const next = addItemToStatus(source, text, 'TO_READ', position);
-      if (next === null) return { ok: false, error: 'io' };
-      await this.git.writeWorkFile(path, next);
-      logInfo('pal.addItem', 'added', { file: `${year}.md`, position, text: text.trim() });
-    } catch (err) {
-      logError('pal.addItem', err, { file: `${year}.md`, position });
-      return { ok: false, error: 'io' };
-    }
+    const file = `${year}.md`;
+    const result = await editPalFile(
+      this.git,
+      this.store,
+      file,
+      (source) => addItemToStatus(source, text, 'TO_READ', position),
+      { scope: 'pal.addItem', action: 'added', extra: { position, text: text.trim() } },
+      '', // A missing year file is created.
+    );
+    if (!result.ok) return { ok: false, error: 'io' };
     // The commit message names the action: "<year> - add <title>" (title parsed from the typed line).
-    const title = parsePal(`## TO READ\n\n- ${text.trim().replace(/^-\s+/, '')}\n`, `${year}.md`).items[0]?.title ?? text.trim();
+    const title = parsePal(`## TO READ\n\n- ${text.trim().replace(/^-\s+/, '')}\n`, file).items[0]?.title ?? text.trim();
     this.scheduler.record(addCommitMessage(`${year}`, title));
     return { ok: true };
   }
