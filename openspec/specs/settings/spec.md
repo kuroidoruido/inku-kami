@@ -1,0 +1,69 @@
+# settings Specification
+
+## Purpose
+
+Describes the `/settings` screen: the Profil section, the Implicite tags and Couleurs sections with their save semantics, the Dépôt section with the Sync button and last-sync line, the À propos de section with the debug-mode toggle, and the sticky save button.
+
+## Requirements
+
+### Requirement: Sticky save button
+The system SHALL show one sticky "Enregistrer" button at the top saving all settings groups at once.
+
+#### Scenario: Save persists everything
+- **WHEN** the user edits the display name and a color, then taps "Enregistrer"
+- **THEN** both config.json changes are written and committed via the pending-messages flow
+
+### Requirement: Profil section
+The system SHALL allow changing the display name, written to `<root>/config.json`'s `username` on save.
+
+#### Scenario: Rename
+- **WHEN** the user changes the display name and saves
+- **THEN** `config.json` holds the new username and the next greeting uses it
+
+### Requirement: Implicit tags section
+The system SHALL show one row per managed tag (`source`, `bought-state`, `language`), tag type on the left and a checkbox on the right (checked = an implicit value is wanted, revealing a value text field); on save it SHALL update config.json's `implicitTags` and record one pending commit line `implicit tag - update <tag>` per changed tag.
+
+#### Scenario: Toggle a tag
+- **WHEN** the user checks `source` with value `Kindle` and saves
+- **THEN** `implicitTags.source = "Kindle"` is written and the pending line `implicit tag - update source` is recorded
+
+### Requirement: Colors section
+The system SHALL show one group per color group (Type, Source, État d'achat, Langue) with one line per entry and a palette modal per entry; on save it SHALL write config.json's `colors.<group>` and record one pending commit line `color - update <group> <name>` per changed entry (details in the scenarios below).
+
+#### Scenario: Assign a color
+- **WHEN** the user picks a color for the type `roman` and saves
+- **THEN** config.json holds `colors.type.roman = "#…"` and the pending line `color - update type roman` is recorded
+
+#### Scenario: Group entries
+- **WHEN** the Couleurs section renders
+- **THEN** the Type group lists the values found in the year files (`((type))` and `[type = …]` forms, defaulting to roman/BD when none), Source/État d'achat/Langue list their respective values plus the implicit tag marked used — each line being the union of used values and saved `colors.<group>` keys, with a colored circle (grey = no color), the name, and an add button per group
+
+#### Scenario: Palette modal and editability
+- **WHEN** the user taps a colored circle
+- **THEN** a 12-color palette modal opens in 2 rows of 6 with a "Valider" button; the entry name is an editable text field with a trash button only when the value is used in NO book, plain text otherwise
+
+### Requirement: Dépôt section with Sync and last sync
+The system SHALL show a Sync button that flushes pending actions (commit → pull --rebase → push), the "Dernier sync" line, and the repo connection info as on `/init`; a successful Sync SHALL also reload the PAL so `/home` shows pulled changes immediately (details in the scenarios below).
+
+#### Scenario: Sync reloads the PAL
+- **WHEN** the user taps Sync and the push succeeds
+- **THEN** the "Dernier sync" line updates and the home PAL is reloaded with pulled changes
+
+#### Scenario: Empty repo hides last sync
+- **WHEN** the repo has no commit yet
+- **THEN** the "Dernier sync" line is hidden
+
+#### Scenario: Last sync line
+- **WHEN** the repo has commits
+- **THEN** the line under the Sync button shows "Dernier sync : yyyy-MM-dd HH:mm" with the committer date of HEAD's newest commit, refreshed after each sync
+
+#### Scenario: Changed repo info reloads the repo
+- **WHEN** the user edits the connection info in the Dépôt section and saves
+- **THEN** the repo is re-cloned and a new connection entry is saved
+
+### Requirement: À propos de and debug toggle
+The system SHALL show the app version from the bundled manifest (the git tag's version in a built APK); 6 consecutive taps on the version within 2 s of each other SHALL toggle debug mode, persisted in the secure store under `inku-kami.debug`, with a system toast; when on, an extra "Développeur" section with an "Introspecter" button SHALL appear, opening `/debug`.
+
+#### Scenario: Enable debug
+- **WHEN** the user taps the version 6 times quickly
+- **THEN** debug mode is persisted on and the "Développeur" section appears
