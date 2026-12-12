@@ -1,7 +1,10 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
-import { Keyboard } from '@ng-native/device';
+import { type LayoutEvent, Modal, Pressable, type Rect, SafeAreaView, type ScrollEvent, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
+import { NativeGesture } from '@ng-native/components/gestures';
+import { WorkletStyle } from '@ng-native/components/reanimated';
+import { Keyboard, Screen } from '@ng-native/device';
+import { Gesture } from 'react-native-gesture-handler';
 import type { PalItem, ReadStatus } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
 import { CopyItem } from '../../domain/workflows/copy-item.ts';
@@ -12,9 +15,19 @@ import { currentPal } from '../current-pal.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { keyboardScreenPadding } from '../keyboard-padding.ts';
+import {
+  type DropTarget,
+  dropTargetAt,
+  EDGE_SCROLL_ZONE,
+  makeRowDrag,
+  type RowDrag,
+  SCROLL_INTERVAL_MS,
+  SCROLL_STEP,
+  type SectionGeometry,
+} from '../pal-drag.ts';
 import { useItemMenu } from '../pal-item-menu.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
-import { applyLocalAdd } from '../pal-local.ts';
+import { applyLocalAdd, applyLocalMoveAt } from '../pal-local.ts';
 import { fullMenuEntries, ItemMenuComponent } from '../pal-menu.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
@@ -56,6 +69,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     DividerComponent,
     ItemMenuComponent,
     Modal,
+    NativeGesture,
     PalAddFormComponent,
     PalEditModalComponent,
     PalItemRowComponent,
@@ -65,12 +79,21 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     Text,
     View,
     VisualEffect,
+    WorkletStyle,
   ],
   selector: 'app-pal-year',
   styleUrls: ['../styles/pal-sections.css', '../styles/backdrop.css'],
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }" [style]="screenStyle()">
-      <scroll-view class="body" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" [contentContainerStyle]="{ paddingBottom: 24 }">
+      <scroll-view
+        class="body"
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        [contentContainerStyle]="{ paddingBottom: 24 }"
+        [gesture]="scrollNative"
+        (scroll)="onScroll($event)"
+        (layout)="onScrollViewLayout($event)"
+      >
         <view class="topbar">
           <pressable accessibilityRole="button" accessibilityLabel="Retour" class="back-button" (press)="goBack()">
             <text class="back-arrow">←</text>
@@ -95,24 +118,43 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
           @if (!$first) {
             <app-divider testID="pal-section-divider" />
           }
-          <pressable
-            accessibilityRole="button"
-            class="section-header"
-            [accessibilityLabel]="section.label + ', ' + section.items.length + ' livres'"
-            [accessibilityState]="{ expanded: !isCollapsed(section.status) }"
-            (press)="toggle(section.status)"
-          >
-            <text class="section-title">{{ section.label }}</text>
-            <view class="section-right">
-              <text class="section-count">{{ section.items.length }}</text>
-              <text class="triangle">{{ isCollapsed(section.status) ? '◀' : '▼' }}</text>
-            </view>
-          </pressable>
-          @if (!isCollapsed(section.status)) {
-            @for (item of section.items; track item.origin.file + ':' + item.origin.line) {
-              <app-pal-item-row [item]="item" [meta]="meta(item)" [barColor]="barColor(item)" [dates]="dates(item)" (actions)="menu.openMenu($event)" />
+          <view class="section-block" (layout)="onSectionLayout(section.status, $event)">
+            <pressable
+              accessibilityRole="button"
+              class="section-header"
+              [accessibilityLabel]="section.label + ', ' + section.items.length + ' livres'"
+              [accessibilityState]="{ expanded: !isCollapsed(section.status) }"
+              (press)="toggle(section.status)"
+            >
+              <text class="section-title">{{ section.label }}</text>
+              <view class="section-right">
+                <text class="section-count">{{ section.items.length }}</text>
+                <text class="triangle">{{ isCollapsed(section.status) ? '◀' : '▼' }}</text>
+              </view>
+            </pressable>
+            @if (!isCollapsed(section.status)) {
+              @for (item of section.items; track item.origin.file + ':' + item.origin.line) {
+                @if (insertLineBefore(section.status, $index)) {
+                  <view class="insert-line" testID="insert-line" />
+                }
+                <app-pal-item-row
+                  testID="pal-row"
+                  [item]="item"
+                  [meta]="meta(item)"
+                  [barColor]="barColor(item)"
+                  [dates]="dates(item)"
+                  (actions)="menu.openMenu($event)"
+                  [gesture]="rowDragFor(item).pan"
+                  [workletStyle]="rowDragFor(item).slide"
+                  [style]="rowShift(item)"
+                  (layout)="onRowLayout(section.status, item, $event)"
+                />
+              }
+              @if (insertLineAtEnd(section.status, section.items.length)) {
+                <view class="insert-line" testID="insert-line" />
+              }
             }
-          }
+          </view>
         }
         @if (sections().length > 0) {
           <app-divider testID="pal-section-divider" />
@@ -178,6 +220,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
     .menu-item { padding: 10px; border-radius: 8px; }
     .menu-item-label { font-size: 16px; color: var(--color--text); }
     .error { color: var(--color--error); font-size: 14px; }
+    .insert-line { height: 4px; border-radius: 2px; margin: 2px 8px; background-color: var(--color--primary); }
   `,
 })
 export class PalYearComponent {
@@ -188,6 +231,208 @@ export class PalYearComponent {
   private readonly copyItem = inject(CopyItem);
   private readonly editItem = inject(EditItem);
   private readonly keyboard = inject(Keyboard);
+  private readonly screen = inject(Screen);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly scrollView = viewChild(ScrollView);
+
+  /** The scroll view's own native gesture: a row's pan blocks it while a drag is active. */
+  private readonly scrollNative = Gesture.Native();
+
+  /** Per-row drag wiring, keyed by the item's origin (file:line). */
+  private readonly rowDrags = new Map<string, RowDrag>();
+  /** The row being dragged, null when no drag is active. */
+  private readonly dragItem = signal<PalItem | null>(null);
+  /** The hovered drop target while dragging, null when over no expanded section. */
+  private readonly hover = signal<DropTarget | null>(null);
+
+  /**
+   * Scroll geometry: the content offset (from `(scroll)`), section rects in CONTENT
+   * coordinates, row rects in their section-block coordinates (a row's content-y is
+   * section.y + row.y — `(layout)` is relative to the direct parent).
+   */
+  private readonly contentOffsetY = signal(0);
+  private readonly sectionRects = new Map<ReadStatus, Rect>();
+  private readonly rowRects = new Map<string, { status: ReadStatus; rect: Rect }>();
+  private readonly sectionGeoms = signal<readonly SectionGeometry[]>([]);
+
+  /** Drag anchor: the dragged row's content-y and the content offset when the drag started. */
+  private readonly dragRowContentY = signal(0);
+  private readonly dragStartOffset = signal(0);
+  /** The finger's last content-y while dragging (the drop is computed from it, not from the end event). */
+  private readonly lastFingerContentY = signal(0);
+
+  /** Edge auto-scroll state while dragging. */
+  private scrollTimer: ReturnType<typeof setInterval> | null = null;
+  private scrollDir = 0;
+
+  /** One row's drag wiring: a pan that activates after a 500 ms long-press, lifted via translateY. */
+  protected rowDragFor(item: PalItem): RowDrag {
+    const key = `${item.origin.file}:${item.origin.line}`;
+    let drag = this.rowDrags.get(key);
+    if (!drag) {
+      drag = makeRowDrag(
+        {
+          onDragStart: () => this.onDragStart(item),
+          onDragMove: (y, t) => this.onDragMove(y, t),
+          onDragEnd: (y, t) => void this.onDragEnd(y, t),
+        },
+        this.destroyRef,
+        this.scrollNative,
+      );
+      this.rowDrags.set(key, drag);
+    }
+    return drag;
+  }
+
+  /**
+   * The finger's content-y while dragging, computed from the drag anchor — NOT from screen
+   * coordinates: row content-y (section.y + row.y, each `(layout)` being relative to its
+   * direct parent) plus the pan's translationY, plus how far the list auto-scrolled since the
+   * drag started. Robust to the end event carrying no absoluteY.
+   */
+  private fingerContentY(translationY: number): number {
+    return this.dragRowContentY() + translationY + (this.contentOffsetY() - this.dragStartOffset());
+  }
+
+  private onDragStart(item: PalItem): void {
+    const key = `${item.origin.file}:${item.origin.line}`;
+    const section = this.sectionRects.get(item.status);
+    const row = this.rowRects.get(key);
+    this.dragItem.set(item);
+    this.hover.set(null);
+    this.dragStartOffset.set(this.contentOffsetY());
+    this.dragRowContentY.set(section && row ? section.y + row.rect.y : 0);
+    this.lastFingerContentY.set(this.dragRowContentY());
+  }
+
+  protected onScroll(event: ScrollEvent): void {
+    this.contentOffsetY.set(event.nativeEvent.contentOffset.y);
+  }
+
+  protected onScrollViewLayout(_event: LayoutEvent): void {
+    // Only the content offset matters for the drop geometry; kept for future edge math.
+  }
+
+  protected onSectionLayout(status: ReadStatus, event: LayoutEvent): void {
+    this.sectionRects.set(status, event.nativeEvent.layout);
+    this.rebuildGeoms();
+  }
+
+  protected onRowLayout(status: ReadStatus, item: PalItem, event: LayoutEvent): void {
+    this.rowRects.set(`${item.origin.file}:${item.origin.line}`, { status, rect: event.nativeEvent.layout });
+    this.rebuildGeoms();
+  }
+
+  /** Rebuild the sections' geometry (content-y) from the measured layouts; row tops are section.y + row.y. */
+  private rebuildGeoms(): void {
+    const geoms: SectionGeometry[] = [];
+    for (const section of this.sections()) {
+      const rect = this.sectionRects.get(section.status);
+      if (!rect) continue;
+      const itemTops = section.items
+        .map((i) => this.rowRects.get(`${i.origin.file}:${i.origin.line}`)?.rect)
+        .filter((r): r is Rect => !!r)
+        .map((r) => rect.y + r.y);
+      geoms.push({ status: section.status, expanded: !this.isCollapsed(section.status), top: rect.y, bottom: rect.y + rect.height, itemTops });
+    }
+    this.sectionGeoms.set(geoms);
+  }
+
+  private onDragMove(absoluteY: number, translationY: number): void {
+    const contentY = this.fingerContentY(translationY);
+    this.lastFingerContentY.set(contentY);
+    this.hover.set(dropTargetAt(this.sectionGeoms(), contentY));
+    this.updateAutoScroll(absoluteY);
+  }
+
+  /**
+   * The drop: the book lands at the hovered index of its own section or of another EXPANDED
+   * section — optimistic local update, then MoveItem at that index (same date-tag rules and
+   * reorder/move commit messages as the ⋮ menu), the year reloaded when it ends. A drop over
+   * no expanded section (a collapsed one) snaps back: nothing is written or committed.
+   * The drop position comes from the LAST move (lastFingerContentY), never from the end
+   * event's absoluteY, which a pan end event may not carry.
+   */
+  private async onDragEnd(_absoluteY: number, _translationY: number): Promise<void> {
+    const item = this.dragItem();
+    this.stopAutoScroll();
+    const target = dropTargetAt(this.sectionGeoms(), this.lastFingerContentY());
+    this.dragItem.set(null);
+    this.hover.set(null);
+    if (!item || !target) return;
+    const pal = this.current();
+    if (pal) this.current.set(applyLocalMoveAt(pal, item, target.status, this.dropIndex(item, target)));
+    const outcome = await this.moveItem.move(item, target.status, this.dropIndex(item, target));
+    if (!outcome.ok) this.menu.moveError.set(true);
+    if (pal) this.current.set(await this.loadHome.palFor(Number(pal.year)));
+  }
+
+  /**
+   * The index for the move, in the target list WITHOUT the dragged item: the hover index counts
+   * every row of the target section (the dragged one included when it is above the finger), so
+   * within the same section and the dragged row above the drop point, it is one too high.
+   */
+  private dropIndex(item: PalItem, target: DropTarget): number {
+    if (target.status !== item.status) return target.index;
+    const section = this.sectionRects.get(item.status);
+    const row = this.rowRects.get(`${item.origin.file}:${item.origin.line}`);
+    const draggedTop = section && row ? section.y + row.rect.y : -1;
+    return draggedTop >= 0 && draggedTop <= this.lastFingerContentY() ? Math.max(0, target.index - 1) : target.index;
+  }
+
+  /** The thick insertion line before row `index` of `status` while it is the hovered drop target. */
+  protected insertLineBefore(status: ReadStatus, index: number): boolean {
+    const hov = this.hover();
+    return !!hov && hov.status === status && hov.index === index;
+  }
+
+  /** The insertion line after the last row of `status` when the drop would land at its end. */
+  protected insertLineAtEnd(status: ReadStatus, count: number): boolean {
+    const hov = this.hover();
+    return !!hov && hov.status === status && hov.index === count;
+  }
+
+  /** While dragging, a finger resting in the top/bottom EDGE_SCROLL_ZONE scrolls the list. */
+  private updateAutoScroll(absoluteY: number): void {
+    const height = this.screen.window().height;
+    this.scrollDir = absoluteY < EDGE_SCROLL_ZONE ? -1 : absoluteY > height - EDGE_SCROLL_ZONE ? 1 : 0;
+    if (this.scrollDir !== 0 && this.scrollTimer === null) {
+      this.scrollTimer = setInterval(() => this.autoScrollStep(), SCROLL_INTERVAL_MS);
+    } else if (this.scrollDir === 0) {
+      this.stopAutoScroll();
+    }
+  }
+
+  private autoScrollStep(): void {
+    if (this.scrollDir === 0) return;
+    const next = Math.max(0, this.contentOffsetY() + this.scrollDir * SCROLL_STEP);
+    this.contentOffsetY.set(next);
+    this.scrollView()?.scrollTo({ y: next, animated: false });
+  }
+
+  private stopAutoScroll(): void {
+    if (this.scrollTimer !== null) clearInterval(this.scrollTimer);
+    this.scrollTimer = null;
+    this.scrollDir = 0;
+  }
+
+  /**
+   * While dragging, the rows at/after the hovered index of the target section shift down by one
+   * row height, making room for the dragged book. The dragged row itself follows the finger via
+   * its worklet style.
+   */
+  protected rowShift(item: PalItem): Record<string, unknown> | null {
+    const hov = this.hover();
+    const drag = this.dragItem();
+    if (!hov || !drag || item.status !== hov.status) return null;
+    if (item.origin.file === drag.origin.file && item.origin.line === drag.origin.line) return null;
+    const section = this.sections().find((s) => s.status === hov.status);
+    if (!section) return null;
+    const pos = section.items.findIndex((i) => i.origin.file === item.origin.file && i.origin.line === item.origin.line);
+    if (pos < hov.index) return null;
+    const height = this.rowRects.get(`${item.origin.file}:${item.origin.line}`)?.rect.height ?? 64;
+    return { transform: [{ translateY: height }] };
+  }
 
   /** Keyboard padding of the screen's bottom edge — the shared helper (keyboard-padding.ts). */
   protected readonly screenStyle = keyboardScreenPadding(this.keyboard);

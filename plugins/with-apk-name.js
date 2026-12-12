@@ -1,17 +1,21 @@
-// Local Expo config plugin: Gradle names the release APK itself, inku-kami-vX.Y.Z.apk,
+// Local Expo config plugin: Gradle names the RELEASE APK itself, inku-kami-vX.Y.Z.apk,
 // from versionName — which CI sets from the git tag on tag pushes (v1.2.3 → 1.2.3) and
-// which comes from app.json's version otherwise. The block is injected into the
-// GENERATED android/app/build.gradle at `expo prebuild` time (a second top-level
-// android {} block merges with the template's), so no post-prebuild patching is needed.
+// which comes from app.json's version otherwise. Release only: the debug APK keeps Gradle's
+// app-debug.apk, which the on-device test runner (@ng-native/testing device) looks up.
+// The block is injected into the GENERATED android/app/build.gradle at `expo prebuild` time
+// (a second top-level android {} block merges with the template's), so no post-prebuild
+// patching is needed.
 const { withAppBuildGradle } = require('@expo/config-plugins');
 
 const BLOCK = [
   '',
   'android {',
   '    applicationVariants.all { variant ->',
-  '        variant.outputs.all {',
+  "        if (variant.buildType.name == 'release') {",
+  '            variant.outputs.all {',
   // biome-ignore lint/suspicious/noTemplateCurlyInString: this is Gradle code, the placeholder is Groovy's
-  '            outputFileName = "inku-kami-v${variant.versionName}.apk"',
+  '                outputFileName = "inku-kami-v${variant.versionName}.apk"',
+  '            }',
   '        }',
   '    }',
   '}',

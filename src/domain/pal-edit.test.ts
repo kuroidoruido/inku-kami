@@ -1,5 +1,15 @@
 import { expect, test } from 'vitest';
-import { addItemToStatus, isoDateLocal, moveItem, moveItemToStatus, replaceItemLine, withEndedTag, withoutEndedTag, withStartedTag } from './pal-edit.ts';
+import {
+  addItemToStatus,
+  isoDateLocal,
+  moveItem,
+  moveItemAtIndex,
+  moveItemToStatus,
+  replaceItemLine,
+  withEndedTag,
+  withoutEndedTag,
+  withStartedTag,
+} from './pal-edit.ts';
 
 test('moveItemToStatus moves the line to the end of an existing target section', () => {
   const src = ['## TO READ', '', '- A ((roman))', '- B ((roman))', '', '## READING', '', '- C ((roman))', ''].join('\n');
@@ -117,4 +127,39 @@ test('moveItem "bottom" within the same section appends at the end of it', () =>
   const src = ['## READING', '', '- A ((roman))', '- B ((roman))', ''].join('\n');
   const next = moveItem(src, 3, 'READING', 'bottom');
   expect(next).toBe(['## READING', '', '- B ((roman))', '- A ((roman))', ''].join('\n'));
+});
+
+test('moveItemAtIndex inserts the line at the given index of an existing section', () => {
+  const src = ['## TO READ', '', '- A ((roman))', '- B ((roman))', '- C ((roman))', ''].join('\n');
+  // Move line 3 ("- A") to index 1 of TO READ: between B and C (indexes counted without A).
+  const next = moveItemAtIndex(src, 3, 'TO_READ', 1);
+  expect(next).toBe(['## TO READ', '', '- B ((roman))', '- A ((roman))', '- C ((roman))', ''].join('\n'));
+});
+
+test('moveItemAtIndex at index 0 lands before the first item, keeping the blank under the header', () => {
+  const src = ['## TO READ', '', '- A ((roman))', '- B ((roman))', ''].join('\n');
+  const next = moveItemAtIndex(src, 4, 'TO_READ', 0);
+  expect(next).toBe(['## TO READ', '', '- B ((roman))', '- A ((roman))', ''].join('\n'));
+});
+
+test('moveItemAtIndex past the end lands after the last item; into another section at the index', () => {
+  const src = ['## TO READ', '', '- A ((roman))', '- B ((roman))', '', '## READING', '', '- C ((roman))', ''].join('\n');
+  expect(moveItemAtIndex(src, 3, 'TO_READ', 99)).toBe(
+    ['## TO READ', '', '- B ((roman))', '- A ((roman))', '', '## READING', '', '- C ((roman))', ''].join('\n'),
+  );
+  expect(moveItemAtIndex(src, 3, 'READING', 0)).toBe(
+    ['## TO READ', '', '- B ((roman))', '', '## READING', '', '- A ((roman))', '- C ((roman))', ''].join('\n'),
+  );
+});
+
+test('moveItemAtIndex creates a missing target section at the end of the file', () => {
+  const src = ['## READING', '', '- C ((roman))', ''].join('\n');
+  const next = moveItemAtIndex(src, 3, 'TO_READ', 0);
+  expect(next).toBe(['## READING', '', '## TO READ', '', '- C ((roman))', ''].join('\n'));
+});
+
+test('moveItemAtIndex returns null for a non-item line', () => {
+  const src = ['## READING', '', '- C ((roman))', ''].join('\n');
+  expect(moveItemAtIndex(src, 1, 'READ', 0)).toBeNull();
+  expect(moveItemAtIndex(src, 99, 'READ', 0)).toBeNull();
 });

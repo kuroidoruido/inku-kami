@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { PalItem, ReadStatus } from '../domain/pal.ts';
 import type { PalData } from '../domain/workflows/load-home.ts';
-import { applyLocalAdd, applyLocalMove } from './pal-local.ts';
+import { applyLocalAdd, applyLocalMove, applyLocalMoveAt } from './pal-local.ts';
 
 function item(title: string, status: ReadStatus, line: number): PalItem {
   return { status, title, authors: [], extra: {}, origin: { file: '2026.md', line } };
@@ -66,4 +66,23 @@ test('applyLocalAdd with an unparseable (blank) text returns the pal unchanged',
   const pal = palData();
   expect(applyLocalAdd(pal, '', 'top')).toBe(pal);
   expect(applyLocalAdd(pal, '   ', 'bottom')).toBe(pal);
+});
+
+test('applyLocalMoveAt places the item at the index of its own section, indexes counted without it', () => {
+  const pal = palData();
+  pal.toRead = [item('A', 'TO_READ', 5), item('B', 'TO_READ', 6), item('C', 'TO_READ', 7)];
+  const next = applyLocalMoveAt(pal, pal.toRead[0], 'TO_READ', 1);
+  expect(next.toRead.map((i) => i.title)).toEqual(['B', 'A', 'C']);
+  // Past the end: last.
+  expect(applyLocalMoveAt(pal, pal.toRead[0], 'TO_READ', 99).toRead.map((i) => i.title)).toEqual(['B', 'C', 'A']);
+});
+
+test('applyLocalMoveAt into another section inserts at the index and updates the status', () => {
+  const pal = palData();
+  pal.toRead = [item('A', 'TO_READ', 5), item('B', 'TO_READ', 6)];
+  pal.reading = [item('C', 'READING', 3)];
+  const next = applyLocalMoveAt(pal, pal.toRead[0], 'READING', 0);
+  expect(next.reading.map((i) => i.title)).toEqual(['A', 'C']);
+  expect(next.reading[0].status).toBe('READING');
+  expect(next.toRead.map((i) => i.title)).toEqual(['B']);
 });

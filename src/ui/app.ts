@@ -2,6 +2,7 @@ import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SafeAreaProvider, SafeAreaView } from '@ng-native/components';
+import { GestureRoot } from '@ng-native/components/gestures';
 import { AppState, Keyboard, StatusBar } from '@ng-native/device';
 import { NativeStackOutlet } from '@ng-native/router';
 import { filter, map } from 'rxjs';
@@ -17,20 +18,25 @@ const NAV_ITEMS: readonly NavItem[] = [
 
 /** App shell: a native stack outlet with the navigation bar below it, hidden during onboarding. */
 @Component({
-  imports: [NativeStackOutlet, NavigationBarComponent, SafeAreaProvider, SafeAreaView],
+  imports: [GestureRoot, NativeStackOutlet, NavigationBarComponent, SafeAreaProvider, SafeAreaView],
   selector: 'app-root',
   template: `
     <safe-area-provider>
-      <safe-area-view class="screen" [edges]="{ top: 'maximum', bottom: 'off' }">
-        <native-stack-outlet />
-        @if (showBar()) {
-          <app-navigation-bar [items]="navItems" />
-        }
-      </safe-area-view>
+      <gesture-root class="gesture-root">
+        <safe-area-view class="screen" [edges]="{ top: 'maximum', bottom: 'off' }">
+          <native-stack-outlet />
+          @if (showBar()) {
+            <app-navigation-bar [items]="navItems" />
+          }
+        </safe-area-view>
+      </gesture-root>
     </safe-area-provider>
   `,
   styles: `
     :host {
+      flex: 1;
+    }
+    .gesture-root {
       flex: 1;
     }
     .screen {

@@ -1,5 +1,5 @@
 import { Injector, runInInjectionContext } from '@angular/core';
-import { render, screen, userEvent, waitFor } from '@ng-native/testing';
+import { gestureOf, render, screen, userEvent, waitFor } from '@ng-native/testing';
 import { expect, test } from 'vitest';
 import type { PalData } from '../../domain/workflows/load-home.ts';
 import { palYearsResolver } from '../routes.ts';
@@ -323,4 +323,79 @@ test('/pal: the ⋮ menu orders position moves, a separator, then "Déplacer ver
   expect(screen.queryByRole('button', { name: 'Déplacer vers le bas' })).toBeNull();
   await user.press(screen.getByRole('button', { name: 'Déplacer vers le haut' }));
   expect(moveItem.move).toHaveBeenCalledWith(expect.objectContaining({ title: 'Second', status: 'READING' }), 'READING', 'top');
+});
+
+/** Feed the /pal drag geometry by hand: the content offset, the section rect (content-y), the row rects (LOCAL to their section block — `(layout)` is relative to the direct parent). */
+function dragGeometry(comp: any, rows: { item: any; y: number }[], sectionTop = 200, sectionBottom = 492) {
+  comp.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+  comp.onSectionLayout('TO_READ', { nativeEvent: { layout: { x: 0, y: sectionTop, width: 400, height: sectionBottom - sectionTop } } });
+  for (const r of rows) comp.onRowLayout('TO_READ', r.item, { nativeEvent: { layout: { x: 0, y: r.y, width: 400, height: 64 } } });
+}
+
+test('/pal: long-press drag drops a book at the hovered index within its section', async () => {
+  const toRead = [palItem('TO_READ', 'A', 5), palItem('TO_READ', 'B', 6), palItem('TO_READ', 'C', 7)];
+  const palData: PalData = { year: '2026', read: [], abandoned: [], reading: [], toRead, implicitSource: null };
+  const { moveItem, providers } = mocks({ username: 'Camille' });
+  const { fixture } = await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+  // Section at content-y 200; row tops LOCAL 48/112/176 -> content 248/312/376.
+  dragGeometry(fixture.componentInstance, [
+    { item: toRead[0], y: 48 },
+    { item: toRead[1], y: 112 },
+    { item: toRead[2], y: 176 },
+  ]);
+  const rows = screen.getAllByTestId('pal-row');
+  const pan = gestureOf(rows[0], 'Pan');
+  pan.callbacks.onStart?.({});
+  // Drag A (content-y 248) by +92 -> finger content-y 340 -> raw index 2 (before C); same section and
+  // A above the finger -> move index 1 (between B and C, counted without A). The insert line shows at raw index 2.
+  pan.callbacks.onUpdate?.({ translationY: 92, absoluteY: 500 });
+  await waitFor(() => expect(screen.getAllByTestId('insert-line')).toHaveLength(1));
+  pan.callbacks.onEnd?.({ translationY: 92, absoluteY: 500 });
+  await waitFor(() => expect(moveItem.move).toHaveBeenCalledWith(toRead[0], 'TO_READ', 1));
+  await waitFor(() => expect(screen.queryByTestId('insert-line')).toBeNull());
+});
+
+test('/pal: drop into another expanded section moves the book there at the hovered index', async () => {
+  const toRead = [palItem('TO_READ', 'A', 5)];
+  const reading = [palItem('READING', 'C', 3)];
+  const palData: PalData = { year: '2026', read: [], abandoned: [], reading, toRead, implicitSource: null };
+  const { moveItem, providers } = mocks({ username: 'Camille' });
+  const { fixture } = await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+  const comp = fixture.componentInstance as any;
+  comp.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+  // READING section expanded at content-y [100, 200), its row LOCAL y 48 -> content 148.
+  comp.onSectionLayout('READING', { nativeEvent: { layout: { x: 0, y: 100, width: 400, height: 100 } } });
+  comp.onRowLayout('READING', reading[0], { nativeEvent: { layout: { x: 0, y: 48, width: 400, height: 64 } } });
+  // TO READ section expanded below it, its row LOCAL y 48 -> content 248.
+  comp.onSectionLayout('TO_READ', { nativeEvent: { layout: { x: 0, y: 200, width: 400, height: 100 } } });
+  comp.onRowLayout('TO_READ', toRead[0], { nativeEvent: { layout: { x: 0, y: 48, width: 400, height: 64 } } });
+  const rows = screen.getAllByTestId('pal-row');
+  const pan = gestureOf(rows[1], 'Pan'); // the TO READ row
+  pan.callbacks.onStart?.({});
+  // Drag A (content-y 248) by -128 -> finger content-y 120, over the READING header -> index 0 of READING.
+  pan.callbacks.onUpdate?.({ translationY: -128, absoluteY: 220 });
+  pan.callbacks.onEnd?.({ translationY: -128, absoluteY: 220 });
+  await waitFor(() => expect(moveItem.move).toHaveBeenCalledWith(toRead[0], 'READING', 0));
+});
+
+test('/pal: drop over a collapsed section snaps back — no move, no commit', async () => {
+  const toRead = [palItem('TO_READ', 'A', 5)];
+  const read = [palItem('READ', 'F', 1)];
+  const palData: PalData = { year: '2026', read, abandoned: [], reading: [], toRead, implicitSource: null };
+  const { moveItem, providers } = mocks({ username: 'Camille' });
+  const { fixture } = await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026] } });
+  const comp = fixture.componentInstance as any;
+  comp.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+  // READ is collapsed by default here (toRead is non-empty), so a drop over it must snap back.
+  comp.onSectionLayout('READ', { nativeEvent: { layout: { x: 0, y: 100, width: 400, height: 64 } } });
+  comp.onSectionLayout('TO_READ', { nativeEvent: { layout: { x: 0, y: 164, width: 400, height: 100 } } });
+  comp.onRowLayout('TO_READ', toRead[0], { nativeEvent: { layout: { x: 0, y: 48, width: 400, height: 64 } } });
+  const rows = screen.getAllByTestId('pal-row');
+  const pan = gestureOf(rows[0], 'Pan');
+  pan.callbacks.onStart?.({});
+  // Drag A (content-y 164+48=212) by -112 -> finger content-y 100, inside READ [100,164) but collapsed -> snap back.
+  pan.callbacks.onUpdate?.({ translationY: -112, absoluteY: 200 });
+  pan.callbacks.onEnd?.({ translationY: -112, absoluteY: 200 });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(moveItem.move).not.toHaveBeenCalled();
 });

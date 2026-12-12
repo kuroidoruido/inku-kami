@@ -56,6 +56,55 @@ export function moveItem(source: string, lineNo: number, target: ReadStatus, pos
 }
 
 /**
+ * Move the item on line `lineNo` (1-based) of a PAL file to the section of `target` status,
+ * at the INDEX `index` of its list (0 = first item, before the current first; `index` past the
+ * end = after the last item) — the drag-and-drop drop of the /pal complete view. The line is
+ * removed from its current section (indexes are counted WITHOUT the dragged item); the target
+ * section is created at the end of the file when absent. Returns the new file source, or null
+ * when `lineNo` is not a list-item line. Pure.
+ */
+export function moveItemAtIndex(source: string, lineNo: number, target: ReadStatus, index: number): string | null {
+  const lines = source.split('\n');
+  const idx = lineNo - 1;
+  if (idx < 0 || idx >= lines.length || !/^\s*-\s+/.test(lines[idx])) return null;
+  const itemLine = lines[idx];
+  lines.splice(idx, 1);
+
+  // The target section, in the file with the line removed.
+  let header = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^##\s+(.*)$/.exec(lines[i]);
+    if (m && SECTION_STATUS[m[1].trim()] === target) {
+      header = i;
+      break;
+    }
+  }
+  if (header < 0) {
+    // No such section yet: create it at the end of the file.
+    while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+    lines.push('', `## ${STATUS_HEADER[target]}`, '', itemLine, '');
+    return lines.join('\n');
+  }
+  // The item lines of the target section, in order (the dragged line is already removed).
+  let end = header + 1;
+  while (end < lines.length && !/^##\s+/.test(lines[end])) end++;
+  const itemLines: number[] = [];
+  for (let i = header + 1; i < end; i++) if (/^\s*-\s+/.test(lines[i])) itemLines.push(i);
+  const at = Math.max(0, Math.min(index, itemLines.length));
+  let insertAt: number;
+  if (itemLines.length === 0) {
+    insertAt = header + 1;
+    if (insertAt < lines.length && lines[insertAt].trim() === '') insertAt++;
+  } else if (at >= itemLines.length) {
+    insertAt = itemLines[itemLines.length - 1] + 1;
+  } else {
+    insertAt = itemLines[at];
+  }
+  lines.splice(insertAt, 0, itemLine);
+  return lines.join('\n');
+}
+
+/**
  * A state transition (the home's ⋮ menu): move the item on line `lineNo` to the END of the
  * target section. `moveItem` with position 'bottom'.
  */

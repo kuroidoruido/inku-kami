@@ -30,6 +30,28 @@ export function applyLocalMove(pal: PalData, item: PalItem, target: ReadStatus, 
 }
 
 /**
+ * Move `item` (identified by its origin file+line) to the INDEX `index` of `target`'s list
+ * (0 = first, past the end = last) — the drag-and-drop drop of the /pal complete view. Indexes
+ * are counted without the dragged item. Returns the new PalData.
+ */
+export function applyLocalMoveAt(pal: PalData, item: PalItem, target: ReadStatus, index: number): PalData {
+  const isItem = (i: PalItem) => i.origin.file === item.origin.file && i.origin.line === item.origin.line;
+  const moved: PalItem = { ...item, status: target };
+  const place = (list: PalItem[]): PalItem[] => {
+    const rest = list.filter((i) => !isItem(i));
+    const at = Math.max(0, Math.min(index, rest.length));
+    return [...rest.slice(0, at), moved, ...rest.slice(at)];
+  };
+  return {
+    ...pal,
+    read: target === 'READ' ? place(pal.read) : pal.read.filter((i) => !isItem(i)),
+    abandoned: target === 'ABANDONED' ? place(pal.abandoned) : pal.abandoned.filter((i) => !isItem(i)),
+    reading: target === 'READING' ? place(pal.reading) : pal.reading.filter((i) => !isItem(i)),
+    toRead: target === 'TO_READ' ? place(pal.toRead) : pal.toRead.filter((i) => !isItem(i)),
+  };
+}
+
+/**
  * Optimistic add ("Ajouter un livre" on /pal): parse the typed PAL line (without the dash)
  * as a synthetic `## TO READ` source and insert the new item at the top or the end of the
  * toRead list. Returns `pal` unchanged when the text parses to no item (blank line).

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { moveCommitMessage, reorderCommitMessage } from '../commit-message.ts';
 import type { WriteOutcome } from '../errors.ts';
 import type { PalItem, ReadStatus } from '../pal.ts';
-import { isoDateLocal, moveItem, withEndedTag, withoutEndedTag, withStartedTag } from '../pal-edit.ts';
+import { isoDateLocal, moveItem, moveItemAtIndex, withEndedTag, withoutEndedTag, withStartedTag } from '../pal-edit.ts';
 import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
@@ -29,7 +29,11 @@ export class MoveItem {
   private readonly scheduler = inject(WriteScheduler);
   private readonly clock = inject(ClockPort);
 
-  async move(item: PalItem, target: ReadStatus, position: 'top' | 'bottom' = 'bottom'): Promise<WriteOutcome> {
+  /**
+   * `position` is 'top' | 'bottom' (the ⋮ menus) or a numeric INDEX of the target section's
+   * list (0 = first), the drag-and-drop drop of the /pal complete view.
+   */
+  async move(item: PalItem, target: ReadStatus, position: 'top' | 'bottom' | number = 'bottom'): Promise<WriteOutcome> {
     const today = isoDateLocal(this.clock.now());
     const result = await editPalFile(
       this.git,
@@ -45,7 +49,7 @@ export class MoveItem {
         } else if (target === 'ABANDONED') {
           next = withoutEndedTag(next, item.origin.line);
         }
-        return moveItem(next, item.origin.line, target, position);
+        return typeof position === 'number' ? moveItemAtIndex(next, item.origin.line, target, position) : moveItem(next, item.origin.line, target, position);
       },
       { scope: 'pal.moveItem', action: 'moved', extra: { line: item.origin.line, title: item.title, target, position } },
     );

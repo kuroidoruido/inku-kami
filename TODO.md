@@ -53,7 +53,7 @@
 - [x] Feat: Can set a color on each book source in settings (used on stats)
 - [x] Feat: Can set a color on each book bought state in settings (used on stats)
 - [x] Feat: Can see book type color in home/complete view book list
-- [ ] Feat: Can reorder books
+- [x] Feat: Can reorder books
 - [ ] Feat: Can have autocompletion on tags
 - [x] Feat: dev view have raw config.json view
 - [ ] Chore: English translation
@@ -67,6 +67,7 @@
 - [ ] Feat: Can see the app in French/English
 - [ ] Feat: Detect series
 - [ ] Feat: Can init a new year from the app
+- [ ] CI: v1.0.0
 
 ## Lowest
 
