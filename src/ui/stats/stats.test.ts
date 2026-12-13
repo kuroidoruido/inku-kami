@@ -231,3 +231,55 @@ test('stats: a write elsewhere (store reloaded) recomputes the counts and legend
   await waitFor(() => expect(screen.getByTestId('legend-BD')).toBeTruthy());
   expect(screen.getByText('BD (50% / 1 livre)')).toBeTruthy();
 });
+
+test('stats: the "Lus par an" bar-chart section is hidden in single-year mode', async () => {
+  const { providers, years, stats } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  await waitFor(() => expect(screen.getByTestId('stats-type-section')).toBeTruthy());
+  expect(screen.queryByTestId('stats-per-year-section')).toBeNull();
+  expect(screen.queryByTestId('per-year-scroll')).toBeNull();
+});
+
+test('stats: in "Toutes" mode the last section is "Lus par an" — one bar pair per year, rotated counts, color legend', async () => {
+  const { providers, years, stats } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Année : 2027' }));
+  await user.press(screen.getByRole('button', { name: 'Toutes' }));
+
+  // The section appears as the last chart section, titled "Lus par an", inside a horizontal scroll.
+  await waitFor(() => expect(screen.getByTestId('stats-per-year-section')).toBeTruthy());
+  const section = within(screen.getByTestId('stats-per-year-section'));
+  expect(section.getByText('Lus par an')).toBeTruthy();
+  expect(section.getByTestId('per-year-scroll')).toBeTruthy();
+
+  // One pair per year file (2025: 3 READ + 1 ABANDONED; 2027: 1 READ + 0 ABANDONED), year label under the pair.
+  const y2025 = within(section.getByTestId('per-year-2025'));
+  const y2027 = within(section.getByTestId('per-year-2027'));
+  expect(y2025.getByText('2025')).toBeTruthy();
+  expect(y2027.getByText('2027')).toBeTruthy();
+  expect(y2025.getByTestId('bar-read-2025')).toBeTruthy();
+  expect(y2025.getByTestId('bar-abandoned-2025')).toBeTruthy();
+  expect(y2027.getByTestId('bar-read-2027')).toBeTruthy();
+  expect(y2027.getByTestId('bar-abandoned-2027')).toBeTruthy();
+
+  // Counts above the bars: 3 (unique), 0 (unique), and two 1s (2025 abandoned, 2027 read).
+  expect(y2025.getByText('3')).toBeTruthy();
+  expect(y2025.getByText('1')).toBeTruthy();
+  expect(y2027.getByText('1')).toBeTruthy();
+  expect(y2027.getByText('0')).toBeTruthy();
+
+  // The count labels are rotated -90° and never wrap nor ellipsize: numberOfLines=1 on a 40 px
+  // wide slot (3 digits fit on one line, so no "…").
+  const count = y2025.getByTestId('bar-count-read-2025') as unknown as { props: { transform?: { rotate: string }[]; numberOfLines?: number } };
+  expect(count.props.transform).toEqual([{ rotate: '-90deg' }]);
+  expect(count.props.numberOfLines).toBe(1);
+  const wrap = y2025.getByTestId('count-wrap-read-2025') as unknown as { props: { width?: number; style?: { width?: number } } };
+  expect(wrap.props.width ?? wrap.props.style?.width).toBe(40);
+
+  // Legend under the chart: which color means what.
+  expect(section.getByText('livres finis')).toBeTruthy();
+  expect(section.getByText('livres abandonnés')).toBeTruthy();
+});

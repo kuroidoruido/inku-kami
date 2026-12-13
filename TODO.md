@@ -48,7 +48,7 @@
 - [x] Feat: Can see total read / abandoned books
 - [x] Feat: Can see stats on bought state
 - [x] Feat: Can see stats on source
-- [ ] Feat: Can see stats globally read book by year
+- [x] Feat: Can see stats globally read book by year
 - [ ] Feat: Can see stats by year read book by month (book is in month if ended on the month)
 - [ ] Feat: Can see stats on top most read authors (by year + globally)
 - [ ] Feat: Can search a book

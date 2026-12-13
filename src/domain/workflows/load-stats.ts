@@ -32,6 +32,15 @@ export interface GroupCount {
   readonly color: string;
 }
 
+/** One year of the "Lus par an" bar chart: the year and its terminated-book counts. */
+export interface YearCount {
+  readonly year: number;
+  /** Finished books (READ) of that year file. */
+  readonly read: number;
+  /** Abandoned books (ABANDONED) of that year file. */
+  readonly abandoned: number;
+}
+
 /**
  * The distributable item fields beyond the type: PAL field, config `colors.<group>` key and
  * `implicitTags.<key>` key, and the grey label when the book has neither tag nor implicit value.
@@ -64,6 +73,11 @@ export interface StatsData {
   readonly startOfYear: string;
   /** The shown range's end, ISO "yyyy-MM-dd" — max endOfYear in all-mode, default 31/12/<year>. */
   readonly endOfYear: string;
+  /**
+   * Per-year terminated counts for the "Lus par an" bar chart — populated ONLY in all-mode
+   * (one entry per `<year>.md` file, ascending by year; empty for a single-year scope).
+   */
+  readonly perYear: readonly YearCount[];
 }
 
 /** Grey slice color when a type has no `colors.type` entry (or no type at all). */
@@ -104,12 +118,21 @@ export class LoadStats {
     const groupCounts = GROUPS.map(() => new Map<string, number>());
     let readCount = 0;
     let abandonedCount = 0;
-    for (const { pal } of present) {
+    // Per-year terminated counts for the "Lus par an" chart (all-mode only).
+    const perYear: YearCount[] = [];
+    for (const { year, pal } of present) {
+      let yearRead = 0;
+      let yearAbandoned = 0;
       // Terminated books only: READ + ABANDONED; READING and TO_READ are out of scope.
       for (const status of TERMINATED) {
         const items = itemsOf(pal, status);
-        if (status === 'READ') readCount += items.length;
-        else abandonedCount += items.length;
+        if (status === 'READ') {
+          readCount += items.length;
+          yearRead += items.length;
+        } else {
+          abandonedCount += items.length;
+          yearAbandoned += items.length;
+        }
         for (const item of items) {
           const type = item.type ?? NO_TYPE;
           counts.set(type, (counts.get(type) ?? 0) + 1);
@@ -120,7 +143,9 @@ export class LoadStats {
           }
         }
       }
+      perYear.push({ year, read: yearRead, abandoned: yearAbandoned });
     }
+    perYear.sort((a, b) => a.year - b.year);
     const colors = allColors.type ?? {};
     const total = [...counts.values()].reduce((a, b) => a + b, 0);
     const types: TypeCount[] = [...counts.entries()]
@@ -159,6 +184,7 @@ export class LoadStats {
       abandonedCount,
       startOfYear,
       endOfYear,
+      perYear: scope === 'all' ? perYear : [],
     };
   }
 

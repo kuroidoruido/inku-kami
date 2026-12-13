@@ -5,6 +5,7 @@ import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { SCROLL_END_PADDING } from '../layout.ts';
 import { PalDataStore } from '../pal-data.ts';
+import { BarChartComponent } from './bar-chart.component.ts';
 import { DonutComponent } from './donut.component.ts';
 
 /**
@@ -19,7 +20,7 @@ import { DonutComponent } from './donut.component.ts';
  * `(pct% / count livres)`.
  */
 @Component({
-  imports: [DividerComponent, DonutComponent, Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
+  imports: [BarChartComponent, DividerComponent, DonutComponent, Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
   selector: 'app-stats',
   styleUrls: ['../styles/backdrop.css'],
   template: `
@@ -65,6 +66,13 @@ import { DonutComponent } from './donut.component.ts';
                 </view>
               }
             </view>
+          </view>
+        }
+        @if (current()?.scope === 'all') {
+          <app-divider testID="stats-divider" />
+          <view class="section" testID="stats-per-year-section">
+            <text class="section-title">Lus par an</text>
+            <app-bar-chart [perYear]="current()?.perYear ?? []" />
           </view>
         }
       </scroll-view>

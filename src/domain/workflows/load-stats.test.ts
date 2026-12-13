@@ -231,3 +231,21 @@ test('statsFor: no tag and no implicit value → grey "(sans …)" slice', async
   expect(data.boughtStates).toEqual([{ label: "(sans état d'achat)", count: 1, color: GREY }]);
   expect(data.languages).toEqual([{ label: '(sans langue)', count: 1, color: GREY }]);
 });
+
+test('statsFor("all"): perYear = terminated counts per year file, ascending, zero-count years included', async () => {
+  // 2025: 2 READ + 1 ABANDONED; 2026: only TO READ (zero terminated); 2027: 1 READ + 1 ABANDONED.
+  const pal2026 = '## TO READ\n\n- Livre Z ((manga))\n';
+  const { stats } = make({ 'books/2025.md': PAL_2025, 'books/2026.md': pal2026, 'books/2027.md': PAL_2027 });
+  const data = await stats.statsFor('all');
+  expect(data.perYear).toEqual([
+    { year: 2025, read: 2, abandoned: 1 },
+    { year: 2026, read: 0, abandoned: 0 },
+    { year: 2027, read: 1, abandoned: 1 },
+  ]);
+});
+
+test('statsFor(year): perYear is empty outside all-mode', async () => {
+  const { stats } = make({ 'books/2025.md': PAL_2025, 'books/2027.md': PAL_2027 });
+  const data = await stats.statsFor(2025);
+  expect(data.perYear).toEqual([]);
+});
