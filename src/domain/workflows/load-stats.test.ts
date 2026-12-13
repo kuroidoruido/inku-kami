@@ -86,9 +86,10 @@ test('statsFor(year): per-type counts of TERMINATED books only, most frequent fi
   expect(data.total).toBe(3); // 2 READ + 1 ABANDONED; the 2 TO READ books are not counted
   expect(data.readCount).toBe(2);
   expect(data.abandonedCount).toBe(1);
+  // Alphabetical by type, not by count.
   expect(data.types).toEqual([
-    { type: 'roman', count: 2, color: '#e6194b' },
     { type: 'BD', count: 1, color: '#4363d8' },
+    { type: 'roman', count: 2, color: '#e6194b' },
   ]);
 });
 
@@ -145,8 +146,8 @@ test('statsFor("all"): sums every year file (terminated only); bounds are min st
   expect(data.readCount).toBe(3); // 2 (2025) + 1 (2027)
   expect(data.abandonedCount).toBe(2); // 1 (2025) + 1 (2027)
   expect(data.types).toEqual([
-    { type: 'roman', count: 3, color: '#e6194b' },
     { type: 'BD', count: 2, color: GREY },
+    { type: 'roman', count: 3, color: '#e6194b' },
   ]);
   // min startOfYear (2025-03-01, the only declared start) / max endOfYear (2028-02-28).
   expect(data.startOfYear).toBe('2025-03-01');

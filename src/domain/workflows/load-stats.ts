@@ -22,7 +22,7 @@ export interface TypeCount {
 export interface StatsData {
   /** The shown scope: a year number, or 'all' for the aggregate over every year file. */
   readonly scope: number | 'all';
-  /** Per-type counts, most frequent first (ties alphabetical); color from colors.type, grey fallback. */
+  /** Per-type counts, alphabetical by type; color from colors.type, grey fallback. */
   readonly types: TypeCount[];
   /** Total book count of the scope (sum of the per-type counts). */
   readonly total: number;
@@ -88,7 +88,7 @@ export class LoadStats {
     const total = [...counts.values()].reduce((a, b) => a + b, 0);
     const types: TypeCount[] = [...counts.entries()]
       .map(([type, count]) => ({ type, count, color: colors[type] ?? GREY }))
-      .sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
+      .sort((a, b) => a.type.localeCompare(b.type));
 
     let startOfYear: string;
     let endOfYear: string;

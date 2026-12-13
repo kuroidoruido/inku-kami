@@ -11,6 +11,9 @@ import { getFabricUIManager, registerPlatformComponents, styleSheetOf } from '@n
 import { mount } from '@ng-native/platform';
 import { provideNativeRouter } from '@ng-native/router';
 import { AppRegistry, Image, Platform, processColor } from 'react-native';
+// Loads the native RNSVG module so its view managers (RCTRNSVGSvgView… on Android) register —
+// required for the <svg>/<circle> elements used by the stats donut.
+import 'react-native-svg';
 import { AppInfoPort } from './domain/ports/app-info.port.ts';
 import { ClipboardPort } from './domain/ports/clipboard.port.ts';
 import { ClockPort } from './domain/ports/clock.port.ts';
@@ -43,8 +46,12 @@ import { App } from './ui/app.ts';
 import { GlobalStyles } from './ui/global-styles.ts';
 import { PalDataStore } from './ui/pal-data.ts';
 import { routes } from './ui/routes.ts';
+import { registerSvgViews } from './ui/svg.ts';
 
 registerPlatformComponents(Platform.OS);
+// Teach the engine the react-native-svg element → native view-name mapping (the native module
+// ships with Expo Go), so templates can use <svg>/<circle>.
+registerSvgViews();
 
 /**
  * Composition root: the only place that wires ports to adapters. The domain (workflows,

@@ -11,26 +11,22 @@ export interface DonutSlice {
   readonly angle: number;
 }
 
-/** The overlap (degrees) added to each rendered segment but the last, so joints show no seam. */
-const OVERLAP_DEG = 1;
-
-/** A single border-segment can cover at most ~90° of the ring (one side of a rounded view). */
-const MAX_SEGMENT_DEG = 90;
-
-/** One renderable border-segment of the donut: an arc of at most 90°, rotated to its start angle. */
-export interface DonutSegment {
+/**
+ * One `<circle>` of the SVG donut: the slice's arc as a dash of the circle's circumference.
+ * `dasharray` = "dash gap" (the dash is the visible arc, the gap shows the underlay circle =
+ * the 2 px separator in the text color); `dashoffset` shifts the dash to the slice's start.
+ */
+export interface DonutDash {
   readonly type: string;
   readonly color: string;
-  readonly startAngle: number;
-  readonly angle: number;
+  readonly dasharray: string;
+  readonly dashoffset: number;
 }
 
 /**
  * The donut's slices from the per-type counts: one slice per type, sweep proportional to its
  * share of `total`, starting at the previous slice's end (0° = top, clockwise). The sweeps
- * sum to exactly 360°. Pure — the component maps them to rotated border-segment views via
- * donutSegments. (The 2 px borders are drawn by the component in `var(--color--text)`:
- * black in light theme, white in dark.)
+ * sum to exactly 360°. Pure — the component maps them to `<circle stroke-dasharray>`.
  */
 export function donutSlices(types: readonly TypeCount[], total: number): DonutSlice[] {
   let cursor = 0;
@@ -43,33 +39,16 @@ export function donutSlices(types: readonly TypeCount[], total: number): DonutSl
 }
 
 /**
- * Flattens the slices into renderable border-segments of at most 90° each, so the slices
- * together fill the WHOLE ring (a single segment covers only one side of a rounded view).
- * A slice of sweep θ becomes ceil(θ / 90°) segments laid end to end; every rendered segment
- * but the very last carries a 1° overlap so the joints show no seam. Pure — the component
- * only maps segments to rotated views.
+ * Maps the slices to SVG circle dashes on a circle of the given `radius` (viewBox units),
+ * leaving a `gapUnits`-wide gap at each slice's end so the underlay circle shows through as
+ * the separator. A circle's dash pattern starts at 3 o'clock; the extra 3/4 of the circumference
+ * in the offset puts 0° at the top — no `transform` needed (a string transform's rotation
+ * center is dropped by the engine, which would rotate the ring out of the viewBox).
  */
-export function donutSegments(slices: readonly DonutSlice[]): DonutSegment[] {
-  const out: DonutSegment[] = [];
-  for (const slice of slices) {
-    const n = Math.max(1, Math.ceil(slice.angle / MAX_SEGMENT_DEG));
-    for (let i = 0; i < n; i++) {
-      out.push({
-        type: slice.type,
-        color: slice.color,
-        startAngle: slice.startAngle + (slice.angle / n) * i,
-        angle: slice.angle / n,
-      });
-    }
-  }
-  return out.map((seg, i) => (i < out.length - 1 ? { ...seg, angle: seg.angle + OVERLAP_DEG } : seg));
-}
-
-/**
- * The angles (degrees, 0 = top, clockwise) at which a separator line is drawn: each slice's
- * start, i.e. every boundary between two slices. Pure — the component renders one 2 px
- * radial line per boundary, ON TOP of the slices so the separators stay visible.
- */
-export function sliceBoundaries(slices: readonly DonutSlice[]): number[] {
-  return slices.map((s) => s.startAngle);
+export function donutDashes(slices: readonly DonutSlice[], radius: number, gapUnits: number): DonutDash[] {
+  const c = 2 * Math.PI * radius;
+  return slices.map((s) => {
+    const len = Math.max(0, (s.angle / 360) * c - gapUnits);
+    return { type: s.type, color: s.color, dasharray: `${len} ${c - len}`, dashoffset: (-s.startAngle / 360) * c - 0.75 * c };
+  });
 }

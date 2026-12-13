@@ -91,17 +91,17 @@ The system SHALL render the charts as sections separated by horizontal dividers 
 
 ### Requirement: Donut sizing, hole, full slices and slice borders
 
-The system SHALL draw each donut as a ring of **80% of the screen width** in outer diameter, with a center hole of about **20% of the screen width**; the slices SHALL TOGETHER FILL THE WHOLE RING (360°, no gap): each slice is rendered as one or more rotated border-segment views of at most 90° each, so a slice of any angle covers its full sweep. The donut SHALL carry a **2 px border around the outer ring** and a **2 px border around the center hole**, and a **2 px radial separator line SHALL be drawn ON TOP of the slices at each boundary between two slices** so that adjacent grey slices remain distinguishable; all these borders SHALL be `var(--color--text)` — black in the light theme, white in the dark theme. The donut SHALL be built from plain views (no new native dependency), plus a center disc in the background color for the hole.
+The system SHALL draw each donut with react-native-svg — one `<circle>` per slice (`stroke` = slice color, `strokeWidth` = ring thickness, `strokeDasharray`/`strokeDashoffset` for the arc, with 0° at the top) — as a ring of **80% of the screen width** in outer diameter, with a center hole of about **20% of the screen width**; the slices SHALL TOGETHER FILL THE WHOLE RING (360°, no gap). The donut SHALL carry a **2 px border around the outer ring** and a **2 px border around the center hole**, and each boundary between two slices SHALL show a **2 px separator** — the gap between dashes revealing an underlay circle in the text color, no separate separator elements. All these borders SHALL be the text color: black (`#101014`) in the light theme, white (`#ffffff`) in the dark theme, plus a center disc in the background color for the hole.
 
 #### Scenario: Sizes from the screen width
 
 - **WHEN** the screen is 400 pt wide
 - **THEN** the donut's outer diameter is 320 pt and the hole about 80 pt
 
-#### Scenario: A slice wider than 90° fills its whole sweep
+#### Scenario: A slice of any angle covers exactly its sweep
 
 - **WHEN** one type covers 50% of the scope
-- **THEN** its slice covers a full 180° arc of the ring (rendered as two 90° border-segments), leaving no empty arc
+- **THEN** its slice covers exactly a 180° arc of the ring, bounded by 2 px separators on both sides
 
 ### Requirement: Slice colors from the Settings palette
 
@@ -125,3 +125,12 @@ The system SHALL show, UNDER the donut, one legend line per type: a small colore
 
 - **WHEN** exactly 1 terminated book of the scope is `manga`
 - **THEN** the legend line reads `⃝ manga (100% / 1 livre)`
+
+### Requirement: Donut slices and legend ordered alphabetically by type
+
+The system SHALL order the donut's slices (starting at 12 o'clock, clockwise) and the legend lines ALPHABETICALLY by type name (locale-aware comparison), not by book count.
+
+#### Scenario: Alphabetical order
+
+- **WHEN** the scope holds 3 `manga`, 2 `BD` and 1 `roman` terminated books
+- **THEN** the legend lists `BD`, `manga`, `roman` in that order, and the donut's first slice at 12 o'clock is `BD`

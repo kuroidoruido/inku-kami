@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { GREY } from '../../domain/workflows/load-stats.ts';
-import { donutSegments, donutSlices, sliceBoundaries } from './donut.ts';
+import { donutDashes, donutSlices } from './donut.ts';
 
 test('donutSlices: one slice per type, sweep proportional to its share, cumulative from the top', () => {
   const slices = donutSlices(
@@ -26,51 +26,35 @@ test('donutSlices: full circle for a single type; empty when total is 0', () => 
   expect(donutSlices([], 0)).toEqual([]);
 });
 
-test('donutSegments: every segment is at most 90°, and the segments tile the whole 360° ring', () => {
-  // roman 50% (180°), BD 25% (90°), manga 25% (90°) of 8 books.
+test('donutDashes: each slice becomes a dash of the circumference, offset to its start, with a separator gap', () => {
+  // The 2026 test-store shape: manga 3/8 (135°), roman 3/8 (135°), BD 2/8 (90°).
   const slices = donutSlices(
     [
-      { type: 'roman', count: 4, color: '#e6194b' },
-      { type: 'BD', count: 2, color: '#4363d8' },
-      { type: 'manga', count: 2, color: GREY },
+      { type: 'manga', count: 3, color: '#f58231' },
+      { type: 'roman', count: 3, color: '#bfef45' },
+      { type: 'BD', count: 2, color: '#911eb4' },
     ],
     8,
   );
-  const segments = donutSegments(slices);
-  // Pure sweep ≤ 90° per segment (rendered angle adds the 1° overlap, so ≤ 91°).
-  expect(segments.every((s) => s.angle <= 91)).toBe(true);
-  // 180° slice → 2 segments; 90° slices → 1 each; 4 segments total.
-  expect(segments).toHaveLength(4);
-  // The segments cover the ring contiguously from 0°: each starts where the previous ended.
-  expect(segments[0].startAngle).toBe(0);
-  for (let i = 1; i < segments.length; i++) {
-    expect(segments[i].startAngle).toBeCloseTo(segments[i - 1].startAngle + segments[i - 1].angle - 1, 5); // minus the 1° overlap
-  }
-  // roman's two segments cover its full 180° sweep.
-  const roman = segments.filter((s) => s.type === 'roman');
-  expect(roman[0].startAngle).toBe(0);
-  expect(roman[1].startAngle).toBeCloseTo(90, 5);
-  expect(roman[0].color).toBe('#e6194b');
+  const r = 40;
+  const c = 2 * Math.PI * r;
+  const gap = 2; // viewBox units
+  const dashes = donutDashes(slices, r, gap);
+  // manga: dash length = 135/360*C minus the gap; the extra 3/4*C puts 0° at the top
+  // (a circle's dash pattern starts at 3 o'clock), so the first offset is -3/4*C.
+  expect(dashes[0].dasharray).toBe(`${(135 / 360) * c - gap} ${c - ((135 / 360) * c - gap)}`);
+  expect(dashes[0].dashoffset).toBeCloseTo(-0.75 * c, 5);
+  expect(dashes[1].dashoffset).toBeCloseTo((-135 / 360) * c - 0.75 * c, 5);
+  expect(dashes[2].dashoffset).toBeCloseTo((-270 / 360) * c - 0.75 * c, 5);
+  expect(dashes.map((d) => d.color)).toEqual(['#f58231', '#bfef45', '#911eb4']);
+  // Dashes + gaps still cover the whole circumference.
+  const totalDash = dashes.reduce((a, d) => a + Number(d.dasharray.split(' ')[0]), 0);
+  expect(totalDash).toBeCloseTo(c - 3 * gap, 5);
 });
 
-test('sliceBoundaries: one separator angle per slice start (0° for the first)', () => {
-  const slices = donutSlices(
-    [
-      { type: 'roman', count: 4, color: '#e6194b' },
-      { type: 'BD', count: 2, color: '#4363d8' },
-      { type: 'manga', count: 2, color: GREY },
-    ],
-    8,
-  );
-  expect(sliceBoundaries(slices)).toEqual([0, 180, 270]);
-  expect(sliceBoundaries([])).toEqual([]);
-});
-
-test('donutSegments: a single full-circle slice becomes four 90° segments', () => {
-  const segments = donutSegments(donutSlices([{ type: 'roman', count: 5, color: '#e6194b' }], 5));
-  expect(segments).toHaveLength(4);
-  expect(segments.every((s) => s.angle <= 91)).toBe(true);
-  // Pure sweeps still tile the full circle: starts at 0/90/180/270, last segment closes at 360°.
-  expect(segments.map((s) => s.startAngle)).toEqual([0, 90, 180, 270]);
-  expect(segments[3].startAngle + segments[3].angle).toBeCloseTo(360, 5);
+test('donutDashes: a single full-circle slice covers everything except one gap; empty when no slices', () => {
+  const [dash] = donutDashes(donutSlices([{ type: 'roman', count: 5, color: GREY }], 5), 40, 2);
+  const c = 2 * Math.PI * 40;
+  expect(Number(dash.dasharray.split(' ')[0])).toBeCloseTo(c - 2, 5);
+  expect(donutDashes([], 40, 2)).toEqual([]);
 });

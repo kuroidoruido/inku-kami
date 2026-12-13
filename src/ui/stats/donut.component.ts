@@ -1,99 +1,91 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { View } from '@ng-native/components';
-import { Screen } from '@ng-native/device';
+import { ColorScheme, Screen } from '@ng-native/device';
 import type { TypeCount } from '../../domain/workflows/load-stats.ts';
-import { type DonutSegment, donutSegments, donutSlices, sliceBoundaries } from './donut.ts';
+import { type DonutDash, donutDashes, donutSlices } from './donut.ts';
+
+/** Border color: `var(--color--text)` resolved per scheme (native SVG props take no CSS vars). */
+const TEXT_COLOR = { light: '#101014', dark: '#ffffff' } as const;
+/** Background color: `var(--color--bg)` resolved per scheme (the center hole's fill). */
+const BG_COLOR = { light: '#f5f5f7', dark: '#101014' } as const;
 
 /**
- * A donut chart drawn with plain views (no native chart dependency, works in Expo Go):
- * one absolutely positioned border-segment view per ≤90° segment (full-size circle, only
- * its top border colored, rotated by the segment's start angle) so the slices fill the whole
- * ring; then, ON TOP, one 2 px radial separator line per boundary between slices, a 2 px
- * border around the outer ring, and a center disc in the background color punching the
- * hole with its own 2 px border. All borders are `var(--color--text)` — black in light
- * theme, white in dark. Outer diameter 80% of the screen width, hole about 20%.
+ * A donut chart drawn with react-native-svg (ships with Expo Go): one `<circle>` per slice
+ * with a thick `stroke` and a `strokeDasharray` cutting its arc — real arcs, so no segment
+ * splitting. The full underlay circle in the text color shows through the 2 px gaps
+ * between dashes: those gaps ARE the slice separators (no separate elements). A 2 px outer
+ * border circle and a center disc (background color, 2 px border) punch the hole. Outer
+ * diameter 80% of the screen width, hole about 20%.
  */
 @Component({
-  imports: [View],
   selector: 'app-donut',
   template: `
-    <view class="donut" [style]="donutStyle()" testID="donut">
-      @for (segment of segments(); track segment.type + ':' + $index) {
-        <view class="slice" [style]="sliceStyle(segment)" [testID]="'donut-slice-' + segment.type" />
+    <!-- viewBox passed as its native props (minX/minY/vbWidth/vbHeight + align/meetOrSlice): the JS
+         wrapper that parses viewBox/preserveAspectRatio is bypassed, and without align the
+         native SvgView does not scale the viewBox to the view — the donut would draw at 100x100 px. -->
+    <svg
+      class="donut"
+      [style]="{ width: size(), height: size() }"
+      [width]="size()"
+      [height]="size()"
+      [minX]="0"
+      [minY]="0"
+      [vbWidth]="100"
+      [vbHeight]="100"
+      align="xMidYMid"
+      [meetOrSlice]="0"
+      testID="donut"
+    >
+      <circle cx="50" cy="50" [r]="radius()" fill="none" [stroke]="borderColor()" [strokeWidth]="ringVb()" testID="donut-underlay" />
+      @for (dash of dashes(); track dash.type) {
+        <circle
+          cx="50"
+          cy="50"
+          [r]="radius()"
+          fill="none"
+          [stroke]="dash.color"
+          [strokeWidth]="ringVb()"
+          [strokeDasharray]="dash.dasharray"
+          [strokeDashoffset]="dash.dashoffset"
+          [testID]="'donut-slice-' + dash.type"
+        />
       }
-      @for (boundary of boundaries(); track boundary) {
-        <view class="separator" [style]="separatorStyle(boundary)" testID="donut-separator" />
-      }
-      <view class="outer-border" [style]="outerBorderStyle()" testID="donut-outer-border" />
-      <view class="hole" [style]="holeStyle()" testID="donut-hole" />
-    </view>
+      <circle cx="50" cy="50" [r]="outerBorderRadius()" fill="none" [stroke]="borderColor()" [strokeWidth]="borderWidthVb()" testID="donut-outer-border" />
+      <circle cx="50" cy="50" [r]="holeRadius()" [fill]="bgColor()" [stroke]="borderColor()" [strokeWidth]="borderWidthVb()" testID="donut-hole" />
+    </svg>
   `,
   styles: `
-    .donut { align-items: center; justify-content: center; }
-    .slice, .separator, .outer-border, .hole { position: absolute; }
-    .hole { background-color: var(--color--bg); }
+    .donut { align-self: center; }
   `,
 })
 export class DonutComponent {
   private readonly screen = inject(Screen);
+  private readonly colorScheme = inject(ColorScheme);
 
   /** The per-type counts with their colors; the slices' angles are computed here (donutSlices). */
   readonly types = input.required<readonly TypeCount[]>();
   readonly total = input.required<number>();
 
   /** Outer diameter: 80% of the screen width; hole: 20%; ring thickness: the rest / 2. */
-  private readonly size = computed(() => Math.round(this.screen.window().width * 0.8));
+  protected readonly size = computed(() => Math.round(this.screen.window().width * 0.8));
   private readonly hole = computed(() => Math.round(this.screen.window().width * 0.2));
   private readonly ring = computed(() => (this.size() - this.hole()) / 2);
 
-  protected readonly slices = computed(() => donutSlices(this.types(), this.total()));
+  /** Everything is computed in a 100×100 viewBox: 1 vb unit = size/100 pt. */
+  private readonly toVb = computed(() => 100 / this.size());
+  /** Ring thickness in viewBox units. */
+  protected readonly ringVb = computed(() => this.ring() * this.toVb());
+  /** Circle radius in viewBox units, centered so the ring fits in the 100×100 box. */
+  protected readonly radius = computed(() => 50 - this.ringVb() / 2);
+  /** The 2 px borders (outer ring, hole, slice separators) in viewBox units. */
+  protected readonly borderWidthVb = computed(() => 2 * this.toVb());
+  protected readonly outerBorderRadius = computed(() => 50 - this.borderWidthVb() / 2);
+  protected readonly holeRadius = computed(() => (this.hole() / 2) * this.toVb());
 
-  /** The renderable segments (≤90° each): together they fill the whole 360° ring. */
-  protected readonly segments = computed<DonutSegment[]>(() => donutSegments(this.slices()));
+  /** The slices' arcs as circle dashes; the gap at each dash's end shows the underlay = separator. */
+  protected readonly dashes = computed<DonutDash[]>(() => donutDashes(donutSlices(this.types(), this.total()), this.radius(), this.borderWidthVb()));
 
-  /** One separator per boundary between slices (each slice's start angle). */
-  protected readonly boundaries = computed<number[]>(() => sliceBoundaries(this.slices()));
-
-  protected donutStyle() {
-    return { width: this.size(), height: this.size() };
-  }
-
-  /** The colored arc: top border only, rotated to the segment's start angle. */
-  protected sliceStyle(segment: DonutSegment) {
-    const s = this.size();
-    return {
-      width: s,
-      height: s,
-      borderRadius: s / 2,
-      borderWidth: this.ring(),
-      borderColor: 'transparent',
-      borderTopColor: segment.color,
-      transform: `rotate(${segment.startAngle}deg)`,
-    };
-  }
-
-  /** A 2 px radial line across the ring at the boundary angle — on top, so it stays visible. */
-  protected separatorStyle(boundary: number) {
-    const s = this.size();
-    const r = this.ring();
-    return {
-      left: s / 2 - 1,
-      top: s / 2 - r / 2,
-      width: 2,
-      height: r,
-      backgroundColor: 'var(--color--text)',
-      transform: `rotate(${boundary}deg)`,
-    };
-  }
-
-  /** The 2 px outer border of the ring, drawn last so the slices cannot cover it. */
-  protected outerBorderStyle() {
-    const s = this.size();
-    return { width: s, height: s, borderRadius: s / 2, borderWidth: 2, borderColor: 'var(--color--text)' };
-  }
-
-  /** The center disc punches the hole and carries its own 2 px border — black in light, white in dark. */
-  protected holeStyle() {
-    return { width: this.hole(), height: this.hole(), borderRadius: this.hole() / 2, borderWidth: 2, borderColor: 'var(--color--text)' };
-  }
+  /** 2 px borders: black in light theme, white in dark (var(--color--text) resolved). */
+  protected readonly borderColor = computed(() => TEXT_COLOR[this.colorScheme.current()]);
+  /** The center hole's fill: var(--color--bg) resolved. */
+  protected readonly bgColor = computed(() => BG_COLOR[this.colorScheme.current()]);
 }

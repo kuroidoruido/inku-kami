@@ -6,8 +6,11 @@ import { expect, test } from 'vitest';
 import type { StatsData } from '../../domain/workflows/load-stats.ts';
 import { NavigationBarComponent } from '../navigation-bar/navigation-bar.ts';
 import { statsResolver } from '../routes.ts';
+import { registerSvgViews } from '../svg.ts';
 import { mocks } from '../testing/app-test-setup.ts';
 import { StatsComponent } from './stats.ts';
+
+registerSvgViews();
 
 // 2025: 3 READ (2 roman, 1 BD) + 1 ABANDONED (manga) + 1 TO READ (out of scope).
 const PAL_2025 = [
