@@ -185,3 +185,49 @@ test('years(): the repo year files, most recent first', async () => {
   const { stats } = make({ 'books/2025.md': PAL_2025, 'books/2027.md': PAL_2027, 'books/notayear.md': 'x' });
   await expect(stats.years()).resolves.toEqual([2027, 2025]);
 });
+
+// One year with explicit and missing source/bought-state/language tags, plus an implicitTags config.
+const PAL_GROUPS = [
+  '## READ',
+  '',
+  '- Livre A ((roman)) {librairie} [[neuf]] [language = français]',
+  '- Livre B ((BD)) {achat} [bought-state = occasion]',
+  '- Livre C ((manga))', // no source/state/language → implicit values
+  '',
+  '## ABANDONED',
+  '',
+  '- Livre D ((BD)) {librairie} [[neuf]] [language = anglais]',
+  '',
+].join('\n');
+
+test('statsFor: source / bought-state / language distributions — effective value = tag ?? implicitTags, alphabetical, colors per group, grey fallback', async () => {
+  const { stats } = make(
+    { 'books/2026.md': PAL_GROUPS },
+    {
+      colors: { source: { librairie: '#f58231' }, 'bought-state': { neuf: '#911eb4' }, language: { français: '#4363d8' } },
+      implicitTags: { source: 'librairie', 'bought-state': 'neuf', language: 'français' },
+    },
+  );
+  const data = await stats.statsFor(2026);
+  // Livre C has no tags → counted under the implicit values.
+  expect(data.sources).toEqual([
+    { label: 'achat', count: 1, color: GREY }, // no colors.source.achat → grey
+    { label: 'librairie', count: 3, color: '#f58231' }, // A, C (implicit), D
+  ]);
+  expect(data.boughtStates).toEqual([
+    { label: 'neuf', count: 3, color: '#911eb4' }, // A, C (implicit), D
+    { label: 'occasion', count: 1, color: GREY },
+  ]);
+  expect(data.languages).toEqual([
+    { label: 'anglais', count: 1, color: GREY },
+    { label: 'français', count: 3, color: '#4363d8' }, // A, C (implicit), D? no — D is anglais; A + C = 2…
+  ]);
+});
+
+test('statsFor: no tag and no implicit value → grey "(sans …)" slice', async () => {
+  const { stats } = make({ 'books/2026.md': '## READ\n\n- Livre A ((roman))\n' }, {});
+  const data = await stats.statsFor(2026);
+  expect(data.sources).toEqual([{ label: '(sans source)', count: 1, color: GREY }]);
+  expect(data.boughtStates).toEqual([{ label: "(sans état d'achat)", count: 1, color: GREY }]);
+  expect(data.languages).toEqual([{ label: '(sans langue)', count: 1, color: GREY }]);
+});

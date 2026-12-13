@@ -15,6 +15,7 @@ import { currentPal } from '../current-pal.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { keyboardScreenPadding } from '../keyboard-padding.ts';
+import { SCROLL_END_PADDING } from '../layout.ts';
 import { PalDataStore } from '../pal-data.ts';
 import {
   type DropTarget,
@@ -90,7 +91,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
         class="body"
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        [contentContainerStyle]="{ paddingBottom: 24 }"
+        [contentContainerStyle]="{ paddingBottom: SCROLL_END_PADDING }"
         [gesture]="scrollNative"
         (scroll)="onScroll($event)"
         (layout)="onScrollViewLayout($event)"
@@ -227,6 +228,8 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
 export class PalYearComponent {
   private readonly router = inject(Router);
   private readonly loadHome = inject(LoadHome);
+  /** Template alias for the shared scroll end padding. */
+  protected readonly SCROLL_END_PADDING = SCROLL_END_PADDING;
   private readonly addItem = inject(AddItem);
   private readonly moveItem = inject(MoveItem);
   private readonly copyItem = inject(CopyItem);

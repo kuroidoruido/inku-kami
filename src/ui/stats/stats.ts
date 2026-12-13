@@ -3,12 +3,14 @@ import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } 
 import { LoadStats, type StatsData } from '../../domain/workflows/load-stats.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
+import { SCROLL_END_PADDING } from '../layout.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { DonutComponent } from './donut.component.ts';
 
 /**
  * The /stats screen (openspec/changes/stats-view): an overview of the reading habits as donut
- * charts, for one year or aggregated over all years. First line: the year picker of /pal,
+ * charts (type, source, bought-state, language — one titled section each, stacked in the list),
+ * for one year or aggregated over all years. First line: the year picker of /pal,
  * right-aligned, plus a "Toutes" entry aggregating every `<year>.md` file. Second line: the shown
  * range's bounds as dd/MM/yyyy (min start / max end in "Toutes" mode). First section: the
  * finished/abandoned counts (no chart — two big numbers split by a vertical bar, bold
@@ -22,7 +24,7 @@ import { DonutComponent } from './donut.component.ts';
   styleUrls: ['../styles/backdrop.css'],
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
-      <scroll-view class="body" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" [contentContainerStyle]="{ paddingBottom: 24 }">
+      <scroll-view class="body" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" [contentContainerStyle]="{ paddingBottom: SCROLL_END_PADDING }">
         <view class="topbar">
           <pressable
             accessibilityRole="button"
@@ -50,18 +52,21 @@ import { DonutComponent } from './donut.component.ts';
             <text class="count-number" [style.fontWeight]="400" testID="count-abandoned-number">{{ current()?.abandonedCount ?? 0 }}</text>
           </view>
         </view>
-        <app-divider testID="stats-divider" />
-        <view class="section" testID="stats-type-section">
-          <app-donut [types]="current()?.types ?? []" [total]="current()?.total ?? 0" />
-          <view class="legend">
-            @for (row of legend(); track row.type) {
-              <view class="legend-row" [testID]="'legend-' + row.type">
-                <view class="legend-dot" [style]="{ backgroundColor: row.color }" />
-                <text class="legend-label">{{ row.type }} ({{ row.pct }}% / {{ row.count }} {{ row.count === 1 ? 'livre' : 'livres' }})</text>
-              </view>
-            }
+        @for (sec of chartSections(); track sec.testID) {
+          <app-divider testID="stats-divider" />
+          <view class="section" [testID]="sec.testID">
+            <text class="section-title">{{ sec.title }}</text>
+            <app-donut [types]="sec.slices" [total]="current()?.total ?? 0" />
+            <view class="legend">
+              @for (row of sec.legend; track row.label) {
+                <view class="legend-row" [testID]="'legend-' + row.label">
+                  <view class="legend-dot" [style]="{ backgroundColor: row.color }" />
+                  <text class="legend-label">{{ row.label }} ({{ row.pct }}% / {{ row.count }} {{ row.count === 1 ? 'livre' : 'livres' }})</text>
+                </view>
+              }
+            </view>
           </view>
-        </view>
+        }
       </scroll-view>
 
       <modal [visible]="menuOpen()" transparent animationType="fade" (requestClose)="menuOpen.set(false)">
@@ -104,6 +109,8 @@ import { DonutComponent } from './donut.component.ts';
     .year-bounds { flex-direction: row; justify-content: space-between; margin-bottom: var(--size--half); }
     .year-bound { font-size: 14px; color: var(--color--text-muted); }
     .section { align-items: center; padding-top: var(--size--1); }
+    /* Chart-section title ("Type", "Source", …): the shared section-title style of /pal. */
+    .section-title { align-self: stretch; font-size: 18px; font-weight: 700; color: var(--color--text); margin-bottom: var(--size--half); }
     .counts { flex-direction: row; align-items: stretch; align-self: stretch; padding-top: var(--size--1); }
     .count-half { flex: 1; align-items: center; justify-content: center; gap: 4px; }
     .count-bar { width: 2px; background-color: var(--color--border-strong); }
@@ -128,6 +135,8 @@ import { DonutComponent } from './donut.component.ts';
 })
 export class StatsComponent {
   private readonly loadStats = inject(LoadStats);
+  /** Template alias for the shared scroll end padding. */
+  protected readonly SCROLL_END_PADDING = SCROLL_END_PADDING;
   private readonly palData = inject(PalDataStore);
 
   /** Resolved by `statsYearsResolver` on the /stats route (routes.ts). */
@@ -174,11 +183,25 @@ export class StatsComponent {
     return c ? formatDateDMY(c.endOfYear) : '';
   });
 
-  /** The legend rows: one per type — dot color, name, percentage of the scope, count. */
-  protected readonly legend = computed(() => {
+  /**
+   * The chart sections, stacked in the scroll list: one per distributable group (type, source,
+   * bought-state, language), each with its title (the Settings color-group label), its donut
+   * slices and its legend rows. The counts section above them has no title.
+   */
+  protected readonly chartSections = computed(() => {
     const c = this.current();
-    if (!c || c.total === 0) return [];
-    return c.types.map((t) => ({ ...t, pct: Math.round((t.count / c.total) * 100) }));
+    if (!c) return [];
+    const groups: { title: string; testID: string; rows: { label: string; count: number; color: string }[] }[] = [
+      { title: 'Type', testID: 'stats-type-section', rows: c.types.map((t) => ({ label: t.type, count: t.count, color: t.color })) },
+      { title: 'Source', testID: 'stats-source-section', rows: c.sources },
+      { title: "État d'achat", testID: 'stats-bought-state-section', rows: c.boughtStates },
+      { title: 'Langue', testID: 'stats-language-section', rows: c.languages },
+    ];
+    return groups.map((g) => ({
+      ...g,
+      slices: g.rows.map((r) => ({ type: r.label, count: r.count, color: r.color })),
+      legend: c.total === 0 ? [] : g.rows.map((r) => ({ ...r, pct: Math.round((r.count / c.total) * 100) })),
+    }));
   });
 
   /** The year picker: show the chosen year's stats, or all years for "Toutes". */

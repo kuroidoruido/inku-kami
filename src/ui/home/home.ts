@@ -8,6 +8,7 @@ import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { currentPal } from '../current-pal.ts';
 import { DividerComponent } from '../divider.ts';
+import { SCROLL_END_PADDING } from '../layout.ts';
 import { PalDataStore } from '../pal-data.ts';
 import { useItemMenu } from '../pal-item-menu.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
@@ -34,7 +35,7 @@ type HomeSection = 'READING' | 'TO_READ';
   styleUrls: ['../styles/pal-sections.css'],
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
-      <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: 24 }">
+      <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: SCROLL_END_PADDING }">
         <text class="greeting">{{ line() }}</text>
         @if (menu.moveError()) {
           <text class="error" testID="move-error">Le déplacement a échoué, réessaie.</text>
@@ -102,6 +103,8 @@ type HomeSection = 'READING' | 'TO_READ';
 })
 export class HomeComponent {
   private readonly clock = inject(ClockPort);
+  /** Template alias for the shared scroll end padding. */
+  protected readonly SCROLL_END_PADDING = SCROLL_END_PADDING;
   private readonly router = inject(Router);
   private readonly loadHome = inject(LoadHome);
   private readonly moveItem = inject(MoveItem);

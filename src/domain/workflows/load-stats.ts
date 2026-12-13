@@ -1,11 +1,17 @@
 import { Injectable, inject } from '@angular/core';
-import { itemsOf, parsePal } from '../pal.ts';
+import { itemsOf, type PalItem, parsePal } from '../pal.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
 import { LoadHome } from './load-home.ts';
 
 /** The type under which books without a `((type))` are grouped — grey slice. */
 export const NO_TYPE = '(sans type)';
+/** The source under which books with neither a source tag nor an implicit source are grouped. */
+export const NO_SOURCE = '(sans source)';
+/** The bought-state under which books with neither a state tag nor an implicit one are grouped. */
+export const NO_BOUGHT_STATE = "(sans état d'achat)";
+/** The language under which books with neither a language tag nor an implicit one are grouped. */
+export const NO_LANGUAGE = '(sans langue)';
 
 /** The statuses counted in the stats: the "terminated" books only (READ + ABANDONED). */
 const TERMINATED: readonly ('READ' | 'ABANDONED')[] = ['READ', 'ABANDONED'];
@@ -18,12 +24,36 @@ export interface TypeCount {
   readonly color: string;
 }
 
+/** One slice of a group donut (source / bought-state / language): label, count, color. */
+export interface GroupCount {
+  readonly label: string;
+  readonly count: number;
+  /** The `colors.<group>` entry for this label, grey when the group has no color for it. */
+  readonly color: string;
+}
+
+/**
+ * The distributable item fields beyond the type: PAL field, config `colors.<group>` key and
+ * `implicitTags.<key>` key, and the grey label when the book has neither tag nor implicit value.
+ */
+const GROUPS = [
+  { field: 'source', key: 'source', noLabel: NO_SOURCE, pick: (i: PalItem) => i.source },
+  { field: 'boughtState', key: 'bought-state', noLabel: NO_BOUGHT_STATE, pick: (i: PalItem) => i.boughtState },
+  { field: 'language', key: 'language', noLabel: NO_LANGUAGE, pick: (i: PalItem) => i.language },
+] as const;
+
 /** The stats of one scope (a year or "all"), as resolved for the /stats screen. */
 export interface StatsData {
   /** The shown scope: a year number, or 'all' for the aggregate over every year file. */
   readonly scope: number | 'all';
   /** Per-type counts, alphabetical by type; color from colors.type, grey fallback. */
   readonly types: TypeCount[];
+  /** Per-source counts, alphabetical; effective source = tag ?? implicitTags.source; colors.source. */
+  readonly sources: GroupCount[];
+  /** Per-bought-state counts, alphabetical; effective = tag ?? implicitTags["bought-state"]; colors["bought-state"]. */
+  readonly boughtStates: GroupCount[];
+  /** Per-language counts, alphabetical; effective = tag ?? implicitTags.language; colors.language. */
+  readonly languages: GroupCount[];
   /** Total book count of the scope (sum of the per-type counts). */
   readonly total: number;
   /** Finished books (READ) of the scope — the "livres finis" count of the /stats first section. */
@@ -69,7 +99,9 @@ export class LoadStats {
     );
     const present = parsed.filter((p): p is { year: number; pal: NonNullable<typeof p.pal> } => p.pal !== null);
 
+    const [allColors, implicit] = await Promise.all([this.loadHome.colors(), this.loadHome.implicitTags()]);
     const counts = new Map<string, number>();
+    const groupCounts = GROUPS.map(() => new Map<string, number>());
     let readCount = 0;
     let abandonedCount = 0;
     for (const { pal } of present) {
@@ -81,14 +113,25 @@ export class LoadStats {
         for (const item of items) {
           const type = item.type ?? NO_TYPE;
           counts.set(type, (counts.get(type) ?? 0) + 1);
+          for (const [g, map] of GROUPS.map((g, i) => [g, groupCounts[i]] as const)) {
+            // Effective value: the explicit tag, else the group's implicit tag, else the grey label.
+            const value = g.pick(item) ?? implicit[g.key] ?? g.noLabel;
+            map.set(value, (map.get(value) ?? 0) + 1);
+          }
         }
       }
     }
-    const colors = (await this.loadHome.colors()).type ?? {};
+    const colors = allColors.type ?? {};
     const total = [...counts.values()].reduce((a, b) => a + b, 0);
     const types: TypeCount[] = [...counts.entries()]
       .map(([type, count]) => ({ type, count, color: colors[type] ?? GREY }))
       .sort((a, b) => a.type.localeCompare(b.type));
+    const groups: GroupCount[][] = GROUPS.map((g, i) => {
+      const groupColors = allColors[g.key] ?? {};
+      return [...groupCounts[i].entries()]
+        .map(([label, count]) => ({ label, count, color: groupColors[label] ?? GREY }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+    });
 
     let startOfYear: string;
     let endOfYear: string;
@@ -105,7 +148,18 @@ export class LoadStats {
       startOfYear = pal?.frontmatter.startOfYear ?? `${scope}-01-01`;
       endOfYear = pal?.frontmatter.endOfYear ?? `${scope}-12-31`;
     }
-    return { scope, types, total, readCount, abandonedCount, startOfYear, endOfYear };
+    return {
+      scope,
+      types,
+      sources: groups[0],
+      boughtStates: groups[1],
+      languages: groups[2],
+      total,
+      readCount,
+      abandonedCount,
+      startOfYear,
+      endOfYear,
+    };
   }
 
   /** The years that have a PAL file, most recent first — the /stats year picker's choices. */

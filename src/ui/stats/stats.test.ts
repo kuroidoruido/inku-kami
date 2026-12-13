@@ -109,12 +109,35 @@ test('stats: shows the picker, the bounds line, the donut and the legend of the 
   expect(screen.getByText('Début : 01/01/2027')).toBeTruthy();
   expect(screen.getByText('Fin : 28/02/2028')).toBeTruthy();
 
-  // Donut section + legend: one line per terminated type with (pct% / count livres); the READING BD is excluded.
+  // Chart sections + legend: one line per terminated type with (pct% / count livres); the READING BD is excluded.
   expect(screen.getAllByTestId('stats-divider').length).toBeGreaterThanOrEqual(1);
-  expect(screen.getByTestId('donut')).toBeTruthy();
+  expect(screen.getAllByTestId('donut')).toHaveLength(4); // type, source, bought-state, language
   expect(screen.getByTestId('legend-manga')).toBeTruthy();
   expect(screen.getByText('manga (100% / 1 livre)')).toBeTruthy();
   expect(screen.queryByTestId('legend-BD')).toBeNull();
+});
+
+test("stats: each chart section has its title (Type, Source, État d'achat, Langue); the counts section has none", async () => {
+  const { providers, years, stats } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  await waitFor(() => expect(screen.getByTestId('stats-type-section')).toBeTruthy());
+  // Titles on the chart sections, in order.
+  expect(screen.getByTestId('stats-type-section')).toBeTruthy();
+  expect(screen.getByTestId('stats-source-section')).toBeTruthy();
+  expect(screen.getByTestId('stats-bought-state-section')).toBeTruthy();
+  expect(screen.getByTestId('stats-language-section')).toBeTruthy();
+  expect(screen.getByText('Type')).toBeTruthy();
+  expect(screen.getByText('Source')).toBeTruthy();
+  expect(screen.getByText("État d'achat")).toBeTruthy();
+  expect(screen.getByText('Langue')).toBeTruthy();
+  // The counts section has no title of its own.
+  const counts = screen.getByTestId('stats-counts-section');
+  expect(within(counts).queryByText('Type')).toBeNull();
+  // Books of the fixture have no source/state/language tags and no implicitTags → one grey "(sans …)" legend per group.
+  expect(screen.getByText('(sans source) (100% / 1 livre)')).toBeTruthy();
+  expect(screen.getByText("(sans état d'achat) (100% / 1 livre)")).toBeTruthy();
+  expect(screen.getByText('(sans langue) (100% / 1 livre)')).toBeTruthy();
 });
 
 test('stats: the picker offers "Toutes"; choosing it aggregates all years with min/max bounds', async () => {
