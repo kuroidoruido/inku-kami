@@ -49,7 +49,7 @@
 - [x] Feat: Can see stats on bought state
 - [x] Feat: Can see stats on source
 - [x] Feat: Can see stats globally read book by year
-- [ ] Feat: Can see stats by year read book by month (book is in month if ended on the month)
+- [x] Feat: Can see stats by year read book by month (book is in month if ended on the month)
 - [ ] Feat: Can see stats on top most read authors (by year + globally)
 - [ ] Feat: Can search a book
 - [x] Feat: Can set a color on each book source in settings (used on stats)
@@ -62,6 +62,9 @@
 
 ## Low
 
+- [ ] Feat: File validation with errors / warnings
+- [ ] Feat: Can set startOfYear and endOfYear
+- [ ] Feat: Can set default startOfYear and endOfYear in settings
 - [ ] Feat: update notification (based on Github release)
 - [ ] Feat: Can search a book across years
 - [ ] CI: Make it works with [Komi Store](https://github.com/komi-store/komi-store)

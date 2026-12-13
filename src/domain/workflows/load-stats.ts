@@ -41,6 +41,53 @@ export interface YearCount {
   readonly abandoned: number;
 }
 
+/** One month of the "Par mois" bar chart: the calendar month, its French initial, and the counts. */
+export interface MonthCount {
+  readonly year: number;
+  /** Calendar month, 1-12. */
+  readonly month: number;
+  /** French initial of the month name (J F M A M J J A S O N D). */
+  readonly label: string;
+  /** Finished books (READ) bucketed in this month. */
+  readonly read: number;
+  /** Abandoned books (ABANDONED) bucketed in this month. */
+  readonly abandoned: number;
+}
+
+/** French initials of the month names, index = month - 1. */
+export const MONTH_INITIALS: readonly string[] = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+
+/** A calendar month reference. */
+export interface MonthRef {
+  readonly year: number;
+  /** 1-12. */
+  readonly month: number;
+}
+
+/**
+ * Every calendar month from `month(startISO)` to `month(endISO)` INCLUSIVE — 12 for a full
+ * default year, fewer for a shorter range (2025-07-01..2025-12-31 → 6), more when the range
+ * spans a year boundary (2025-02-15..2026-02-14 → 13). An invalid range (start > end, ISO
+ * lexicographic compare) yields an empty list.
+ */
+export function monthsBetween(startISO: string, endISO: string): MonthRef[] {
+  if (startISO > endISO) return [];
+  const [sy, sm] = startISO.split('-').map(Number);
+  const [ey, em] = endISO.split('-').map(Number);
+  const out: MonthRef[] = [];
+  let y = sy;
+  let m = sm;
+  while (y < ey || (y === ey && m <= em)) {
+    out.push({ year: y, month: m });
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return out;
+}
+
 /**
  * The distributable item fields beyond the type: PAL field, config `colors.<group>` key and
  * `implicitTags.<key>` key, and the grey label when the book has neither tag nor implicit value.
@@ -78,6 +125,13 @@ export interface StatsData {
    * (one entry per `<year>.md` file, ascending by year; empty for a single-year scope).
    */
   readonly perYear: readonly YearCount[];
+  /**
+   * Per-month terminated counts for the "Par mois" bar chart — populated ONLY for a single-year
+   * scope (every calendar month of [startOfYear, endOfYear] inclusive, ascending; empty in
+   * all-mode). Bucketing: a book's date is `ended ?? started`; undated books and dates outside
+   * the range are excluded (they still count in the totals/donuts).
+   */
+  readonly perMonth: readonly MonthCount[];
 }
 
 /** Grey slice color when a type has no `colors.type` entry (or no type at all). */
@@ -173,6 +227,33 @@ export class LoadStats {
       startOfYear = pal?.frontmatter.startOfYear ?? `${scope}-01-01`;
       endOfYear = pal?.frontmatter.endOfYear ?? `${scope}-12-31`;
     }
+    // "Par mois" chart data: single-year scope only. Every month of the range (bounds INCLUSIVE,
+    // ISO lexicographic compare), each book bucketed by its YYYY-MM date prefix (ended ?? started);
+    // undated or out-of-range books are excluded here (still counted in the totals/donuts).
+    const perMonth: MonthCount[] = [];
+    if (scope !== 'all') {
+      const months = monthsBetween(startOfYear, endOfYear);
+      const buckets = new Map<string, { read: number; abandoned: number }>(
+        months.map((m) => [`${m.year}-${String(m.month).padStart(2, '0')}`, { read: 0, abandoned: 0 }]),
+      );
+      const pal = present[0]?.pal;
+      if (pal) {
+        for (const status of TERMINATED) {
+          for (const item of itemsOf(pal, status)) {
+            const date = item.ended ?? item.started;
+            if (!date || date < startOfYear || date > endOfYear) continue;
+            const bucket = buckets.get(date.slice(0, 7));
+            if (!bucket) continue;
+            if (status === 'READ') bucket.read += 1;
+            else bucket.abandoned += 1;
+          }
+        }
+      }
+      for (const m of months) {
+        const bucket = buckets.get(`${m.year}-${String(m.month).padStart(2, '0')}`) ?? { read: 0, abandoned: 0 };
+        perMonth.push({ year: m.year, month: m.month, label: MONTH_INITIALS[m.month - 1], read: bucket.read, abandoned: bucket.abandoned });
+      }
+    }
     return {
       scope,
       types,
@@ -185,6 +266,7 @@ export class LoadStats {
       startOfYear,
       endOfYear,
       perYear: scope === 'all' ? perYear : [],
+      perMonth,
     };
   }
 

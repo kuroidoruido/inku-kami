@@ -1,8 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { ScrollView, Text, View } from '@ng-native/components';
 import { COLOR_PALETTE } from '../../domain/colors.ts';
-import type { YearCount } from '../../domain/workflows/load-stats.ts';
-import { barHeightPct, maxBarCount } from './bar-chart.ts';
+import { type BarGroup, barHeightPct, maxBarCount } from './bar-chart.ts';
 
 /** Finished-bar color: the blue at the bottom-left of the Settings color picker (2nd row, 1st). */
 export const READ_COLOR = COLOR_PALETTE[6]; // #4363d8
@@ -21,6 +20,10 @@ const COUNTS_HEIGHT = 44;
  * the rotated RENDER is visible, so the horizontal overflow is never seen.
  */
 const COUNT_WIDTH = 40;
+/** Estimated width of one label character at 13 px (month initial ≈ 8 px, year "2025" ≈ 32 px). */
+const LABEL_CHAR_WIDTH = 8;
+/** Extra margin so a wide label (e.g. a 4-digit year) displays fully. */
+const LABEL_MARGIN = 8;
 
 /**
  * The "Lus par an" bar chart of /stats (all-mode only): a HORIZONTAL scroll view where each year
@@ -35,25 +38,29 @@ const COUNT_WIDTH = 40;
   imports: [ScrollView, Text, View],
   selector: 'app-bar-chart',
   template: `
-    <scroll-view horizontal class="bars-scroll" testID="per-year-scroll">
+    <scroll-view horizontal class="bars-scroll" testID="bars-scroll">
       <view class="bars-row">
-        @for (yb of perYear(); track yb.year) {
-          <view class="year-group" [testID]="'per-year-' + yb.year">
+        @for (g of groups(); track g.key) {
+          <view class="year-group" [testID]="'group-' + g.key" [style]="{ width: groupWidth() }">
             <view class="bars">
-              <view class="bar-col">
-                <view class="count-wrap" [testID]="'count-wrap-read-' + yb.year">
-                  <text class="count" [testID]="'bar-count-read-' + yb.year" [numberOfLines]="1" [style]="{ transform: [{ rotate: '-90deg' }] }">{{ yb.read }}</text>
+              @if (!hideZero() || g.read > 0) {
+                <view class="bar-col">
+                  <view class="count-wrap" [testID]="'count-wrap-read-' + g.key">
+                    <text class="count" [testID]="'bar-count-read-' + g.key" [numberOfLines]="1" [style]="{ transform: [{ rotate: '-90deg' }] }">{{ g.read }}</text>
+                  </view>
+                  <view class="bar" [testID]="'bar-read-' + g.key" [style]="{ height: px(g.read), backgroundColor: READ_COLOR }" />
                 </view>
-                <view class="bar" [testID]="'bar-read-' + yb.year" [style]="{ height: px(yb.read), backgroundColor: READ_COLOR }" />
-              </view>
-              <view class="bar-col">
-                <view class="count-wrap" [testID]="'count-wrap-abandoned-' + yb.year">
-                  <text class="count" [testID]="'bar-count-abandoned-' + yb.year" [numberOfLines]="1" [style]="{ transform: [{ rotate: '-90deg' }] }">{{ yb.abandoned }}</text>
+              }
+              @if (!hideZero() || g.abandoned > 0) {
+                <view class="bar-col">
+                  <view class="count-wrap" [testID]="'count-wrap-abandoned-' + g.key">
+                    <text class="count" [testID]="'bar-count-abandoned-' + g.key" [numberOfLines]="1" [style]="{ transform: [{ rotate: '-90deg' }] }">{{ g.abandoned }}</text>
+                  </view>
+                  <view class="bar" [testID]="'bar-abandoned-' + g.key" [style]="{ height: px(g.abandoned), backgroundColor: ABANDONED_COLOR }" />
                 </view>
-                <view class="bar" [testID]="'bar-abandoned-' + yb.year" [style]="{ height: px(yb.abandoned), backgroundColor: ABANDONED_COLOR }" />
-              </view>
+              }
             </view>
-            <text class="year-label">{{ yb.year }}</text>
+            <text class="year-label">{{ g.label }}</text>
           </view>
         }
       </view>
@@ -72,9 +79,12 @@ const COUNT_WIDTH = 40;
   styles: `
     :host { align-self: stretch; }
     .bars-scroll { flex-grow: 0; }
-    /* Fixed width per year group; the wider gap between groups shows the year groupings. */
-    .bars-row { flex-direction: row; align-items: flex-end; gap: 24px; padding-right: 24px; }
-    .year-group { width: 64px; align-items: center; }
+    /* Fixed width per group = exactly the two bars (2 × 14 px), plus a one-bar-width (14 px)
+       gap between groups: the groupings stay clearly visible. */
+    .bars-row { flex-direction: row; align-items: flex-end; gap: ${BAR_WIDTH}px; padding-right: ${BAR_WIDTH}px; }
+    /* Width set inline ([style] width): base = the two bars, widened when the widest label
+       (e.g. a 4-digit year) needs more room. */
+    .year-group { align-items: center; }
     /* The two bars of one year are tight together, bottom-aligned; each bar is a COLUMN so its
        count floats just above the bar's own top, whatever the bar height. */
     .bars { flex-direction: row; align-items: flex-end; }
@@ -93,17 +103,28 @@ const COUNT_WIDTH = 40;
   `,
 })
 export class BarChartComponent {
-  /** The per-year terminated counts, ascending by year (StatsData.perYear, all-mode only). */
-  readonly perYear = input.required<readonly YearCount[]>();
+  /** The bar groups, in display order ("Lus par an": one per year; "Par mois": one per month). */
+  readonly groups = input.required<readonly BarGroup[]>();
+  /** When true, a 0-count bar is hidden together with its count (the group label stays). */
+  readonly hideZero = input(false);
 
   protected readonly READ_COLOR = READ_COLOR;
   protected readonly ABANDONED_COLOR = ABANDONED_COLOR;
 
   /** The chart's 100% reference: the tallest bar's count (1 when all counts are 0). */
-  private readonly max = computed(() => maxBarCount(this.perYear()));
+  private readonly max = computed(() => maxBarCount(this.groups()));
 
   /** A bar's height in points: count / max * the fixed chart height. */
   protected px(count: number): number {
     return Math.round((barHeightPct(count, this.max()) / 100) * CHART_HEIGHT);
   }
+
+  /**
+   * The group width: the base two bars (2 × BAR_WIDTH), widened when the widest label is larger
+   * (a 4-digit year "2025" ≈ 32 px > 28 px) so the label displays fully, plus a small margin.
+   */
+  protected readonly groupWidth = computed(() => {
+    const widest = Math.max(0, ...this.groups().map((g) => g.label.length));
+    return Math.max(BAR_WIDTH * 2, widest * LABEL_CHAR_WIDTH + LABEL_MARGIN);
+  });
 }

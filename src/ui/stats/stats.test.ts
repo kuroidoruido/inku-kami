@@ -181,9 +181,9 @@ test('stats: first section shows the finished/abandoned counts split by a vertic
   // Resolved scope is 2027: 1 READ (manga), 0 ABANDONED.
   expect(screen.getByTestId('stats-counts-section')).toBeTruthy();
   expect(screen.getByTestId('count-bar')).toBeTruthy();
-  expect(screen.getByText('livres finis')).toBeTruthy();
-  expect(screen.getByText('livres abandonnés')).toBeTruthy();
   const section = within(screen.getByTestId('stats-counts-section'));
+  expect(section.getByText('livres finis')).toBeTruthy();
+  expect(section.getByText('livres abandonnés')).toBeTruthy();
   expect(section.getByText('1')).toBeTruthy(); // the finished count of 2027
   expect(section.getByText('0')).toBeTruthy(); // the abandoned count of 2027
   // Bold finished count, normal abandoned count.
@@ -232,13 +232,22 @@ test('stats: a write elsewhere (store reloaded) recomputes the counts and legend
   expect(screen.getByText('BD (50% / 1 livre)')).toBeTruthy();
 });
 
-test('stats: the "Lus par an" bar-chart section is hidden in single-year mode', async () => {
+test('stats: in single-year mode the "Lus par an" section is hidden and "Par mois" is shown instead', async () => {
   const { providers, years, stats } = await setup();
   await render(StatsComponent, { providers, inputs: { years, stats } });
 
   await waitFor(() => expect(screen.getByTestId('stats-type-section')).toBeTruthy());
   expect(screen.queryByTestId('stats-per-year-section')).toBeNull();
-  expect(screen.queryByTestId('per-year-scroll')).toBeNull();
+  // Year mode (resolved scope 2027, default bounds → 12 months): the "Par mois" section is last.
+  // The fixture books have no dates → every month is 0/0 → all bars hidden, only initials stay.
+  const perMonth = within(screen.getByTestId('stats-per-month-section'));
+  expect(perMonth.getByText('Par mois')).toBeTruthy();
+  expect(within(perMonth.getByTestId('group-2027-01')).getByText('J')).toBeTruthy();
+  expect(within(perMonth.getByTestId('group-2027-12')).getByText('D')).toBeTruthy();
+  expect(perMonth.queryByTestId('bar-read-2027-01')).toBeNull();
+  expect(perMonth.queryByTestId('bar-abandoned-2027-12')).toBeNull();
+  expect(perMonth.getByText('livres finis')).toBeTruthy();
+  expect(perMonth.getByText('livres abandonnés')).toBeTruthy();
 });
 
 test('stats: in "Toutes" mode the last section is "Lus par an" — one bar pair per year, rotated counts, color legend', async () => {
@@ -251,13 +260,18 @@ test('stats: in "Toutes" mode the last section is "Lus par an" — one bar pair 
 
   // The section appears as the last chart section, titled "Lus par an", inside a horizontal scroll.
   await waitFor(() => expect(screen.getByTestId('stats-per-year-section')).toBeTruthy());
+  // "Toutes" mode: no "Par mois" section.
+  expect(screen.queryByTestId('stats-per-month-section')).toBeNull();
   const section = within(screen.getByTestId('stats-per-year-section'));
   expect(section.getByText('Lus par an')).toBeTruthy();
-  expect(section.getByTestId('per-year-scroll')).toBeTruthy();
+  expect(section.getByTestId('bars-scroll')).toBeTruthy();
 
   // One pair per year file (2025: 3 READ + 1 ABANDONED; 2027: 1 READ + 0 ABANDONED), year label under the pair.
-  const y2025 = within(section.getByTestId('per-year-2025'));
-  const y2027 = within(section.getByTestId('per-year-2027'));
+  const y2025 = within(section.getByTestId('group-2025'));
+  const y2027 = within(section.getByTestId('group-2027'));
+  // Group width adapts to the widest label: "2025" (4 chars ≈ 32 px + 8 margin) > 2 bars (28 px) → 40 px.
+  const groupEl = section.getByTestId('group-2025') as unknown as { props: { width?: number } };
+  expect(groupEl.props.width).toBe(40);
   expect(y2025.getByText('2025')).toBeTruthy();
   expect(y2027.getByText('2027')).toBeTruthy();
   expect(y2025.getByTestId('bar-read-2025')).toBeTruthy();
@@ -282,4 +296,64 @@ test('stats: in "Toutes" mode the last section is "Lus par an" — one bar pair 
   // Legend under the chart: which color means what.
   expect(section.getByText('livres finis')).toBeTruthy();
   expect(section.getByText('livres abandonnés')).toBeTruthy();
+});
+
+// 2025 with bounds 2025-07-01..2025-12-31 (6 months J A S O N D): one READ ended in Aug, one ABANDONED started in Aug.
+const PAL_DATED_2025 = [
+  '---',
+  'startOfYear: 2025-07-01',
+  'endOfYear: 2025-12-31',
+  '---',
+  '',
+  '## READ',
+  '',
+  '- Livre A ((roman)) [ended = 2025-08-14]',
+  '',
+  '## ABANDONED',
+  '',
+  '- Livre E ((BD)) [started = 2025-08-20]',
+  '',
+].join('\n');
+
+test('stats: in year mode "Par mois" shows one bar pair per month of the range, zero bars hidden, month initials as labels', async () => {
+  const m = mocks({ palByYear: { 2025: PAL_DATED_2025 } });
+  const years = [2025];
+  const stats = (await runInInjectionContext(Injector.create({ providers: m.providers as never }), () => statsResolver({} as never, {} as never))) as StatsData;
+  await render(StatsComponent, { providers: m.providers, inputs: { years, stats } });
+
+  // Resolved scope 2025 (year mode): "Par mois" present, "Lus par an" absent.
+  await waitFor(() => expect(screen.getByTestId('stats-per-month-section')).toBeTruthy());
+  expect(screen.queryByTestId('stats-per-year-section')).toBeNull();
+  const section = within(screen.getByTestId('stats-per-month-section'));
+  expect(section.getByText('Par mois')).toBeTruthy();
+
+  // 6 month groups (Jul..Dec 2025), labeled with the French initials J A S O N D.
+  for (const [key, initial] of [
+    ['2025-07', 'J'],
+    ['2025-08', 'A'],
+    ['2025-09', 'S'],
+    ['2025-10', 'O'],
+    ['2025-11', 'N'],
+    ['2025-12', 'D'],
+  ] as const) {
+    const g = within(section.getByTestId(`group-${key}`));
+    expect(g.getByText(initial)).toBeTruthy();
+  }
+
+  // August has 1 read + 1 abandoned → both bars and counts shown (two "1" labels).
+  const aug = within(section.getByTestId('group-2025-08'));
+  expect(aug.getByTestId('bar-read-2025-08')).toBeTruthy();
+  expect(aug.getByTestId('bar-abandoned-2025-08')).toBeTruthy();
+  expect(aug.getAllByText('1')).toHaveLength(2);
+
+  // July is 0/0 → bar AND count hidden, initial stays.
+  const jul = within(section.getByTestId('group-2025-07'));
+  expect(jul.getByText('J')).toBeTruthy();
+  expect(jul.queryByTestId('bar-read-2025-07')).toBeNull();
+  expect(jul.queryByTestId('bar-count-read-2025-07')).toBeNull();
+  expect(jul.queryByTestId('bar-abandoned-2025-07')).toBeNull();
+
+  // Month labels are 1 char → group width stays the base two bars (2 × 14 = 28 px).
+  const monthGroup = section.getByTestId('group-2025-07') as unknown as { props: { width?: number } };
+  expect(monthGroup.props.width).toBe(28);
 });

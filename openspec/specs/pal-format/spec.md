@@ -117,6 +117,11 @@ The system SHALL pick, among `<year-1>.md`, `<year>.md`, `<year+1>.md`, the file
 - **WHEN** no year file's bounds cover today
 - **THEN** the file named after the calendar year is used
 
+#### Scenario: Bounds are inclusive on both ends
+
+- **WHEN** today is exactly a file's `startOfYear` (or exactly its `endOfYear`)
+- **THEN** that file covers today (the `[startOfYear, endOfYear]` range is inclusive on both ends, ISO dates compared lexicographically)
+
 ### Requirement: Inconsistencies are tolerated, never blocking
 
 The system SHALL NOT block or correct inconsistencies such as a `READ` item without `ended`, a `READING` item without `started`, or dates outside the PAL-year bounds or in the future; such items are parsed normally.

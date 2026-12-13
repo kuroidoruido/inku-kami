@@ -72,7 +72,13 @@ import { DonutComponent } from './donut.component.ts';
           <app-divider testID="stats-divider" />
           <view class="section" testID="stats-per-year-section">
             <text class="section-title">Lus par an</text>
-            <app-bar-chart [perYear]="current()?.perYear ?? []" />
+            <app-bar-chart [groups]="yearGroups()" />
+          </view>
+        } @else {
+          <app-divider testID="stats-divider" />
+          <view class="section" testID="stats-per-month-section">
+            <text class="section-title">Par mois</text>
+            <app-bar-chart [groups]="monthGroups()" [hideZero]="true" />
           </view>
         }
       </scroll-view>
@@ -217,4 +223,19 @@ export class StatsComponent {
     this.menuOpen.set(false);
     this.current.set(await this.loadStats.statsFor(scope));
   }
+
+  /** "Lus par an" (all-mode): one bar group per year of `perYear`. */
+  protected readonly yearGroups = computed(() =>
+    (this.current()?.perYear ?? []).map((y) => ({ key: `${y.year}`, label: `${y.year}`, read: y.read, abandoned: y.abandoned })),
+  );
+
+  /** "Par mois" (year mode): one bar group per month of `perMonth`, labeled with the French initial. */
+  protected readonly monthGroups = computed(() =>
+    (this.current()?.perMonth ?? []).map((m) => ({
+      key: `${m.year}-${String(m.month).padStart(2, '0')}`,
+      label: m.label,
+      read: m.read,
+      abandoned: m.abandoned,
+    })),
+  );
 }

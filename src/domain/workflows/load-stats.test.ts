@@ -5,7 +5,7 @@ import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
 import { LoadHome } from './load-home.ts';
-import { GREY, LoadStats } from './load-stats.ts';
+import { GREY, LoadStats, monthsBetween } from './load-stats.ts';
 
 const INFO: ConnectionInfo = {
   remoteUrl: 'https://github.com/a/b.git',
@@ -248,4 +248,85 @@ test('statsFor(year): perYear is empty outside all-mode', async () => {
   const { stats } = make({ 'books/2025.md': PAL_2025, 'books/2027.md': PAL_2027 });
   const data = await stats.statsFor(2025);
   expect(data.perYear).toEqual([]);
+});
+
+test('monthsBetween: calendar months from month(start) to month(end) inclusive', () => {
+  // Full default year → 12.
+  expect(monthsBetween('2025-01-01', '2025-12-31')).toHaveLength(12);
+  // Shorter range → 6 (Jul..Dec 2025).
+  expect(monthsBetween('2025-07-01', '2025-12-31').map((m) => m.month)).toEqual([7, 8, 9, 10, 11, 12]);
+  // Range spanning a year boundary → 13 (Feb 2025..Feb 2026).
+  const span = monthsBetween('2025-02-15', '2026-02-14');
+  expect(span).toHaveLength(13);
+  expect(span[0]).toEqual({ year: 2025, month: 2 });
+  expect(span[12]).toEqual({ year: 2026, month: 2 });
+  // Bounds inclusive: start == end month → 1 month.
+  expect(monthsBetween('2025-08-01', '2025-08-31')).toEqual([{ year: 2025, month: 8 }]);
+  // Invalid range (start > end) → empty.
+  expect(monthsBetween('2025-12-31', '2025-01-01')).toEqual([]);
+});
+
+// 2025 with startOfYear 2025-07-01 / endOfYear 2025-12-31 (6 months: J A S O N D).
+// A: READ ended 2025-08-14 → Aug read. B: READ started only 2025-09-05 → Sep read (fallback).
+// C: READ no date → excluded. D: READ ended 2026-01-05 → out of range, excluded.
+// E: ABANDONED started 2025-08-20 → Aug abandoned. F: ABANDONED started 2025-10-01 + ended 2025-11-03 → Nov abandoned (ended wins).
+const PAL_DATED = [
+  '---',
+  'startOfYear: 2025-07-01',
+  'endOfYear: 2025-12-31',
+  '---',
+  '',
+  '## READ',
+  '',
+  '- Livre A ((roman)) [ended = 2025-08-14]',
+  '- Livre B ((BD)) [started = 2025-09-05]',
+  '- Livre C ((manga))',
+  '- Livre D ((roman)) [ended = 2026-01-05]',
+  '',
+  '## ABANDONED',
+  '',
+  '- Livre E ((BD)) [started = 2025-08-20]',
+  '- Livre F ((BD)) [started = 2025-10-01] [ended = 2025-11-03]',
+  '',
+].join('\n');
+
+test('statsFor(year): perMonth buckets terminated books by ended ?? started within [startOfYear, endOfYear] inclusive', async () => {
+  const { stats } = make({ 'books/2025.md': PAL_DATED });
+  const data = await stats.statsFor(2025);
+  expect(data.perMonth).toEqual([
+    { year: 2025, month: 7, label: 'J', read: 0, abandoned: 0 },
+    { year: 2025, month: 8, label: 'A', read: 1, abandoned: 1 },
+    { year: 2025, month: 9, label: 'S', read: 1, abandoned: 0 },
+    { year: 2025, month: 10, label: 'O', read: 0, abandoned: 0 },
+    { year: 2025, month: 11, label: 'N', read: 0, abandoned: 1 },
+    { year: 2025, month: 12, label: 'D', read: 0, abandoned: 0 },
+  ]);
+  // The excluded books (no date / out of range) still count in the totals.
+  expect(data.readCount).toBe(4);
+  expect(data.abandonedCount).toBe(2);
+});
+
+test('statsFor(year): boundary dates are included (both ends inclusive)', async () => {
+  const pal = [
+    '---',
+    'startOfYear: 2025-07-01',
+    'endOfYear: 2025-12-31',
+    '---',
+    '',
+    '## READ',
+    '',
+    '- A ((roman)) [ended = 2025-07-01]',
+    '- B ((roman)) [ended = 2025-12-31]',
+    '',
+  ].join('\n');
+  const { stats } = make({ 'books/2025.md': pal });
+  const data = await stats.statsFor(2025);
+  expect(data.perMonth.find((m) => m.month === 7)?.read).toBe(1);
+  expect(data.perMonth.find((m) => m.month === 12)?.read).toBe(1);
+});
+
+test('statsFor("all"): perMonth is empty (perYear lives in all-mode)', async () => {
+  const { stats } = make({ 'books/2025.md': PAL_DATED, 'books/2027.md': PAL_2027 });
+  const data = await stats.statsFor('all');
+  expect(data.perMonth).toEqual([]);
 });
