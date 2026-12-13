@@ -26,6 +26,7 @@ import { InitUsername } from './domain/workflows/init-username.ts';
 import { Introspect } from './domain/workflows/introspect.ts';
 import { LastSync } from './domain/workflows/last-sync.ts';
 import { LoadHome } from './domain/workflows/load-home.ts';
+import { LoadStats } from './domain/workflows/load-stats.ts';
 import { MoveItem } from './domain/workflows/move-item.ts';
 import { SaveColors } from './domain/workflows/save-colors.ts';
 import { SaveImplicitTags } from './domain/workflows/save-implicit-tags.ts';
@@ -71,6 +72,7 @@ const mountOptions = () => ({
     Introspect,
     LastSync,
     LoadHome,
+    LoadStats,
     MoveItem,
     SaveColors,
     SaveImplicitTags,

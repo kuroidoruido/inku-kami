@@ -5,6 +5,7 @@ import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
 import { Introspect, type IntrospectResult } from '../domain/workflows/introspect.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
+import { LoadStats, type StatsData } from '../domain/workflows/load-stats.ts';
 import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
 import { DebugComponent } from './debug/debug.ts';
 import { HomeComponent } from './home/home.ts';
@@ -12,6 +13,7 @@ import { InitComponent } from './init/init.ts';
 import { PalDataStore } from './pal-data.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
 import { SettingsComponent } from './settings/settings.ts';
+import { StatsComponent } from './stats/stats.ts';
 import { UsernameComponent } from './username/username.ts';
 
 /**
@@ -67,11 +69,25 @@ export const palYearsResolver: ResolveFn<number[]> = async () => inject(LoadHome
  */
 export const debugTreeResolver: ResolveFn<IntrospectResult> = async () => inject(Introspect).run();
 
+/**
+ * The /stats screen's years (for its picker, most recent first) and its initial stats — the
+ * current calendar year's, resolved before the route activates and handed to the
+ * component's `years`/`stats` inputs (withComponentInputBinding).
+ */
+export const statsYearsResolver: ResolveFn<number[]> = async () => inject(LoadStats).years();
+
+export const statsResolver: ResolveFn<StatsData> = async () => {
+  const stats = inject(LoadStats);
+  const years = await stats.years();
+  return stats.statsFor(years[0] ?? new Date().getFullYear());
+};
+
 export const routes: Routes = [
   { path: 'init', component: InitComponent },
   { path: 'init/username', component: UsernameComponent },
   { path: 'home', component: HomeComponent, resolve: { username: usernameResolver, pal: palResolver } },
   { path: 'pal', component: PalYearComponent, resolve: { pal: palResolver, years: palYearsResolver } },
+  { path: 'stats', component: StatsComponent, resolve: { years: statsYearsResolver, stats: statsResolver } },
   { path: 'settings', component: SettingsComponent, resolve: { username: usernameResolver } },
   { path: 'debug', component: DebugComponent, resolve: { tree: debugTreeResolver } },
   { path: '', pathMatch: 'full', canMatch: [initialRedirect], children: [] },

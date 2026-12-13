@@ -58,9 +58,11 @@ The system SHALL auto-scroll the `/pal` list while a drag is active when the fin
 - **THEN** the list scrolls down continuously until the finger moves away or the end is reached
 
 ### Requirement: Insertion indicator while dragging
+
 The system SHALL show a thick horizontal line (4 pt, primary color) at the exact position where the dragged book would land if dropped now — before the hovered row, or after the last row of the hovered section when dropping at its end — updated live as the finger moves, and removed when the drag ends or snaps back.
 
 #### Scenario: Indicator follows the finger
+
 - **WHEN** a drag hovers between the 2nd and 3rd row of "À lire"
 - **THEN** a thick line is drawn between those two rows; on drop the book lands there and the line disappears
 

@@ -44,12 +44,14 @@
 - [x] Feat: Can edit a book entry
 - [x] Feat: Can define implicit tags
 - [x] Feat: Can set a color on each book type in settings (used in stats + on book list)
-- [ ] Feat: Can see stats by year or globally on book type
+- [x] Feat: Can see stats by year or globally on book type
+- [ ] Feat: Can see total read / abandoned books
 - [ ] Feat: Can see stats on bought state
 - [ ] Feat: Can see stats on source
 - [ ] Feat: Can see stats globally read book by year
 - [ ] Feat: Can see stats by year read book by month (book is in month if ended on the month)
 - [ ] Feat: Can see stats on top most read authors (by year + globally)
+- [ ] Feat: Can search a book
 - [x] Feat: Can set a color on each book source in settings (used on stats)
 - [x] Feat: Can set a color on each book bought state in settings (used on stats)
 - [x] Feat: Can see book type color in home/complete view book list

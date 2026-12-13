@@ -13,6 +13,7 @@ import { type NavItem, NavigationBarComponent } from './navigation-bar/navigatio
 /** The bottom navigation bar's entries: one per main screen (routes.ts). */
 const NAV_ITEMS: readonly NavItem[] = [
   { path: '/home', title: 'Home', icon: logoBlack },
+  { path: '/stats', title: 'Stats', glyph: '◔', glyphSize: 28 },
   { path: '/settings', title: 'Réglages', glyph: '⚙' },
 ];
 

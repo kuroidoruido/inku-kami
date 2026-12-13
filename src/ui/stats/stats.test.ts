@@ -1,0 +1,145 @@
+import { Injector, runInInjectionContext } from '@angular/core';
+import { Router } from '@angular/router';
+import { render, screen, userEvent, waitFor } from '@ng-native/testing';
+import { Subject } from 'rxjs';
+import { expect, test } from 'vitest';
+import type { StatsData } from '../../domain/workflows/load-stats.ts';
+import { NavigationBarComponent } from '../navigation-bar/navigation-bar.ts';
+import { statsResolver } from '../routes.ts';
+import { mocks } from '../testing/app-test-setup.ts';
+import { StatsComponent } from './stats.ts';
+
+// 2025: 3 terminated books (2 READ roman, 1 READ BD) + 1 TO READ (out of scope).
+const PAL_2025 = [
+  '---',
+  'startOfYear: 2025-03-01',
+  'endOfYear: 2025-12-31',
+  '---',
+  '',
+  '## READ',
+  '',
+  '- Livre A ((roman))',
+  '- Livre B ((roman))',
+  '- Livre D ((BD))',
+  '',
+  '## TO READ',
+  '',
+  '- Livre C ((manga))',
+  '',
+].join('\n');
+
+// 2027: 1 terminated book (READ manga) + 1 READING (out of scope).
+const PAL_2027 = ['---', 'endOfYear: 2028-02-28', '---', '', '## READ', '', '- Livre E ((manga))', '', '## READING', '', '- Livre F ((BD))', ''].join('\n');
+
+/** Renders /stats with two year files (2025, 2027) over the shared mocks. */
+async function setup() {
+  const m = mocks({ palByYear: { 2025: PAL_2025, 2027: PAL_2027 }, colorTypes: { roman: '#e6194b' } });
+  const years = [2027, 2025];
+  const stats = (await runInInjectionContext(Injector.create({ providers: m.providers as never }), () => statsResolver({} as never, {} as never))) as StatsData;
+  return { providers: m.providers, years, stats };
+}
+
+test('stats: navbar order is Home, Stats, Réglages', async () => {
+  const events = new Subject<unknown>();
+  const router = { url: '/home', events, navigateByUrl: () => Promise.resolve(true) };
+  await render(NavigationBarComponent, {
+    providers: [{ provide: Router, useValue: router }],
+    inputs: {
+      items: [
+        { path: '/home', title: 'Home' },
+        { path: '/stats', title: 'Stats', glyph: '◔', glyphSize: 28 },
+        { path: '/settings', title: 'Réglages', glyph: '⚙' },
+      ],
+    },
+  });
+  const tabs = screen.getAllByRole('tab') as unknown as { props: { accessibilityLabel: string } }[];
+  expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Stats', 'Réglages']);
+});
+
+test('stats: the ◔ glyph renders larger than the default so it matches the ⚙ visual size', async () => {
+  const events = new Subject<unknown>();
+  const router = { url: '/stats', events, navigateByUrl: () => Promise.resolve(true) };
+  await render(NavigationBarComponent, {
+    providers: [{ provide: Router, useValue: router }],
+    inputs: {
+      items: [
+        { path: '/stats', title: 'Stats', glyph: '◔', glyphSize: 28 },
+        { path: '/settings', title: 'Réglages', glyph: '⚙' },
+      ],
+    },
+  });
+  const statsGlyph = screen.getByText('◔') as unknown as { props: { fontSize?: number } };
+  const settingsGlyph = screen.getByText('⚙') as unknown as { props: { fontSize?: number } };
+  expect(statsGlyph.props.fontSize).toBe(28);
+  expect(settingsGlyph.props.fontSize).toBe(22); // default .glyph size
+});
+
+test('navbar: glyphs of different font sizes render side by side in the same bar (aligned via the fixed .glyph line-height)', async () => {
+  const events = new Subject<unknown>();
+  const router = { url: '/home', events, navigateByUrl: () => Promise.resolve(true) };
+  await render(NavigationBarComponent, {
+    providers: [{ provide: Router, useValue: router }],
+    inputs: {
+      items: [
+        { path: '/home', title: 'Home' },
+        { path: '/stats', title: 'Stats', glyph: '◔', glyphSize: 28 },
+        { path: '/settings', title: 'Réglages', glyph: '⚙' },
+      ],
+    },
+  });
+  // Both glyphs present in one bar; the ◔ at 28px and ⚙ at the 22px default share the fixed 28px line-height box.
+  expect(screen.getByText('◔')).toBeTruthy();
+  expect(screen.getByText('⚙')).toBeTruthy();
+  expect(screen.getAllByRole('tab')).toHaveLength(3);
+});
+
+test('stats: shows the picker, the bounds line, the donut and the legend of the resolved year', async () => {
+  const { providers, years, stats } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  // Picker shows the most recent year; bounds from its frontmatter as dd/MM/yyyy.
+  await waitFor(() => expect(screen.getByText('2027 ▼')).toBeTruthy());
+  expect(screen.getByText('Début : 01/01/2027')).toBeTruthy();
+  expect(screen.getByText('Fin : 28/02/2028')).toBeTruthy();
+
+  // Donut section + legend: one line per terminated type with (pct% / count livres); the READING BD is excluded.
+  expect(screen.getByTestId('stats-divider')).toBeTruthy();
+  expect(screen.getByTestId('donut')).toBeTruthy();
+  expect(screen.getByTestId('legend-manga')).toBeTruthy();
+  expect(screen.getByText('manga (100% / 1 livre)')).toBeTruthy();
+  expect(screen.queryByTestId('legend-BD')).toBeNull();
+});
+
+test('stats: the picker offers "Toutes"; choosing it aggregates all years with min/max bounds', async () => {
+  const { providers, years, stats } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Année : 2027' }));
+  await user.press(screen.getByRole('button', { name: 'Toutes' }));
+
+  await waitFor(() => expect(screen.getByText('Toutes ▼')).toBeTruthy());
+  // min startOfYear across files (2025-03-01), max endOfYear (2028-02-28).
+  expect(screen.getByText('Début : 01/03/2025')).toBeTruthy();
+  expect(screen.getByText('Fin : 28/02/2028')).toBeTruthy();
+  // Aggregated terminated counts: roman 2/4 (50%), BD 1/4 (25%), manga 1/4 (25%).
+  expect(screen.getByText('roman (50% / 2 livres)')).toBeTruthy();
+  expect(screen.getByText('BD (25% / 1 livre)')).toBeTruthy();
+  expect(screen.getByText('manga (25% / 1 livre)')).toBeTruthy();
+});
+
+test('stats: choosing another year reloads its stats and bounds', async () => {
+  const { providers, years, stats } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Année : 2027' }));
+  await user.press(screen.getByRole('button', { name: 'Année 2025' }));
+
+  await waitFor(() => expect(screen.getByText('2025 ▼')).toBeTruthy());
+  expect(screen.getByText('Début : 01/03/2025')).toBeTruthy();
+  expect(screen.getByText('Fin : 31/12/2025')).toBeTruthy();
+  expect(screen.getByText('roman (67% / 2 livres)')).toBeTruthy();
+  expect(screen.getByText('BD (33% / 1 livre)')).toBeTruthy();
+  expect(screen.queryByText(/manga/)).toBeNull(); // the TO READ manga is not in the terminated scope
+});

@@ -14,7 +14,15 @@ export interface NavItem {
   readonly icon?: ImageSource;
   /** A text glyph, when there is no asset (e.g. '⚙'). */
   readonly glyph?: string;
+  /**
+   * The glyph's font size in pt, default 22. Some glyphs (e.g. '◔') have smaller font
+   * metrics than others (e.g. '⚙'), so a larger size makes them match visually.
+   */
+  readonly glyphSize?: number;
 }
+
+/** The default glyph font size (the `.glyph` CSS rule). */
+const DEFAULT_GLYPH_SIZE = 22;
 
 /**
  * A generic bottom navigation bar: one pressable per `items` entry, the active one tinted.
@@ -37,7 +45,7 @@ export interface NavItem {
           @if (item.icon) {
             <image class="icon" [source]="item.icon" [style.tintColor]="color(item)" />
           } @else if (item.glyph) {
-            <text class="glyph" [style.color]="color(item)">{{ item.glyph }}</text>
+            <text class="glyph" [style.color]="color(item)" [style.fontSize]="item.glyphSize ?? defaultGlyphSize">{{ item.glyph }}</text>
           }
           <text class="label" [style.color]="color(item)">{{ item.title }}</text>
         </pressable>
@@ -55,7 +63,8 @@ export interface NavItem {
     }
     .item { flex: 1; align-items: center; justify-content: center; gap: 2px; }
     .icon { width: 24px; height: 24px; }
-    .glyph { font-size: 22px; }
+    /* Fixed line-height: every glyph box is 28pt high whatever its font-size, so icons align. */
+    .glyph { font-size: 22px; line-height: 28px; text-align: center; }
     .label { font-size: 12px; font-weight: 600; }
   `,
 })
@@ -64,6 +73,8 @@ export class NavigationBarComponent {
   private readonly safeArea = inject(SafeArea);
 
   readonly items = input.required<readonly NavItem[]>();
+
+  protected readonly defaultGlyphSize = DEFAULT_GLYPH_SIZE;
 
   /**
    * The bar sits above the system navigation bar: the shell's safe-area-view no longer insets
