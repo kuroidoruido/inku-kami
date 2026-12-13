@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import type { ConnectionInfo } from '../connection.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { SaveColors } from './save-colors.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
@@ -21,15 +22,17 @@ function make(config: Record<string, unknown> | null) {
   };
   const store = { get: vi.fn().mockResolvedValue(INFO), getToken: vi.fn().mockResolvedValue('tok') };
   const scheduler = { record: vi.fn() };
+  const refresh = { notify: vi.fn() };
   const injector = Injector.create({
     providers: [
       SaveColors,
       { provide: GitPort, useValue: git },
       { provide: ConnectionStorePort, useValue: store },
       { provide: WriteScheduler, useValue: scheduler },
+      { provide: RefreshPort, useValue: refresh },
     ],
   });
-  return { save: injector.get(SaveColors), git, scheduler };
+  return { save: injector.get(SaveColors), git, scheduler, refresh };
 }
 
 test('SaveColors writes colors per group and records one "color - update <group> <name>" per changed entry', async () => {

@@ -1,8 +1,9 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
 import { LoadStats, type StatsData } from '../../domain/workflows/load-stats.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
+import { PalDataStore } from '../pal-data.ts';
 import { DonutComponent } from './donut.component.ts';
 
 /**
@@ -127,6 +128,7 @@ import { DonutComponent } from './donut.component.ts';
 })
 export class StatsComponent {
   private readonly loadStats = inject(LoadStats);
+  private readonly palData = inject(PalDataStore);
 
   /** Resolved by `statsYearsResolver` on the /stats route (routes.ts). */
   protected readonly years = input.required<number[]>();
@@ -140,6 +142,18 @@ export class StatsComponent {
   /** Seeds `current` with the resolved stats once the input is available (as current-pal.ts). */
   private readonly seed = effect(() => {
     if (!this.current()) this.current.set(this.stats());
+  });
+
+  /**
+   * Follow the shared store: after any write or pull (RefreshPort → PalDataStore), recompute the
+   * shown scope's stats at once — a book moved to READ elsewhere is counted as finished here,
+   * without re-navigating. The scope is read untracked so setting `current` does not re-trigger.
+   */
+  private readonly followStore = effect(() => {
+    const data = this.palData.data();
+    if (!data) return;
+    const scope = untracked(() => this.current()?.scope ?? this.stats().scope);
+    void this.loadStats.statsFor(scope).then((s) => this.current.set(s));
   });
 
   /** Whether the year dropdown (modal) is open. */

@@ -399,3 +399,29 @@ test('/pal: drop over a collapsed section snaps back — no move, no commit', as
   await new Promise((r) => setTimeout(r, 50));
   expect(moveItem.move).not.toHaveBeenCalled();
 });
+
+test('/pal: follows the shared store after a write elsewhere when the shown year is the current one (no clobber of another picked year)', async () => {
+  const palData: PalData = {
+    year: '2026',
+    read: [],
+    abandoned: [],
+    reading: [],
+    toRead: [palItem('TO_READ', 'Livre à lire', 5)],
+    implicitSource: null,
+  };
+  const { providers, palData: store } = mocks({ username: 'Camille' });
+  await render(PalYearComponent, { providers, inputs: { pal: palData, years: [2026, 2025] } });
+  await waitFor(() => expect(screen.getByText('Livre à lire')).toBeTruthy());
+
+  // A write on /home notified the RefreshPort → PalDataStore reloaded: the book moved to the top of à lire.
+  store.data.set({ ...palData, toRead: [palItem('TO_READ', 'Nouveau en haut', 5), palItem('TO_READ', 'Livre à lire', 6)] });
+  await waitFor(() => expect(screen.getByText('Nouveau en haut')).toBeTruthy());
+
+  // Picking another year: a store reload (which always carries the CURRENT year) must not clobber it.
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Année : 2026' }));
+  await user.press(screen.getByRole('button', { name: 'Année 2025' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Année : 2025' })).toBeTruthy());
+  store.data.set({ ...palData, toRead: [palItem('TO_READ', 'Autre 2026', 1)] });
+  await waitFor(() => expect(screen.queryByText('Autre 2026')).toBeNull());
+});

@@ -5,6 +5,7 @@ import type { PalItem } from '../pal.ts';
 import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { AddItem } from './add-item.ts';
 import { EditItem } from './edit-item.ts';
 import { MoveItem } from './move-item.ts';
@@ -30,6 +31,7 @@ function make(palSource: string = PAL) {
   const scheduler = { record: vi.fn(), flush: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }) };
   // Fixed clock: 2026-06-10 local, for the [started = …] stamp of a à lire → en cours move.
   const clock = { now: () => new Date(2026, 5, 10, 12, 0) };
+  const refresh = { notify: vi.fn() };
   const providers = [
     MoveItem,
     AddItem,
@@ -38,6 +40,7 @@ function make(palSource: string = PAL) {
     { provide: ConnectionStorePort, useValue: store },
     { provide: WriteScheduler, useValue: scheduler },
     { provide: ClockPort, useValue: clock },
+    { provide: RefreshPort, useValue: refresh },
   ];
   const injector = Injector.create({ providers: providers as never });
   return {
@@ -46,6 +49,7 @@ function make(palSource: string = PAL) {
     editItem: injector.get(EditItem),
     scheduler,
     git,
+    refresh,
   };
 }
 
@@ -163,4 +167,15 @@ test('EditItem replaces the line and records "<year> - update <title>" with the 
 test('EditItem.lineOf returns the raw PAL line without the dash', async () => {
   const { editItem } = make();
   await expect(editItem.lineOf(SANDMAN)).resolves.toBe('Sandman Tome 1 ((comics)) [auteur = Neil Gaiman]');
+});
+
+test('a successful write notifies the refresh port (all mounted views reload); a failed one does not', async () => {
+  const { moveItem, addItem, editItem, refresh, git } = make();
+  await moveItem.move(SANDMAN, 'READING');
+  await addItem.run(2026, 'Nouveau livre ((roman))', 'top');
+  await editItem.run(SANDMAN, 'Sandman Tome 1 ((comics)) [auteur = Neil Gaiman]');
+  expect(refresh.notify).toHaveBeenCalledTimes(3);
+  git.readWorkFile.mockResolvedValue(null); // next write fails (io)
+  await expect(moveItem.move(SANDMAN, 'READ')).resolves.toEqual({ ok: false, error: 'io' });
+  expect(refresh.notify).toHaveBeenCalledTimes(3);
 });

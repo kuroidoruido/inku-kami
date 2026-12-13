@@ -5,6 +5,7 @@ import { parsePal } from '../pal.ts';
 import { addItemToStatus } from '../pal-edit.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { editPalFile } from './pal-write.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
@@ -21,6 +22,7 @@ export class AddItem {
   private readonly git = inject(GitPort);
   private readonly store = inject(ConnectionStorePort);
   private readonly scheduler = inject(WriteScheduler);
+  private readonly refresh = inject(RefreshPort);
 
   async run(year: number, text: string, position: 'top' | 'bottom'): Promise<WriteOutcome> {
     if (!text.trim()) return { ok: false, error: 'io' };
@@ -34,6 +36,7 @@ export class AddItem {
       '', // A missing year file is created.
     );
     if (!result.ok) return { ok: false, error: 'io' };
+    this.refresh.notify();
     // The commit message names the action: "<year> - add <title>" (title parsed from the typed line).
     const title = parsePal(`## TO READ\n\n- ${text.trim().replace(/^-\s+/, '')}\n`, file).items[0]?.title ?? text.trim();
     this.scheduler.record(addCommitMessage(`${year}`, title));

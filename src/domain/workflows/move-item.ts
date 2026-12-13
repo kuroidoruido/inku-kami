@@ -6,6 +6,7 @@ import { isoDateLocal, moveItem, moveItemAtIndex, withEndedTag, withoutEndedTag,
 import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { editPalFile } from './pal-write.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
@@ -28,6 +29,7 @@ export class MoveItem {
   private readonly store = inject(ConnectionStorePort);
   private readonly scheduler = inject(WriteScheduler);
   private readonly clock = inject(ClockPort);
+  private readonly refresh = inject(RefreshPort);
 
   /**
    * `position` is 'top' | 'bottom' (the ⋮ menus) or a numeric INDEX of the target section's
@@ -54,6 +56,7 @@ export class MoveItem {
       { scope: 'pal.moveItem', action: 'moved', extra: { line: item.origin.line, title: item.title, target, position } },
     );
     if (!result.ok) return { ok: false, error: 'io' };
+    this.refresh.notify();
     const message = target === item.status ? reorderCommitMessage(item.origin.file, item.title) : moveCommitMessage(item.origin.file, item.title, target);
     this.scheduler.record(message);
     return { ok: true };

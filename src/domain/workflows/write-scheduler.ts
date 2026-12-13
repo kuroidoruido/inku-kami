@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import type { SyncNowOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { CommitAndSync } from './commit-and-sync.ts';
 import { Sync } from './sync.ts';
 
@@ -26,6 +27,7 @@ const PUSH_DEBOUNCE_MS = 180_000;
 export class WriteScheduler {
   private readonly commitAndSync = inject(CommitAndSync);
   private readonly sync = inject(Sync);
+  private readonly refresh = inject(RefreshPort);
 
   /** Action messages since the last commit; they become the commit message's lines. */
   private pendingMessages: string[] = [];
@@ -76,6 +78,8 @@ export class WriteScheduler {
   private async pushNow(): Promise<void> {
     const outcome = await this.sync.sync();
     logInfo('git.writeScheduler', outcome.ok ? `pushed (${outcome.result})` : `push failed (${outcome.error})`);
+    // The pull may have brought third-party changes: refresh every mounted view.
+    if (outcome.ok) this.refresh.notify();
   }
 
   /**
@@ -91,10 +95,15 @@ export class WriteScheduler {
     if (this.pendingMessages.length > 0) {
       const message = this.pendingMessages.join('\n');
       this.pendingMessages = [];
-      return this.commitAndSync.run(message);
+      const outcome = await this.commitAndSync.run(message);
+      // The pull inside may have brought third-party changes: refresh every mounted view.
+      if (outcome.ok) this.refresh.notify();
+      return outcome;
     }
     const outcome = await this.sync.sync();
     if (!outcome.ok) return { ok: false, error: outcome.error };
+    // The pull may have brought third-party changes: refresh every mounted view.
+    this.refresh.notify();
     return { ok: true, committed: false, result: outcome.result };
   }
 }

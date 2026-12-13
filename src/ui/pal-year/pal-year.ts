@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, input, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { type LayoutEvent, Modal, Pressable, type Rect, SafeAreaView, type ScrollEvent, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
 import { NativeGesture } from '@ng-native/components/gestures';
@@ -15,6 +15,7 @@ import { currentPal } from '../current-pal.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { keyboardScreenPadding } from '../keyboard-padding.ts';
+import { PalDataStore } from '../pal-data.ts';
 import {
   type DropTarget,
   dropTargetAt,
@@ -448,6 +449,19 @@ export class PalYearComponent {
 
   /** The PAL data shown — starts as the resolved current year, changes with the year picker (current-pal.ts). */
   protected readonly current = currentPal(this.pal, null, (pal) => this.collapsed.set(defaultCollapsed(pal)));
+
+  private readonly palData = inject(PalDataStore);
+
+  /**
+   * Follow the shared store (a write or a pull elsewhere, e.g. on /home) while the shown year IS
+   * the current year — a store reload always carries the current year, so it must not clobber
+   * another year picked in the year picker.
+   */
+  private readonly followStore = effect(() => {
+    const data = this.palData.data();
+    const shown = this.current();
+    if (data && shown && data.year === shown.year) this.current.set(data);
+  });
 
   /** Whether the year dropdown (modal) is open. */
   protected readonly menuOpen = signal(false);

@@ -19,6 +19,7 @@ import { ClipboardPort } from './domain/ports/clipboard.port.ts';
 import { ClockPort } from './domain/ports/clock.port.ts';
 import { ConnectionStorePort } from './domain/ports/connection-store.port.ts';
 import { GitPort } from './domain/ports/git.port.ts';
+import { RefreshPort } from './domain/ports/refresh.port.ts';
 import { ToastPort } from './domain/ports/toast.port.ts';
 import { AddItem } from './domain/workflows/add-item.ts';
 import { CloneRepo } from './domain/workflows/clone-repo.ts';
@@ -85,8 +86,9 @@ const mountOptions = () => ({
     SaveImplicitTags,
     SaveSettings,
     WriteScheduler,
-    // UI-level state.
+    // UI-level state. PalDataStore IS the RefreshPort: every domain write/pull notifies it.
     PalDataStore,
+    { provide: RefreshPort, useExisting: PalDataStore },
   ],
   // Colours, as the integers the platform wants.
   processColor,

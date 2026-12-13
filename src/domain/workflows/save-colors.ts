@@ -4,6 +4,7 @@ import type { WriteOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
 /** The color groups of the "Couleurs" section (/settings): book types, sources, bought states, languages. */
@@ -29,6 +30,7 @@ export class SaveColors {
   private readonly git = inject(GitPort);
   private readonly store = inject(ConnectionStorePort);
   private readonly scheduler = inject(WriteScheduler);
+  private readonly refresh = inject(RefreshPort);
 
   async run(groups: Partial<Record<ColorGroup, readonly ColorEntry[]>>): Promise<WriteOutcome> {
     const info = await this.store.get();
@@ -66,6 +68,7 @@ export class SaveColors {
       else delete config.colors;
       await this.git.writeWorkFile(configRel, JSON.stringify(config, null, 2));
       logInfo('pal.saveColors', 'saved', { colors });
+      this.refresh.notify();
       return { ok: true };
     } catch (err) {
       logError('pal.saveColors', err, { rootPath: info.rootPath });

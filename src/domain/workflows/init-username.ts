@@ -4,6 +4,7 @@ import type { InitOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { Sync } from './sync.ts';
 
 /**
@@ -18,6 +19,7 @@ export class InitUsername {
   private readonly git = inject(GitPort);
   private readonly store = inject(ConnectionStorePort);
   private readonly sync = inject(Sync);
+  private readonly refresh = inject(RefreshPort);
 
   /** `username` from `<root>/config.json` in the cloned repo, or null when absent/empty. */
   async readUsername(): Promise<string | null> {
@@ -53,6 +55,7 @@ export class InitUsername {
       const first = await this.sync.push();
       if (first.ok) {
         logInfo('git.initUsername', 'pushed');
+        this.refresh.notify();
         return { ok: true };
       }
       // push rejected: pull --rebase and retry once; a real conflict surfaces as such
@@ -60,6 +63,7 @@ export class InitUsername {
       if (!retry.ok) return { ok: false, error: retry.error === 'conflict' ? 'conflict' : 'push-failed' };
       const second = await this.sync.push();
       if (!second.ok) return { ok: false, error: second.error === 'auth' ? 'auth' : 'push-failed' };
+      this.refresh.notify();
       return { ok: true };
     } catch (err) {
       logError('git.initUsername', err, { phase: 'io' });

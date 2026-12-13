@@ -43,7 +43,7 @@ async function setup() {
   const m = mocks({ palByYear: { 2025: PAL_2025, 2027: PAL_2027 }, colorTypes: { roman: '#e6194b' } });
   const years = [2027, 2025];
   const stats = (await runInInjectionContext(Injector.create({ providers: m.providers as never }), () => statsResolver({} as never, {} as never))) as StatsData;
-  return { providers: m.providers, years, stats };
+  return { providers: m.providers, years, stats, palData: m.palData, git: m.git };
 }
 
 test('stats: navbar order is Home, Stats, Réglages', async () => {
@@ -182,4 +182,29 @@ test('stats: the counts section aggregates in "Toutes" mode', async () => {
   const section = within(screen.getByTestId('stats-counts-section'));
   await waitFor(() => expect(section.getByText('4')).toBeTruthy()); // finished count, all years
   expect(section.getByText('1')).toBeTruthy(); // abandoned count, all years
+});
+
+// 2027 after a write elsewhere moved Livre F from READING to READ: 2 finished, legend gains BD.
+const PAL_2027_AFTER_WRITE = ['---', 'endOfYear: 2028-02-28', '---', '', '## READ', '', '- Livre E ((manga))', '- Livre F ((BD))', ''].join('\n');
+
+test('stats: a write elsewhere (store reloaded) recomputes the counts and legend at once, without re-navigation', async () => {
+  const { providers, years, stats, palData, git } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  const section = within(screen.getByTestId('stats-counts-section'));
+  await waitFor(() => expect(section.getByText('1')).toBeTruthy()); // 2027: 1 finished
+  expect(screen.queryByTestId('legend-BD')).toBeNull();
+
+  // A write done in another view (e.g. a move to READ on /pal) notified the RefreshPort →
+  // PalDataStore.load() → data signal: the mounted /stats recomputes its scope immediately.
+  git.readWorkFile.mockImplementation((rel: string) =>
+    Promise.resolve(
+      rel === '2027.md' ? PAL_2027_AFTER_WRITE : rel === '2025.md' ? PAL_2025 : JSON.stringify({ colors: { type: { roman: '#e6194b' } }, implicitTags: {} }),
+    ),
+  );
+  palData.data.set({ year: '2027', read: [], abandoned: [], reading: [], toRead: [], implicitSource: null });
+
+  await waitFor(() => expect(section.getByText('2')).toBeTruthy()); // 2 finished now
+  await waitFor(() => expect(screen.getByTestId('legend-BD')).toBeTruthy());
+  expect(screen.getByText('BD (50% / 1 livre)')).toBeTruthy();
 });

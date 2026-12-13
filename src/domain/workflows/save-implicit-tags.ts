@@ -4,6 +4,7 @@ import type { WriteOutcome } from '../errors.ts';
 import { logError, logInfo } from '../logger.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
 /** The implicit tags the app manages (the "Implicite tags" section of /settings). */
@@ -31,6 +32,7 @@ export class SaveImplicitTags {
   private readonly git = inject(GitPort);
   private readonly store = inject(ConnectionStorePort);
   private readonly scheduler = inject(WriteScheduler);
+  private readonly refresh = inject(RefreshPort);
 
   async run(input: ImplicitTagsInput): Promise<WriteOutcome> {
     const info = await this.store.get();
@@ -61,6 +63,7 @@ export class SaveImplicitTags {
       else delete config.implicitTags;
       await this.git.writeWorkFile(configRel, JSON.stringify(config, null, 2));
       logInfo('pal.saveImplicitTags', 'saved', { implicitTags: next });
+      this.refresh.notify();
       return { ok: true };
     } catch (err) {
       logError('pal.saveImplicitTags', err, { rootPath: info.rootPath });

@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import type { ConnectionInfo } from '../connection.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { type ImplicitTagsInput, SaveImplicitTags } from './save-implicit-tags.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
@@ -21,15 +22,17 @@ function make(config: Record<string, unknown> | null) {
   };
   const store = { get: vi.fn().mockResolvedValue(INFO), getToken: vi.fn().mockResolvedValue('tok') };
   const scheduler = { record: vi.fn() };
+  const refresh = { notify: vi.fn() };
   const injector = Injector.create({
     providers: [
       SaveImplicitTags,
       { provide: GitPort, useValue: git },
       { provide: ConnectionStorePort, useValue: store },
       { provide: WriteScheduler, useValue: scheduler },
+      { provide: RefreshPort, useValue: refresh },
     ],
   });
-  return { save: injector.get(SaveImplicitTags), git, scheduler };
+  return { save: injector.get(SaveImplicitTags), git, scheduler, refresh };
 }
 
 const OFF: ImplicitTagsInput = {
@@ -39,7 +42,7 @@ const OFF: ImplicitTagsInput = {
 };
 
 test('SaveImplicitTags writes implicitTags and records one "implicit tag - update <tag>" per changed tag', async () => {
-  const { save, git, scheduler } = make({ username: 'Camille', implicitTags: { source: 'librairie' } });
+  const { save, git, scheduler, refresh } = make({ username: 'Camille', implicitTags: { source: 'librairie' } });
   const outcome = await save.run({
     ...OFF,
     source: { enabled: true, value: 'Kindle' }, // changed
@@ -47,6 +50,7 @@ test('SaveImplicitTags writes implicitTags and records one "implicit tag - updat
     // bought-state stays unset
   });
   expect(outcome).toEqual({ ok: true });
+  expect(refresh.notify).toHaveBeenCalledTimes(1); // config write refreshes the views
   const written = JSON.parse(git.writeWorkFile.mock.calls[0][1] as string);
   expect(written).toEqual({ username: 'Camille', implicitTags: { source: 'Kindle', language: 'english' } });
   expect(git.writeWorkFile.mock.calls[0][0]).toBe('books/config.json');
@@ -76,6 +80,7 @@ test('SaveImplicitTags with no stored connection fails as io', async () => {
       { provide: GitPort, useValue: { readWorkFile: vi.fn(), writeWorkFile: vi.fn() } },
       { provide: ConnectionStorePort, useValue: { get: vi.fn().mockResolvedValue(null), getToken: vi.fn() } },
       { provide: WriteScheduler, useValue: { record: vi.fn() } },
+      { provide: RefreshPort, useValue: { notify: vi.fn() } },
     ],
   });
   await expect(injector.get(SaveImplicitTags).run(OFF)).resolves.toEqual({ ok: false, error: 'io' });

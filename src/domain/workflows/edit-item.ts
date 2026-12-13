@@ -5,6 +5,7 @@ import { type PalItem, parsePal } from '../pal.ts';
 import { replaceItemLine } from '../pal-edit.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { editPalFile, palFilePath } from './pal-write.ts';
 import { WriteScheduler } from './write-scheduler.ts';
 
@@ -20,6 +21,7 @@ export class EditItem {
   private readonly git = inject(GitPort);
   private readonly store = inject(ConnectionStorePort);
   private readonly scheduler = inject(WriteScheduler);
+  private readonly refresh = inject(RefreshPort);
 
   /** The item's raw PAL line without the leading "- ", or null when unreadable. */
   async lineOf(item: PalItem): Promise<string | null> {
@@ -41,6 +43,7 @@ export class EditItem {
       extra: { line: item.origin.line, title: newTitle },
     });
     if (!result.ok) return { ok: false, error: 'io' };
+    this.refresh.notify();
     this.scheduler.record(updateCommitMessage(item.origin.file, newTitle));
     return { ok: true };
   }

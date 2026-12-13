@@ -1,5 +1,6 @@
 import { Injector } from '@angular/core';
 import { afterEach, expect, test, vi } from 'vitest';
+import { RefreshPort } from '../ports/refresh.port.ts';
 import { CommitAndSync } from './commit-and-sync.ts';
 import { Sync } from './sync.ts';
 import { WriteScheduler } from './write-scheduler.ts';
@@ -10,10 +11,16 @@ function make() {
     run: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
   };
   const sync = { sync: vi.fn().mockResolvedValue({ ok: true, result: 'up-to-date' }) };
+  const refresh = { notify: vi.fn() };
   const injector = Injector.create({
-    providers: [WriteScheduler, { provide: CommitAndSync, useValue: commitAndSync }, { provide: Sync, useValue: sync }],
+    providers: [
+      WriteScheduler,
+      { provide: CommitAndSync, useValue: commitAndSync },
+      { provide: Sync, useValue: sync },
+      { provide: RefreshPort, useValue: refresh },
+    ],
   });
-  return { scheduler: injector.get(WriteScheduler), commitAndSync, sync };
+  return { scheduler: injector.get(WriteScheduler), commitAndSync, sync, refresh };
 }
 
 afterEach(() => vi.useRealTimers());
@@ -52,7 +59,7 @@ test('a new action resets the commit debounce', async () => {
 
 test('flush commits NOW (debounce ignored) with all pending messages, then pushes once via run()', async () => {
   vi.useFakeTimers();
-  const { scheduler, commitAndSync, sync } = make();
+  const { scheduler, commitAndSync, sync, refresh } = make();
   scheduler.record('2026 - add A');
   scheduler.record('2026 - reorder A');
   const outcome = await scheduler.flush();
@@ -60,22 +67,44 @@ test('flush commits NOW (debounce ignored) with all pending messages, then pushe
   expect(commitAndSync.run).toHaveBeenCalledWith('2026 - add A\n2026 - reorder A');
   expect(commitAndSync.commitOnly).not.toHaveBeenCalled();
   expect(sync.sync).not.toHaveBeenCalled(); // push went through run(), not the debounced timer
+  expect(refresh.notify).toHaveBeenCalledTimes(1); // the pull inside may have brought changes
   vi.advanceTimersByTime(10 * 60_000); // no pending timers left
   await vi.advanceTimersByTimeAsync(0);
   expect(sync.sync).not.toHaveBeenCalled();
 });
 
 test('flush with nothing pending commits NOTHING (never a default chore message) and only pull --rebase + push', async () => {
-  const { scheduler, commitAndSync, sync } = make();
+  const { scheduler, commitAndSync, sync, refresh } = make();
   const outcome = await scheduler.flush();
   expect(outcome).toEqual({ ok: true, committed: false, result: 'up-to-date' });
   expect(commitAndSync.run).not.toHaveBeenCalled();
   expect(commitAndSync.commitOnly).not.toHaveBeenCalled();
   expect(sync.sync).toHaveBeenCalledTimes(1); // pull --rebase + push only
+  expect(refresh.notify).toHaveBeenCalledTimes(1); // the pull may have brought third-party changes
 });
 
-test('flush reports a sync failure as such when nothing is pending', async () => {
-  const { scheduler, sync } = make();
+test('the debounced push notifies the refresh after a successful pull; a failure does not', async () => {
+  vi.useFakeTimers();
+  const { scheduler, sync, refresh } = make();
+  scheduler.record('2026 - add A');
+  vi.advanceTimersByTime(61_000); // commit fires
+  await vi.advanceTimersByTimeAsync(0);
+  vi.advanceTimersByTime(181_000); // push fires
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sync.sync).toHaveBeenCalledTimes(1);
+  expect(refresh.notify).toHaveBeenCalledTimes(1);
+  sync.sync.mockResolvedValue({ ok: false, error: 'network' });
+  scheduler.record('2026 - add B');
+  vi.advanceTimersByTime(61_000);
+  await vi.advanceTimersByTimeAsync(0);
+  vi.advanceTimersByTime(181_000);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(refresh.notify).toHaveBeenCalledTimes(1); // still 1: the failed pull notifies nothing
+});
+
+test('flush reports a sync failure as such when nothing is pending, and notifies nothing', async () => {
+  const { scheduler, sync, refresh } = make();
   sync.sync.mockResolvedValue({ ok: false, error: 'network' });
   await expect(scheduler.flush()).resolves.toEqual({ ok: false, error: 'network' });
+  expect(refresh.notify).not.toHaveBeenCalled();
 });
