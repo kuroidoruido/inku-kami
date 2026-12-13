@@ -45,7 +45,7 @@
 - [x] Feat: Can define implicit tags
 - [x] Feat: Can set a color on each book type in settings (used in stats + on book list)
 - [x] Feat: Can see stats by year or globally on book type
-- [ ] Feat: Can see total read / abandoned books
+- [x] Feat: Can see total read / abandoned books
 - [ ] Feat: Can see stats on bought state
 - [ ] Feat: Can see stats on source
 - [ ] Feat: Can see stats globally read book by year

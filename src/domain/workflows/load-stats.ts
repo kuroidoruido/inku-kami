@@ -26,6 +26,10 @@ export interface StatsData {
   readonly types: TypeCount[];
   /** Total book count of the scope (sum of the per-type counts). */
   readonly total: number;
+  /** Finished books (READ) of the scope — the "livres finis" count of the /stats first section. */
+  readonly readCount: number;
+  /** Abandoned books (ABANDONED) of the scope — the "livres abandonnés" count. */
+  readonly abandonedCount: number;
   /** The shown range's start, ISO "yyyy-MM-dd" — min startOfYear in all-mode, default 01/01/<year>. */
   readonly startOfYear: string;
   /** The shown range's end, ISO "yyyy-MM-dd" — max endOfYear in all-mode, default 31/12/<year>. */
@@ -66,10 +70,15 @@ export class LoadStats {
     const present = parsed.filter((p): p is { year: number; pal: NonNullable<typeof p.pal> } => p.pal !== null);
 
     const counts = new Map<string, number>();
+    let readCount = 0;
+    let abandonedCount = 0;
     for (const { pal } of present) {
       // Terminated books only: READ + ABANDONED; READING and TO_READ are out of scope.
       for (const status of TERMINATED) {
-        for (const item of itemsOf(pal, status)) {
+        const items = itemsOf(pal, status);
+        if (status === 'READ') readCount += items.length;
+        else abandonedCount += items.length;
+        for (const item of items) {
           const type = item.type ?? NO_TYPE;
           counts.set(type, (counts.get(type) ?? 0) + 1);
         }
@@ -96,7 +105,7 @@ export class LoadStats {
       startOfYear = pal?.frontmatter.startOfYear ?? `${scope}-01-01`;
       endOfYear = pal?.frontmatter.endOfYear ?? `${scope}-12-31`;
     }
-    return { scope, types, total, startOfYear, endOfYear };
+    return { scope, types, total, readCount, abandonedCount, startOfYear, endOfYear };
   }
 
   /** The years that have a PAL file, most recent first — the /stats year picker's choices. */

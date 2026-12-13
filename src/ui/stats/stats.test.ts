@@ -1,6 +1,6 @@
 import { Injector, runInInjectionContext } from '@angular/core';
 import { Router } from '@angular/router';
-import { render, screen, userEvent, waitFor } from '@ng-native/testing';
+import { render, screen, userEvent, waitFor, within } from '@ng-native/testing';
 import { Subject } from 'rxjs';
 import { expect, test } from 'vitest';
 import type { StatsData } from '../../domain/workflows/load-stats.ts';
@@ -9,7 +9,7 @@ import { statsResolver } from '../routes.ts';
 import { mocks } from '../testing/app-test-setup.ts';
 import { StatsComponent } from './stats.ts';
 
-// 2025: 3 terminated books (2 READ roman, 1 READ BD) + 1 TO READ (out of scope).
+// 2025: 3 READ (2 roman, 1 BD) + 1 ABANDONED (manga) + 1 TO READ (out of scope).
 const PAL_2025 = [
   '---',
   'startOfYear: 2025-03-01',
@@ -21,6 +21,10 @@ const PAL_2025 = [
   '- Livre A ((roman))',
   '- Livre B ((roman))',
   '- Livre D ((BD))',
+  '',
+  '## ABANDONED',
+  '',
+  '- Livre E ((manga))',
   '',
   '## TO READ',
   '',
@@ -103,7 +107,7 @@ test('stats: shows the picker, the bounds line, the donut and the legend of the 
   expect(screen.getByText('Fin : 28/02/2028')).toBeTruthy();
 
   // Donut section + legend: one line per terminated type with (pct% / count livres); the READING BD is excluded.
-  expect(screen.getByTestId('stats-divider')).toBeTruthy();
+  expect(screen.getAllByTestId('stats-divider').length).toBeGreaterThanOrEqual(1);
   expect(screen.getByTestId('donut')).toBeTruthy();
   expect(screen.getByTestId('legend-manga')).toBeTruthy();
   expect(screen.getByText('manga (100% / 1 livre)')).toBeTruthy();
@@ -122,10 +126,10 @@ test('stats: the picker offers "Toutes"; choosing it aggregates all years with m
   // min startOfYear across files (2025-03-01), max endOfYear (2028-02-28).
   expect(screen.getByText('Début : 01/03/2025')).toBeTruthy();
   expect(screen.getByText('Fin : 28/02/2028')).toBeTruthy();
-  // Aggregated terminated counts: roman 2/4 (50%), BD 1/4 (25%), manga 1/4 (25%).
-  expect(screen.getByText('roman (50% / 2 livres)')).toBeTruthy();
-  expect(screen.getByText('BD (25% / 1 livre)')).toBeTruthy();
-  expect(screen.getByText('manga (25% / 1 livre)')).toBeTruthy();
+  // Aggregated terminated counts: roman 2/5 (40%), BD 1/5 (20%), manga 2/5 (40%).
+  expect(screen.getByText('roman (40% / 2 livres)')).toBeTruthy();
+  expect(screen.getByText('BD (20% / 1 livre)')).toBeTruthy();
+  expect(screen.getByText('manga (40% / 2 livres)')).toBeTruthy();
 });
 
 test('stats: choosing another year reloads its stats and bounds', async () => {
@@ -139,7 +143,40 @@ test('stats: choosing another year reloads its stats and bounds', async () => {
   await waitFor(() => expect(screen.getByText('2025 ▼')).toBeTruthy());
   expect(screen.getByText('Début : 01/03/2025')).toBeTruthy();
   expect(screen.getByText('Fin : 31/12/2025')).toBeTruthy();
-  expect(screen.getByText('roman (67% / 2 livres)')).toBeTruthy();
-  expect(screen.getByText('BD (33% / 1 livre)')).toBeTruthy();
-  expect(screen.queryByText(/manga/)).toBeNull(); // the TO READ manga is not in the terminated scope
+  expect(screen.getByText('roman (50% / 2 livres)')).toBeTruthy();
+  expect(screen.getByText('BD (25% / 1 livre)')).toBeTruthy();
+  expect(screen.getByText('manga (25% / 1 livre)')).toBeTruthy(); // the ABANDONED manga; the TO READ one stays out
+});
+
+test('stats: first section shows the finished/abandoned counts split by a vertical bar, finished bold', async () => {
+  const { providers, years, stats } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  // Resolved scope is 2027: 1 READ (manga), 0 ABANDONED.
+  expect(screen.getByTestId('stats-counts-section')).toBeTruthy();
+  expect(screen.getByTestId('count-bar')).toBeTruthy();
+  expect(screen.getByText('livres finis')).toBeTruthy();
+  expect(screen.getByText('livres abandonnés')).toBeTruthy();
+  const section = within(screen.getByTestId('stats-counts-section'));
+  expect(section.getByText('1')).toBeTruthy(); // the finished count of 2027
+  expect(section.getByText('0')).toBeTruthy(); // the abandoned count of 2027
+  // Bold finished count, normal abandoned count.
+  const read = screen.getByTestId('count-read-number') as unknown as { props: { fontWeight?: number } };
+  const abandoned = screen.getByTestId('count-abandoned-number') as unknown as { props: { fontWeight?: number } };
+  expect(read.props.fontWeight).toBe(700);
+  expect(abandoned.props.fontWeight).toBe(400);
+});
+
+test('stats: the counts section aggregates in "Toutes" mode', async () => {
+  const { providers, years, stats } = await setup();
+  await render(StatsComponent, { providers, inputs: { years, stats } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'Année : 2027' }));
+  await user.press(screen.getByRole('button', { name: 'Toutes' }));
+
+  // All years: 2025 has 3 READ + 1 ABANDONED, 2027 has 1 READ → 4 finished, 1 abandoned.
+  const section = within(screen.getByTestId('stats-counts-section'));
+  await waitFor(() => expect(section.getByText('4')).toBeTruthy()); // finished count, all years
+  expect(section.getByText('1')).toBeTruthy(); // abandoned count, all years
 });

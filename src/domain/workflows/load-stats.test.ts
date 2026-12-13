@@ -84,6 +84,8 @@ test('statsFor(year): per-type counts of TERMINATED books only, most frequent fi
   const data = await stats.statsFor(2025);
   expect(data.scope).toBe(2025);
   expect(data.total).toBe(3); // 2 READ + 1 ABANDONED; the 2 TO READ books are not counted
+  expect(data.readCount).toBe(2);
+  expect(data.abandonedCount).toBe(1);
   expect(data.types).toEqual([
     { type: 'roman', count: 2, color: '#e6194b' },
     { type: 'BD', count: 1, color: '#4363d8' },
@@ -118,6 +120,8 @@ test('statsFor: READING and TO_READ books are excluded (spec scenario: 2 READ + 
   const { stats } = make({ 'books/2026.md': pal });
   const data = await stats.statsFor(2026);
   expect(data.total).toBe(3);
+  expect(data.readCount).toBe(2);
+  expect(data.abandonedCount).toBe(1);
   expect(data.types.map((t) => t.type).sort()).toEqual(['BD', 'roman']);
 });
 
@@ -138,6 +142,8 @@ test('statsFor("all"): sums every year file (terminated only); bounds are min st
   const data = await stats.statsFor('all');
   expect(data.scope).toBe('all');
   expect(data.total).toBe(5); // 2025: roman 2 + BD 1; 2027: roman 1 + BD 1; the READING book excluded
+  expect(data.readCount).toBe(3); // 2 (2025) + 1 (2027)
+  expect(data.abandonedCount).toBe(2); // 1 (2025) + 1 (2027)
   expect(data.types).toEqual([
     { type: 'roman', count: 3, color: '#e6194b' },
     { type: 'BD', count: 2, color: GREY },

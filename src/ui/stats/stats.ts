@@ -9,9 +9,11 @@ import { DonutComponent } from './donut.component.ts';
  * The /stats screen (openspec/changes/stats-view): an overview of the reading habits as donut
  * charts, for one year or aggregated over all years. First line: the year picker of /pal,
  * right-aligned, plus a "Toutes" entry aggregating every `<year>.md` file. Second line: the shown
- * range's bounds as dd/MM/yyyy (min start / max end in "Toutes" mode). Then one section per
- * chart, separated by dividers — for now the single book-type donut (80% of the screen width,
- * ~20% hole) with its legend under it: colored dot, type name, `(pct% / count)`.
+ * range's bounds as dd/MM/yyyy (min start / max end in "Toutes" mode). First section: the
+ * finished/abandoned counts (no chart — two big numbers split by a vertical bar, bold
+ * finished count). Then one section per chart, separated by dividers — the book-type donut
+ * (80% of the screen width, ~20% hole) with its legend under it: colored dot, type name,
+ * `(pct% / count livres)`.
  */
 @Component({
   imports: [DividerComponent, DonutComponent, Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect],
@@ -35,6 +37,18 @@ import { DonutComponent } from './donut.component.ts';
           <text class="year-bound">Fin : {{ endLabel() }}</text>
         </view>
 
+        <app-divider testID="stats-divider" />
+        <view class="section counts" testID="stats-counts-section">
+          <view class="count-half" testID="count-read">
+            <text class="count-label">livres finis</text>
+            <text class="count-number" [style.fontWeight]="700" testID="count-read-number">{{ current()?.readCount ?? 0 }}</text>
+          </view>
+          <view class="count-bar" testID="count-bar" />
+          <view class="count-half" testID="count-abandoned">
+            <text class="count-label">livres abandonnés</text>
+            <text class="count-number" [style.fontWeight]="400" testID="count-abandoned-number">{{ current()?.abandonedCount ?? 0 }}</text>
+          </view>
+        </view>
         <app-divider testID="stats-divider" />
         <view class="section" testID="stats-type-section">
           <app-donut [types]="current()?.types ?? []" [total]="current()?.total ?? 0" />
@@ -89,6 +103,13 @@ import { DonutComponent } from './donut.component.ts';
     .year-bounds { flex-direction: row; justify-content: space-between; margin-bottom: var(--size--half); }
     .year-bound { font-size: 14px; color: var(--color--text-muted); }
     .section { align-items: center; padding-top: var(--size--1); }
+    .counts { flex-direction: row; align-items: stretch; align-self: stretch; padding-top: var(--size--1); }
+    .count-half { flex: 1; align-items: center; justify-content: center; gap: 4px; }
+    .count-bar { width: 2px; background-color: var(--color--border-strong); }
+    /* Labels in the plain small style of the authors line on /pal (.item-meta: 13px muted). */
+    .count-label { font-size: 13px; color: var(--color--text-muted); }
+    /* The numbers are large so they fill the section; only the finished count is bold. */
+    .count-number { font-size: 40px; color: var(--color--text); }
     .legend { align-self: stretch; margin-top: var(--size--1); gap: 6px; }
     .legend-row { flex-direction: row; align-items: center; gap: 8px; }
     .legend-dot { width: 12px; height: 12px; border-radius: 6px; }
