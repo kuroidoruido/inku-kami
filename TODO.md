@@ -73,6 +73,7 @@
 - [ ] Feat: Detect series
 - [ ] Feat: Can init a new year from the app
 - [ ] Feat: uniformiser le style de tous les icônes
+- [ ] Feat: changelog in app
 - [ ] CI: v1.0.0
 
 ## Lowest
