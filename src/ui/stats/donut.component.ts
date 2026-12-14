@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { ColorScheme, Screen } from '@ng-native/device';
 import type { TypeCount } from '../../domain/workflows/load-stats.ts';
+import { CircleElementDirective, SvgElementDirective } from '../svg.ts';
 import { type DonutDash, donutDashes, donutSlices } from './donut.ts';
 
 /** Border color: `var(--color--text)` resolved per scheme (native SVG props take no CSS vars). */
@@ -18,6 +19,9 @@ const BG_COLOR = { light: '#f5f5f7', dark: '#101014' } as const;
  */
 @Component({
   selector: 'app-donut',
+  // SvgElementDirective/CircleElementDirective (svg.ts) type the raw <svg>/<circle> bindings for
+  // the AOT checker — no schema needed, the rest of the template stays fully checked.
+  imports: [SvgElementDirective, CircleElementDirective],
   template: `
     <!-- viewBox passed as its native props (minX/minY/vbWidth/vbHeight + align/meetOrSlice): the JS
          wrapper that parses viewBox/preserveAspectRatio is bypassed, and without align the
