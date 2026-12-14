@@ -65,6 +65,7 @@
 - [ ] Feat(search): Can see the year from which the book come from
 - [ ] Feat: File validation with errors / warnings
 - [ ] Feat: Can set startOfYear and endOfYear
+- [ ] Feat: Prefix all commit messages
 - [ ] Feat: Can set default startOfYear and endOfYear in settings
 - [ ] Feat: update notification (based on Github release)
 - [ ] CI: Make it works with [Komi Store](https://github.com/komi-store/komi-store)
