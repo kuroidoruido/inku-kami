@@ -325,6 +325,17 @@ test('/pal: the ⋮ menu orders position moves, a separator, then "Déplacer ver
   expect(moveItem.move).toHaveBeenCalledWith(expect.objectContaining({ title: 'Second', status: 'READING' }), 'READING', 'top');
 });
 
+/** gestureOf types the gesture callbacks with `never` params; retype them for the synthetic pan events. */
+function panOf(el: unknown) {
+  return gestureOf(el as never, 'Pan') as unknown as {
+    callbacks: {
+      onStart?: (e: Record<string, never>) => void;
+      onUpdate?: (e: { translationY: number; absoluteY: number }) => void;
+      onEnd?: (e: { translationY: number; absoluteY: number }) => void;
+    };
+  };
+}
+
 /** Feed the /pal drag geometry by hand: the content offset, the section rect (content-y), the row rects (LOCAL to their section block — `(layout)` is relative to the direct parent). */
 function dragGeometry(comp: any, rows: { item: any; y: number }[], sectionTop = 200, sectionBottom = 492) {
   comp.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } });
@@ -344,7 +355,7 @@ test('/pal: long-press drag drops a book at the hovered index within its section
     { item: toRead[2], y: 176 },
   ]);
   const rows = screen.getAllByTestId('pal-row');
-  const pan = gestureOf(rows[0], 'Pan');
+  const pan = panOf(rows[0]);
   pan.callbacks.onStart?.({});
   // Drag A (content-y 248) by +92 -> finger content-y 340 -> raw index 2 (before C); same section and
   // A above the finger -> move index 1 (between B and C, counted without A). The insert line shows at raw index 2.
@@ -370,7 +381,7 @@ test('/pal: drop into another expanded section moves the book there at the hover
   comp.onSectionLayout('TO_READ', { nativeEvent: { layout: { x: 0, y: 200, width: 400, height: 100 } } });
   comp.onRowLayout('TO_READ', toRead[0], { nativeEvent: { layout: { x: 0, y: 48, width: 400, height: 64 } } });
   const rows = screen.getAllByTestId('pal-row');
-  const pan = gestureOf(rows[1], 'Pan'); // the TO READ row
+  const pan = panOf(rows[1]);
   pan.callbacks.onStart?.({});
   // Drag A (content-y 248) by -128 -> finger content-y 120, over the READING header -> index 0 of READING.
   pan.callbacks.onUpdate?.({ translationY: -128, absoluteY: 220 });
@@ -391,7 +402,7 @@ test('/pal: drop over a collapsed section snaps back — no move, no commit', as
   comp.onSectionLayout('TO_READ', { nativeEvent: { layout: { x: 0, y: 164, width: 400, height: 100 } } });
   comp.onRowLayout('TO_READ', toRead[0], { nativeEvent: { layout: { x: 0, y: 48, width: 400, height: 64 } } });
   const rows = screen.getAllByTestId('pal-row');
-  const pan = gestureOf(rows[0], 'Pan');
+  const pan = panOf(rows[0]);
   pan.callbacks.onStart?.({});
   // Drag A (content-y 164+48=212) by -112 -> finger content-y 100, inside READ [100,164) but collapsed -> snap back.
   pan.callbacks.onUpdate?.({ translationY: -112, absoluteY: 200 });
