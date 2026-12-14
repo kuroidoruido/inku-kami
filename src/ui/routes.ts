@@ -1,10 +1,12 @@
 import { inject } from '@angular/core';
 import { type CanMatchFn, type ResolveFn, Router, type Routes } from '@angular/router';
 import { logInfo } from '../domain/logger.ts';
+import type { PalItem } from '../domain/pal.ts';
 import { ConnectionStorePort } from '../domain/ports/connection-store.port.ts';
 import { InitUsername } from '../domain/workflows/init-username.ts';
 import { Introspect, type IntrospectResult } from '../domain/workflows/introspect.ts';
 import { LoadHome, type PalData } from '../domain/workflows/load-home.ts';
+import { LoadSearch } from '../domain/workflows/load-search.ts';
 import { LoadStats, type StatsData } from '../domain/workflows/load-stats.ts';
 import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
 import { DebugComponent } from './debug/debug.ts';
@@ -12,6 +14,7 @@ import { HomeComponent } from './home/home.ts';
 import { InitComponent } from './init/init.ts';
 import { PalDataStore } from './pal-data.ts';
 import { PalYearComponent } from './pal-year/pal-year.ts';
+import { SearchComponent } from './search/search.ts';
 import { SettingsComponent } from './settings/settings.ts';
 import { StatsComponent } from './stats/stats.ts';
 import { UsernameComponent } from './username/username.ts';
@@ -82,12 +85,19 @@ export const statsResolver: ResolveFn<StatsData> = async () => {
   return stats.statsFor(years[0] ?? new Date().getFullYear());
 };
 
+/**
+ * The /search screen's books, resolved before the route activates: every item of every
+ * `<year>.md` file of the repo (LoadSearch), handed to the component's `items` input.
+ */
+export const searchItemsResolver: ResolveFn<readonly PalItem[]> = async () => inject(LoadSearch).allItems();
+
 export const routes: Routes = [
   { path: 'init', component: InitComponent },
   { path: 'init/username', component: UsernameComponent },
   { path: 'home', component: HomeComponent, resolve: { username: usernameResolver, pal: palResolver } },
   { path: 'pal', component: PalYearComponent, resolve: { pal: palResolver, years: palYearsResolver } },
   { path: 'stats', component: StatsComponent, resolve: { years: statsYearsResolver, stats: statsResolver } },
+  { path: 'search', component: SearchComponent, resolve: { items: searchItemsResolver } },
   { path: 'settings', component: SettingsComponent, resolve: { username: usernameResolver } },
   { path: 'debug', component: DebugComponent, resolve: { tree: debugTreeResolver } },
   { path: '', pathMatch: 'full', canMatch: [initialRedirect], children: [] },

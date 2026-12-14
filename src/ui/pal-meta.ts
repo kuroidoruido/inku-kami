@@ -17,3 +17,17 @@ export function palMetaLine(item: PalItem, implicitSource: string | null): strin
 export function itemBarColor(item: PalItem, typeColors: Record<string, string> | undefined): string | null {
   return (item.type && typeColors?.[item.type]) || null;
 }
+
+/**
+ * The item's started/ended dates as "yyyy-MM-dd -> yyyy-MM-dd" (the tags are stored ISO).
+ * Empty when neither is present; a missing side is simply omitted — "yyyy-MM-dd ->" and
+ * "-> yyyy-MM-dd" are valid. Shared by /pal and /search rows.
+ */
+export function palDatesLine(item: PalItem): string {
+  const s = item.started ?? '';
+  const e = item.ended ?? '';
+  if (s && e) return `${s} -> ${e}`;
+  if (s) return `${s} ->`;
+  if (e) return `-> ${e}`;
+  return '';
+}

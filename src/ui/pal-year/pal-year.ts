@@ -31,7 +31,7 @@ import { useItemMenu } from '../pal-item-menu.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
 import { applyLocalAdd, applyLocalMoveAt } from '../pal-local.ts';
 import { fullMenuEntries, ItemMenuComponent } from '../pal-menu.ts';
-import { itemBarColor, palMetaLine } from '../pal-meta.ts';
+import { itemBarColor, palDatesLine, palMetaLine } from '../pal-meta.ts';
 import { STATUS_LABEL } from '../pal-status.ts';
 import { type AddBookSubmit, PalAddFormComponent } from './pal-add-form.ts';
 import { PalEditModalComponent } from './pal-edit-modal.ts';
@@ -515,17 +515,11 @@ export class PalYearComponent {
   }
 
   /**
-   * The item's started/ended dates as "yyyy-MM-dd -> yyyy-MM-dd" (the tags are stored ISO).
-   * Empty when neither is present; a missing side is simply omitted — "yyyy-MM-dd ->" and
-   * "-> yyyy-MM-dd" are valid.
+   * The item's started/ended dates as "yyyy-MM-dd -> yyyy-MM-dd" (the tags are stored ISO) —
+   * shared with the /search rows (pal-meta.ts).
    */
   protected dates(item: PalItem): string {
-    const s = item.started ?? '';
-    const e = item.ended ?? '';
-    if (s && e) return `${s} -> ${e}`;
-    if (s) return `${s} ->`;
-    if (e) return `-> ${e}`;
-    return '';
+    return palDatesLine(item);
   }
 
   /** The shown year's start, "dd/MM/yyyy": frontmatter startOfYear, else 01/01/<year>. */

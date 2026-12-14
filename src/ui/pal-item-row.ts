@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { Pressable, Text, View } from '@ng-native/components';
 import type { PalItem } from '../domain/pal.ts';
+import type { TextRange } from '../domain/search.ts';
 
 /**
  * One PAL book row — the single shared element instead of the copy-pasted markup in the
@@ -18,20 +19,34 @@ import type { PalItem } from '../domain/pal.ts';
     <view class="item item-row">
       <view class="item-bar" testID="item-bar" [style]="{ backgroundColor: barColor() ?? 'transparent' }" />
       <view class="item-body">
-        <text class="item-title">{{ item().title }}</text>
-        <text class="item-meta">{{ meta() }}</text>
+        <text class="item-title">
+          @if (titleMatch(); as m) {
+            {{ item().title.slice(0, m.start) }}<text class="match" testID="title-match" [style.fontWeight]="700">{{ item().title.slice(m.start, m.start + m.length) }}</text>{{ item().title.slice(m.start + m.length) }}
+          } @else {
+            {{ item().title }}
+          }
+        </text>
+        <text class="item-meta">
+          @if (metaMatch(); as m) {
+            {{ meta().slice(0, m.start) }}<text class="match" testID="meta-match" [style.fontWeight]="700">{{ meta().slice(m.start, m.start + m.length) }}</text>{{ meta().slice(m.start + m.length) }}
+          } @else {
+            {{ meta() }}
+          }
+        </text>
         @if (dates()) {
           <text class="item-dates">{{ dates() }}</text>
         }
       </view>
-      <pressable
-        accessibilityRole="button"
-        class="item-actions"
-        [accessibilityLabel]="'Actions pour ' + item().title"
-        (press)="actions.emit(item())"
-      >
-        <text class="dots">⋮</text>
-      </pressable>
+      @if (withActions()) {
+        <pressable
+          accessibilityRole="button"
+          class="item-actions"
+          [accessibilityLabel]="'Actions pour ' + item().title"
+          (press)="actions.emit(item())"
+        >
+          <text class="dots">⋮</text>
+        </pressable>
+      }
     </view>
   `,
 })
@@ -46,4 +61,10 @@ export class PalItemRowComponent {
   readonly dates = input('');
   /** The ⋮ button: emits the row's item. */
   readonly actions = output<PalItem>();
+  /** false to hide the ⋮ actions button (the /search results). */
+  readonly withActions = input(true);
+  /** Optional matched range in the title, rendered bold (search highlight). */
+  readonly titleMatch = input<TextRange | null>(null);
+  /** Optional matched range in the meta line, rendered bold (search highlight). */
+  readonly metaMatch = input<TextRange | null>(null);
 }

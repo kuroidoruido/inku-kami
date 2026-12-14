@@ -101,6 +101,15 @@ test('home: each book row has a rounded left bar colored by its type (colors.typ
   expect(bars[1].props.backgroundColor).toBe('transparent'); // comics: no color set
 });
 
+test('home: the round 🔍 button after the greeting navigates to /search', async () => {
+  const { navigate, providers } = mocks({ username: 'Camille' });
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: EMPTY_PAL } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: 'rechercher un livre' }));
+  expect(navigate).toHaveBeenCalledWith(['/search']);
+});
+
 test('home: Voir plus at the end of À lire navigates to /pal', async () => {
   const year = new Date().getFullYear();
   const pal = [`# ${year}`, '', '## TO READ', '', '- Sandman Tome 1 ((comics)) [auteur = Neil Gaiman]', ''].join('\n');

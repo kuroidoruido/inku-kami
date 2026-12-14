@@ -37,6 +37,15 @@ type HomeSection = 'READING' | 'TO_READ';
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
       <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: SCROLL_END_PADDING }">
         <text class="greeting">{{ line() }}</text>
+        <pressable
+          accessibilityRole="button"
+          class="search-button"
+          testID="search-button"
+          accessibilityLabel="rechercher un livre"
+          (press)="goSearch()"
+        >
+          <text class="search-icon">🔍</text>
+        </pressable>
         @if (menu.moveError()) {
           <text class="error" testID="move-error">Le déplacement a échoué, réessaie.</text>
         }
@@ -95,7 +104,13 @@ type HomeSection = 'READING' | 'TO_READ';
     :host { flex: 1; }
     .screen { flex: 1; background-color: var(--color--bg); }
     .body { flex: 1; padding: 24px; }
-    .greeting { font-size: 28px; font-weight: 700; color: var(--color--text); margin: var(--size--1) 0 28px; }
+    .greeting { font-size: 28px; font-weight: 700; color: var(--color--text); margin: var(--size--1) 0 16px; }
+    .search-button {
+      width: 44px; height: 44px; border-radius: 22px; margin-bottom: 28px;
+      align-self: flex-end;
+      align-items: center; justify-content: center; background-color: var(--color--secondary);
+    }
+    .search-icon { font-size: 20px; }
     .error { color: var(--color--error); font-size: 14px; margin-bottom: var(--size--half); }
     .more-button { align-items: center; margin-top: var(--size--half); margin-bottom: var(--size--half); padding: 14px; border-radius: 10px; background-color: var(--color--secondary); }
     .more-label { color: var(--color--text); font-size: 16px; font-weight: 600; }
@@ -178,5 +193,10 @@ export class HomeComponent {
   /** "Voir plus": the full current-year PAL on /pal (docs/navigation.md §2.5). */
   protected openAll(): void {
     void this.router.navigate(['/pal']);
+  }
+
+  /** The 🔍 button: the book search over all years. */
+  protected goSearch(): void {
+    void this.router.navigate(['/search']);
   }
 }

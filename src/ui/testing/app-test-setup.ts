@@ -16,6 +16,7 @@ import { InitUsername } from '../../domain/workflows/init-username.ts';
 import { Introspect } from '../../domain/workflows/introspect.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
+import { LoadSearch } from '../../domain/workflows/load-search.ts';
 import { LoadStats } from '../../domain/workflows/load-stats.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { SaveColors } from '../../domain/workflows/save-colors.ts';
@@ -148,6 +149,7 @@ export function mocks(overrides?: {
     // LoadHome the PAL-year selection and parsing.
     SaveSettings,
     LoadHome,
+    LoadSearch,
     LoadStats,
     Introspect,
     { provide: GitPort, useValue: git },

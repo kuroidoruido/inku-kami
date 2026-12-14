@@ -1,4 +1,4 @@
-# TODO
+# Inku Kami
 
 ## High
 
@@ -50,8 +50,7 @@
 - [x] Feat: Can see stats on source
 - [x] Feat: Can see stats globally read book by year
 - [x] Feat: Can see stats by year read book by month (book is in month if ended on the month)
-- [ ] Feat: Can see stats on top most read authors (by year + globally)
-- [ ] Feat: Can search a book
+- [x] Feat: Can search a book
 - [x] Feat: Can set a color on each book source in settings (used on stats)
 - [x] Feat: Can set a color on each book bought state in settings (used on stats)
 - [x] Feat: Can see book type color in home/complete view book list
@@ -62,16 +61,18 @@
 
 ## Low
 
+- [ ] Feat(search): Can select sort criteria
+- [ ] Feat(search): Can see the year from which the book come from
 - [ ] Feat: File validation with errors / warnings
 - [ ] Feat: Can set startOfYear and endOfYear
 - [ ] Feat: Can set default startOfYear and endOfYear in settings
 - [ ] Feat: update notification (based on Github release)
-- [ ] Feat: Can search a book across years
 - [ ] CI: Make it works with [Komi Store](https://github.com/komi-store/komi-store)
 - [ ] Feat: Can see the app in light/dark/system
 - [ ] Feat: Can see the app in French/English
 - [ ] Feat: Detect series
 - [ ] Feat: Can init a new year from the app
+- [ ] Feat: uniformiser le style de tous les icônes
 - [ ] CI: v1.0.0
 
 ## Lowest
