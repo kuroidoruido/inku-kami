@@ -4,8 +4,6 @@
 
 Provide a /search screen that finds books across ALL year files of the repo, by title or by any tag, from a round search button on the Home.
 
-
-
 ## Requirements
 
 ### Requirement: Search button on the Home

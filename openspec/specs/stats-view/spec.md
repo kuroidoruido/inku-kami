@@ -234,8 +234,7 @@ The system SHALL place the "Lus par an" chart in a HORIZONTAL scroll view where 
 
 - **WHEN** 2025.md has 2 READ + 1 ABANDONED and 2027.md has 1 READ + 0 ABANDONED and scope is "Toutes"
 - **THEN** `perYear` is `[{ year: 2025, read: 2, abandoned: 1 }, { year: 2027, read: 1, abandoned: 0 }]`
-Add a "Par mois" bar-chart section to the YEAR views of /stats (never in "Toutes"), showing per month of the year's [startOfYear, endOfYear] range the finished (READ) and abandoned (ABANDONED) counts, on the same bar model as "Lus par an".
-
+  Add a "Par mois" bar-chart section to the YEAR views of /stats (never in "Toutes"), showing per month of the year's [startOfYear, endOfYear] range the finished (READ) and abandoned (ABANDONED) counts, on the same bar model as "Lus par an".
 
 ### Requirement: "Par mois" bar-chart section on year views only
 
