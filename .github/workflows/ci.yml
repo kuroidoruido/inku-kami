@@ -158,7 +158,9 @@ jobs:
           RANGE="$GITHUB_REF_NAME"
           if [ -n "$PREV" ]; then RANGE="$PREV..$GITHUB_REF_NAME"; fi
           echo "Changelog range: $RANGE"
-          SUBJECTS="$(git log --format='%s' "$RANGE")"
+          # Commits touching ONLY TODO.md (the owner's personal file) are excluded from the
+          # changelog; a commit touching TODO.md plus anything else still matches '.' and stays.
+          SUBJECTS="$(git log --format='%s' "$RANGE" -- . ':(exclude)TODO.md')"
           {
             feats="$(printf '%s\n' "$SUBJECTS" | grep -E '^feat(\([^)]*\))?!?:' | sed -E 's/^feat(\([^)]*\))?!?:\s*//' || true)"
             fixes="$(printf '%s\n' "$SUBJECTS" | grep -E '^fix(\([^)]*\))?!?:' | sed -E 's/^fix(\([^)]*\))?!?:\s*//' || true)"
