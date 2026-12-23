@@ -10,14 +10,24 @@ import { SearchComponent } from './search.ts';
 const PAL_2025 = ['## TO READ', '', '- Ikigami Tome 1 ((manga))', ''].join('\n');
 const PAL_2027 = ['## READ', '', '- Tom Sawyer ((biographie)) [[occasion]] [auteur = Marc Aurèle] [auteur = Stendhal] [ended = 2022-12-21]', ''].join('\n');
 
-async function setup() {
-  const m = mocks({ palByYear: { 2025: PAL_2025, 2027: PAL_2027 } });
+async function setup(language?: string) {
+  const m = mocks({ palByYear: { 2025: PAL_2025, 2027: PAL_2027 }, ...(language ? { language } : {}) });
   const items = (await runInInjectionContext(Injector.create({ providers: m.providers as never }), () =>
     searchItemsResolver({} as never, {} as never),
   )) as readonly PalItem[];
   await render(SearchComponent, { providers: m.providers, inputs: { items } });
   return m;
 }
+
+test('search: phone in English renders English (empty message, count plurals)', async () => {
+  await setup('en');
+  expect(screen.getByText('No book to show')).toBeTruthy();
+  const user = userEvent.setup();
+  await user.type(screen.getByTestId('search-field'), 'a'); // matches both titles ("a" in Ikigami and Tom)
+  await waitFor(() => expect(screen.getByText('2 books found')).toBeTruthy());
+  await user.type(screen.getByTestId('search-field'), 'z'); // "az" matches nothing → plural with 0
+  await waitFor(() => expect(screen.getByText('0 books found')).toBeTruthy());
+});
 
 test('search: empty query shows the hints and the centered "Aucun livre à afficher", no rows', async () => {
   await setup();

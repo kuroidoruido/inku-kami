@@ -1,4 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { LocalePort } from '../ports/locale.port.ts';
+import { en } from './generated/en.ts';
 import { type CatalogKey, fr } from './generated/fr.ts';
 import { type PluralCategory, pluralCategory } from './plural-rules.ts';
 
@@ -31,13 +33,23 @@ export interface TranslateParams {
 /** One locale's catalog, as a plain string map (partial for non-fr locales). */
 type Catalog = Record<string, string>;
 
+/**
+ * Resolve the app's locale from the phone's language: a French phone → 'fr', ANY other
+ * language → 'en' (openspec/changes/2026-12-23-english-locale).
+ */
+export function localeForDeviceLanguage(languageCode: string): string {
+  return languageCode.startsWith('fr') ? 'fr' : 'en';
+}
+
 @Injectable()
 export class Translate {
-  /** The generated catalogs, keyed by locale ('fr' is always present). */
-  private readonly catalogs: Record<string, Catalog> = { fr: fr as Catalog };
+  private readonly localePort = inject(LocalePort);
 
-  /** The active locale. Phase 1: locked to 'fr'. */
-  readonly locale = signal('fr');
+  /** The generated catalogs, keyed by locale ('fr' is always present). */
+  private readonly catalogs: Record<string, Catalog> = { fr: fr as Catalog, en: en as Catalog };
+
+  /** The active locale: the phone's language mapped to fr/en (still a signal, so tests can set it). */
+  readonly locale = signal(localeForDeviceLanguage(this.localePort.deviceLanguage()));
 
   /** Translate `key` in the active locale (plural-aware via `params.count`, `{name}` interpolation, fallback fr → raw key). */
   t(key: MessageKey, params: TranslateParams = {}): string {

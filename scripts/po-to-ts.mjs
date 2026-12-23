@@ -70,11 +70,12 @@ export function evalPluralExpr(expr, n) {
     }
     return cond;
   }
+  // C semantics: logical/comparison operators yield 0/1, not JS booleans.
   function parseOr() {
     let v = parseAnd();
     while (peek() === '||') {
       next();
-      v = parseAnd() || v;
+      v = parseAnd() || v ? 1 : 0;
     }
     return v;
   }
@@ -82,7 +83,7 @@ export function evalPluralExpr(expr, n) {
     let v = parseEq();
     while (peek() === '&&') {
       next();
-      v = parseEq() && v;
+      v = parseEq() && v ? 1 : 0;
     }
     return v;
   }
@@ -91,7 +92,7 @@ export function evalPluralExpr(expr, n) {
     while (peek() === '==' || peek() === '!=') {
       const op = next();
       const r = parseRel();
-      v = op === '==' ? v === r : v !== r;
+      v = op === '==' ? Number(v === r) : Number(v !== r);
     }
     return v;
   }
@@ -102,7 +103,7 @@ export function evalPluralExpr(expr, n) {
       if (op === '<' || op === '>' || op === '<=' || op === '>=') {
         next();
         const r = parseAdd();
-        v = op === '<' ? v < r : op === '>' ? v > r : op === '<=' ? v <= r : v >= r;
+        v = op === '<' ? Number(v < r) : op === '>' ? Number(v > r) : op === '<=' ? Number(v <= r) : Number(v >= r);
       } else return v;
     }
   }
@@ -127,7 +128,7 @@ export function evalPluralExpr(expr, n) {
   function parseUnary() {
     if (peek() === '!') {
       next();
-      return !parseUnary();
+      return parseUnary() ? 0 : 1;
     }
     if (peek() === '-') {
       next();

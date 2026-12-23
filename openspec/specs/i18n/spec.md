@@ -56,14 +56,29 @@ The system SHALL resolve `t(key, params)` by looking up the key in the active lo
 - **WHEN** the active locale is not `fr` and a key exists only in `fr`
 - **THEN** the French text is displayed
 
-### Requirement: Phase 1 — locale locked to French, zero visual change
+### Requirement: Locale follows the phone — French → fr, any other language → en
 
-The system SHALL lock `locale` to `'fr'` in phase 1 (no language picker, no `en.po`). 100% of the displayed strings (labels, section titles, placeholders, accessibility labels, error messages, toasts, hints, button labels) SHALL be extracted to `locales/fr.po` and rendered through `Translate`, producing byte-identical French to before.
+The system SHALL resolve the active locale from the phone's language through a domain `LocalePort` (adapter over `expo-localization`): a French phone (`languageCode` starting with `fr`) → locale `fr`; ANY other phone language → locale `en`. The system SHALL ship an English catalog (`locales/en.po`, all keys translated, `Plural-Forms: nplurals=2; plural=(n != 1);`) generated to `src/domain/i18n/generated/en.ts` by `npm run i18n`. With `en` active, a key missing in the English catalog SHALL fall back to French at runtime (existing fallback chain: active locale → fr → raw key). No manual language picker is added in this change. (Phase 1 had locked `locale` to `'fr'` with 100% of the displayed strings extracted to `locales/fr.po`, byte-identical French.)
 
-#### Scenario: App unchanged visually
+#### Scenario: Phone in French shows French
 
-- **WHEN** the app runs after the extraction
-- **THEN** every screen renders exactly the same French text as before the change
+- **WHEN** the phone's language is `fr` (or `fr-FR`, …)
+- **THEN** the app renders French, exactly as in phase 1
+
+#### Scenario: Phone in any other language shows English
+
+- **WHEN** the phone's language is `en`, `de`, `es`, …
+- **THEN** the app renders English (e.g. nav "Settings", "Reading, 3 books", "1 book found" / "0 books found", greeting "Hello, Camille!")
+
+#### Scenario: English key missing falls back to French
+
+- **WHEN** the active locale is `en` and a key has no English translation
+- **THEN** the French text is displayed (runtime fallback, unchanged)
+
+#### Scenario: Tests stay French by default, English on demand
+
+- **WHEN** the test setup provides a fake `LocalePort` returning `'fr'`
+- **THEN** the existing UI tests keep asserting French unchanged; tests providing `'en'` assert English
 
 ### Requirement: Exclusions — commit messages, logs, PAL data, docs stay untranslated
 

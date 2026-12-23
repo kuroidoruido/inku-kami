@@ -8,6 +8,13 @@ test('evalPluralExpr: french app rule (n==1?0:1)', () => {
   expect(evalPluralExpr(expr, 7)).toBe(1);
 });
 
+test('evalPluralExpr: english header (n != 1) yields C-style 0/1 indexes', () => {
+  const { expr } = parsePluralForms('nplurals=2; plural=(n != 1);');
+  expect(evalPluralExpr(expr, 1)).toBe(0); // singular → msgstr[0]
+  expect(evalPluralExpr(expr, 0)).toBe(1);
+  expect(evalPluralExpr(expr, 5)).toBe(1);
+});
+
 test('evalPluralExpr: arabic 6-form rule', () => {
   const expr = 'n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5';
   expect(evalPluralExpr(expr, 0)).toBe(0);

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { Translate } from '../domain/i18n/translate.ts';
+import { makeTranslate } from '../domain/i18n/testing.ts';
 import { CLONE_ERROR_KEYS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath, type TranslateFn } from './repo-config.ts';
 
 // The real translator with the fr catalog: these tests keep asserting French messages.
-const tr = new Translate();
+const tr = makeTranslate();
 const t: TranslateFn = tr.t.bind(tr);
 
 test('normalizeHttpsUrl accepts https only and strips trailing slashes', () => {

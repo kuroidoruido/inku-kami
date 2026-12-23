@@ -1,0 +1,499 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: inku-kami 1.0.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Common, shared across screens.
+msgid "common.close"
+msgstr "Close"
+
+msgid "common.validate"
+msgstr "Validate"
+
+msgid "common.save"
+msgstr "Save"
+
+msgid "common.saving"
+msgstr "Saving…"
+
+msgid "common.year"
+msgstr "Year"
+
+msgid "common.yearPickerLabel"
+msgstr "Year: {value}"
+
+msgid "common.yearEntryLabel"
+msgstr "Year {value}"
+
+msgid "common.yourName"
+msgstr "Your name"
+
+msgid "common.nameRequired"
+msgstr "Name required"
+
+msgid "common.moveError"
+msgstr "The move failed, try again."
+
+# Navigation bar.
+msgid "nav.home"
+msgstr "Home"
+
+msgid "nav.stats"
+msgstr "Stats"
+
+msgid "nav.settings"
+msgstr "Settings"
+
+# Greeting (the domain returns these keys; home renders the line).
+msgid "greeting.morning"
+msgstr "Hello"
+
+msgid "greeting.evening"
+msgstr "Good evening"
+
+# Home.
+msgid "home.greeting"
+msgstr "{greeting}, {name}!"
+
+msgid "home.searchButtonLabel"
+msgstr "search for a book"
+
+msgid "home.section.readingCount"
+msgstr "Reading, {count} books"
+
+msgid "home.section.toReadCount"
+msgstr "To read, {count} books"
+
+msgid "home.seeMore"
+msgstr "See more"
+
+# Search.
+msgid "search.title"
+msgstr "Search"
+
+msgid "search.placeholder"
+msgstr "Search…"
+
+msgid "search.fieldLabel"
+msgstr "Search for a book"
+
+msgid "search.hint.title"
+msgstr "manga — a title containing \"manga\""
+
+msgid "search.hint.type"
+msgstr "((manga)) or [book-type = manga] — the manga type"
+
+msgid "search.hint.boughtState"
+msgstr "[[new]] — bought state: new"
+
+msgid "search.hint.author"
+msgstr "[author = …] — an author"
+
+msgid "search.hint.ended"
+msgstr "[ended = 2022-12-21] — an end date"
+
+msgid "search.empty"
+msgstr "No book to show"
+
+msgid "search.results"
+msgid_plural "search.results"
+msgstr[0] "{count} book found"
+msgstr[1] "{count} books found"
+
+# PAL statuses (home sections, /pal sections, move menu targets).
+msgid "pal.status.READ"
+msgstr "Finished"
+
+msgid "pal.status.ABANDONED"
+msgstr "Abandoned"
+
+msgid "pal.status.READING"
+msgstr "Reading"
+
+msgid "pal.status.TO_READ"
+msgstr "To read"
+
+# /pal full-year view.
+msgid "pal.back"
+msgstr "Back"
+
+msgid "pal.bounds.start"
+msgstr "Start: {date}"
+
+msgid "pal.bounds.end"
+msgstr "End: {date}"
+
+msgid "pal.section.count"
+msgstr "{label}, {count} books"
+
+msgid "pal.add.title"
+msgstr "Add a book"
+
+msgid "pal.add.placeholder"
+msgstr "Title ((type)) [author = …]"
+
+msgid "pal.add.fieldLabel"
+msgstr "The book's line to add, without the dash"
+
+msgid "pal.add.top"
+msgstr "Add to the top of the pile"
+
+msgid "pal.add.bottom"
+msgstr "Add to the bottom of the pile"
+
+msgid "pal.add.error"
+msgstr "The add failed, try again."
+
+msgid "pal.edit.title"
+msgstr "Edit: {title}"
+
+msgid "pal.edit.fieldLabel"
+msgstr "The book's PAL line, without the dash"
+
+msgid "pal.edit.error"
+msgstr "The edit failed, try again."
+
+msgid "pal.row.actionsLabel"
+msgstr "Actions for {title}"
+
+# Item menu (⋮).
+msgid "pal.menu.moveTo"
+msgstr "Move to {label}"
+
+msgid "pal.menu.moveUp"
+msgstr "Move up"
+
+msgid "pal.menu.moveDown"
+msgstr "Move down"
+
+msgid "pal.menu.resetTo"
+msgstr "Move back to {label}"
+
+msgid "pal.menu.copy"
+msgstr "Copy to the clipboard"
+
+msgid "pal.menu.edit"
+msgstr "Edit"
+
+# Settings.
+msgid "settings.profile.title"
+msgstr "Profile"
+
+msgid "settings.profile.namePlaceholder"
+msgstr "e.g. Camille"
+
+msgid "settings.repo.title"
+msgstr "Repository"
+
+msgid "settings.sync"
+msgstr "Sync"
+
+msgid "settings.syncing"
+msgstr "Syncing…"
+
+msgid "settings.lastSync"
+msgstr "Last sync: {date}"
+
+msgid "settings.syncedCommitted"
+msgstr "Synced (commit pushed) — {result}."
+
+msgid "settings.syncedUpToDate"
+msgstr "Synced (up to date) — {result}."
+
+msgid "settings.syncError.network"
+msgstr "Sync failed (network?). Try again."
+
+msgid "settings.about.title"
+msgstr "About"
+
+msgid "settings.about.version"
+msgstr "Version"
+
+msgid "settings.about.versionLabel"
+msgstr "App version"
+
+msgid "settings.versionUnknown"
+msgstr "unknown"
+
+msgid "settings.debug.title"
+msgstr "Developer"
+
+msgid "settings.debug.introspect"
+msgstr "Introspect"
+
+msgid "settings.saved"
+msgstr "Saved."
+
+msgid "settings.saveTagsError"
+msgstr "Failed to save the implicit tags."
+
+msgid "settings.saveColorsError"
+msgstr "Failed to save the colors."
+
+msgid "settings.toast.debugOn"
+msgstr "Developer mode enabled"
+
+msgid "settings.toast.debugOff"
+msgstr "Developer mode disabled"
+
+msgid "settings.implicitTags.title"
+msgstr "Implicit tags"
+
+msgid "settings.implicitTags.valuePlaceholder"
+msgstr "Implicit value"
+
+msgid "settings.implicitTags.switchLabel"
+msgstr "Set an implicit value for {label}"
+
+msgid "settings.implicitTag.source"
+msgstr "source"
+
+msgid "settings.implicitTag.boughtState"
+msgstr "bought state"
+
+msgid "settings.implicitTag.language"
+msgstr "language"
+
+msgid "settings.colors.title"
+msgstr "Colors"
+
+msgid "settings.colors.newEntry"
+msgstr "new"
+
+msgid "settings.colors.colorLabel"
+msgstr "Color — {label} {name}"
+
+msgid "settings.colors.namePlaceholder"
+msgstr "Name — {label}"
+
+msgid "settings.colors.deleteLabel"
+msgstr "Delete — {label} {name}"
+
+msgid "settings.colors.paletteItemLabel"
+msgstr "Color {color}"
+
+msgid "settings.colors.pickerTitle"
+msgstr "Color"
+
+# Color groups (settings "Couleurs" + stats chart sections).
+msgid "colors.group.type"
+msgstr "Type"
+
+msgid "colors.group.source"
+msgstr "Source"
+
+msgid "colors.group.boughtState"
+msgstr "Bought state"
+
+msgid "colors.group.language"
+msgstr "Language"
+
+msgid "colors.add.type"
+msgstr "Add a type"
+
+msgid "colors.add.source"
+msgstr "Add a source"
+
+msgid "colors.add.boughtState"
+msgstr "Add a bought state"
+
+msgid "colors.add.language"
+msgstr "Add a language"
+
+# Repo fields (shared by /init and /settings) and repo errors.
+msgid "repo.url.label"
+msgstr "Repository URL (https only)"
+
+msgid "repo.url.placeholder"
+msgstr "https://github.com/…/mon-second-brain.git"
+
+msgid "repo.url.required"
+msgstr "URL required"
+
+msgid "repo.url.httpsOnly"
+msgstr "HTTPS only"
+
+msgid "repo.username.label"
+msgstr "Forge username"
+
+msgid "repo.username.placeholder"
+msgstr "e.g. camille-dev"
+
+msgid "repo.username.required"
+msgstr "Username required"
+
+msgid "repo.token.label"
+msgstr "Access token (PAT)"
+
+msgid "repo.token.placeholder"
+msgstr "ghp_…"
+
+msgid "repo.token.required"
+msgstr "Token required"
+
+msgid "repo.rootPath.label"
+msgstr "Root path in the repository (optional)"
+
+msgid "repo.rootPath.placeholder"
+msgstr "e.g. inku-kami"
+
+msgid "repo.error.auth"
+msgstr "Authentication failed (check the username and token)."
+
+msgid "repo.error.notFound"
+msgstr "Repository not found (check the URL)."
+
+msgid "repo.error.network"
+msgstr "Server unreachable (check the URL and the connection)."
+
+msgid "repo.error.invalidUrl"
+msgstr "Invalid URL."
+
+msgid "repo.error.internal"
+msgstr "Internal error: {detail} (see the logs [inku-kami:git.*])"
+
+msgid "repo.error.unknownDetail"
+msgstr "unknown"
+
+msgid "error.conflict"
+msgstr "Conflict with the remote repository: resolve it, then try again."
+
+msgid "error.accessDenied"
+msgstr "Access denied (401/403): check the token (a PAT with write access to this repository)."
+
+msgid "error.io"
+msgstr "Local error while writing the files. Try again."
+
+msgid "error.pushFailed"
+msgstr "Failed to push. Try again."
+
+msgid "error.clone.emptyRepo"
+msgstr "no branch received from the server (empty repository?)"
+
+# Onboarding /init.
+msgid "init.title"
+msgstr "Inku Kami"
+
+msgid "init.hint"
+msgstr "Which git repository should hold your reading list?"
+
+msgid "init.stage.connect"
+msgstr "Connecting to the server…"
+
+msgid "init.stage.checkPath"
+msgstr "Checking the path…"
+
+msgid "init.stage.save"
+msgstr "Saving the configuration…"
+
+msgid "init.pathModal.title"
+msgstr "Path not found"
+
+msgid "init.pathModal.text"
+msgstr "The path \"{path}\" does not exist in the repository."
+
+msgid "init.pathModal.create"
+msgstr "Create the path"
+
+msgid "init.pathModal.edit"
+msgstr "Edit the configuration"
+
+# /init/username.
+msgid "username.title"
+msgstr "New repository"
+
+msgid "username.hint"
+msgstr "What should we call you?"
+
+# /stats.
+msgid "stats.counts.read"
+msgstr "finished books"
+
+msgid "stats.counts.abandoned"
+msgstr "abandoned books"
+
+msgid "stats.legend.books"
+msgid_plural "stats.legend.books"
+msgstr[0] "{count} book"
+msgstr[1] "{count} books"
+
+msgid "stats.perYear"
+msgstr "Read per year"
+
+msgid "stats.perMonth"
+msgstr "Per month"
+
+msgid "stats.allYears"
+msgstr "All"
+
+msgid "stats.noType"
+msgstr "(no type)"
+
+msgid "stats.noSource"
+msgstr "(no source)"
+
+msgid "stats.noBoughtState"
+msgstr "(no bought state)"
+
+msgid "stats.noLanguage"
+msgstr "(no language)"
+
+# Month initials (the "Per month" chart labels).
+msgid "month.1"
+msgstr "J"
+
+msgid "month.2"
+msgstr "F"
+
+msgid "month.3"
+msgstr "M"
+
+msgid "month.4"
+msgstr "A"
+
+msgid "month.5"
+msgstr "M"
+
+msgid "month.6"
+msgstr "J"
+
+msgid "month.7"
+msgstr "J"
+
+msgid "month.8"
+msgstr "A"
+
+msgid "month.9"
+msgstr "S"
+
+msgid "month.10"
+msgstr "O"
+
+msgid "month.11"
+msgstr "N"
+
+msgid "month.12"
+msgstr "D"
+
+# /debug.
+msgid "debug.repo"
+msgstr "Repository: {root}"
+
+msgid "debug.commits"
+msgstr "Commits ({count})"
+
+msgid "debug.pending"
+msgstr "------  pending"
+
+msgid "debug.unpushed"
+msgstr "  (local)"
+
+msgid "debug.more"
+msgstr "Show {count} more commits"
+
+msgid "debug.config"
+msgstr "Config"
+
+msgid "debug.configAbsent"
+msgstr "config.json absent"

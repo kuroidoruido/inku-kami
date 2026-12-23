@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { Translate } from '../domain/i18n/translate.ts';
+import { makeTranslate } from '../domain/i18n/testing.ts';
 import type { PalItem, ReadStatus } from '../domain/pal.ts';
 import { fullMenuEntries, type ItemMenuEntry, transitionsMenuEntries } from './pal-menu.ts';
 
 // The real translator with the fr catalog: these UI unit tests keep asserting French labels.
-const tr = new Translate();
+const tr = makeTranslate();
 const t = tr.t.bind(tr);
 
 function item(title: string, status: ReadStatus, line: number): PalItem {

@@ -7,6 +7,7 @@ import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { GitPort } from '../../domain/ports/git.port.ts';
+import { LocalePort } from '../../domain/ports/locale.port.ts';
 import { ToastPort } from '../../domain/ports/toast.port.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
 import { CloneRepo } from '../../domain/workflows/clone-repo.ts';
@@ -44,6 +45,8 @@ export function mocks(overrides?: {
   implicitTags?: Record<string, string>;
   colorTypes?: Record<string, string>;
   lastSyncAt?: Date | null;
+  /** The phone's language for the LocalePort fake (Translate maps fr→fr, anything else→en). Default 'fr'. */
+  language?: string;
 }) {
   // Use-case fakes: the components inject these, never an infrastructure class.
   const cloneRepo = {
@@ -158,6 +161,7 @@ export function mocks(overrides?: {
     { provide: GitPort, useValue: git },
     { provide: ConnectionStorePort, useValue: connection },
     { provide: ClockPort, useValue: { now: () => new Date() } },
+    { provide: LocalePort, useValue: { deviceLanguage: () => overrides?.language ?? 'fr' } },
     { provide: AppInfoPort, useValue: { version: () => '1.2.3' } },
     { provide: Router, useValue: { navigate } },
   ];

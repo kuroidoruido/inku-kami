@@ -34,7 +34,6 @@
 - [x] Feat: better commit naming
 - [x] Feat: Optimize commits
 - [x] Feat: Sync in background on startup
-- [ ] CI: apk signature
 - [x] Feat: Show start/end year date on complete view
 - [x] Fix: Add ended tag when pass to state Read / Abandoned
 - [x] Fix: Add started tag when pass to state Reading
@@ -55,12 +54,14 @@
 - [x] Feat: Can set a color on each book bought state in settings (used on stats)
 - [x] Feat: Can see book type color in home/complete view book list
 - [x] Feat: Can reorder books
-- [ ] Feat(book-add): Can have autocompletion on tags
 - [x] Feat: dev view have raw config.json view
-- [ ] Chore: English translation
+- [x] Chore: English translation
 - [ ] Feat(translate): Can set the app language French/English
+- [ ] Feat(book-add): Can have autocompletion on tags
+- [ ] CI: apk signature
 - [ ] Fix(settings): move save notification just under Save button
 - [ ] Fix(sync): sync on app close / phone sleep does not work
+- [ ] Doc: add to readme some app screenshot
 
 ## Low
 

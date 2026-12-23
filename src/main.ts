@@ -20,6 +20,7 @@ import { ClipboardPort } from './domain/ports/clipboard.port.ts';
 import { ClockPort } from './domain/ports/clock.port.ts';
 import { ConnectionStorePort } from './domain/ports/connection-store.port.ts';
 import { GitPort } from './domain/ports/git.port.ts';
+import { LocalePort } from './domain/ports/locale.port.ts';
 import { RefreshPort } from './domain/ports/refresh.port.ts';
 import { ToastPort } from './domain/ports/toast.port.ts';
 import { AddItem } from './domain/workflows/add-item.ts';
@@ -43,6 +44,7 @@ import { ExpoAppInfoAdapter } from './infrastructure/app-info.adapter.ts';
 import { ExpoClipboardAdapter } from './infrastructure/clipboard.adapter.ts';
 import { SystemClockAdapter } from './infrastructure/clock.adapter.ts';
 import { IsomorphicGitAdapter } from './infrastructure/git/git.adapter.ts';
+import { ExpoLocalizationAdapter } from './infrastructure/locale.adapter.ts';
 import { SecureStoreConnectionAdapter } from './infrastructure/secure-store/connection-store.adapter.ts';
 import { AndroidToastAdapter } from './infrastructure/toast.adapter.ts';
 import { App } from './ui/app.ts';
@@ -68,6 +70,7 @@ const mountOptions = () => ({
     { provide: GitPort, useClass: IsomorphicGitAdapter },
     { provide: ConnectionStorePort, useClass: SecureStoreConnectionAdapter },
     { provide: ClockPort, useClass: SystemClockAdapter },
+    { provide: LocalePort, useClass: ExpoLocalizationAdapter },
     { provide: AppInfoPort, useClass: ExpoAppInfoAdapter },
     { provide: ClipboardPort, useClass: ExpoClipboardAdapter },
     { provide: ToastPort, useClass: AndroidToastAdapter },

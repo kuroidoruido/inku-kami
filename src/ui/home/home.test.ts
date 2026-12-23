@@ -18,6 +18,14 @@ test('home: greets the username resolved on the route', async () => {
   await waitFor(() => expect(screen.getByText(/^(Bonjour|Bonsoir), Camille/)).toBeTruthy());
 });
 
+test('home: phone in English renders the app in English', async () => {
+  const { providers } = mocks({ username: 'Camille', language: 'en' });
+  await render(HomeComponent, { providers, inputs: { username: 'Camille', pal: EMPTY_PAL } });
+
+  await waitFor(() => expect(screen.getByText(/^(Hello|Good evening), Camille!/)).toBeTruthy());
+  expect(screen.getByRole('button', { name: 'search for a book' })).toBeTruthy();
+});
+
 test('home: shows En cours and À lire sections from the current year PAL', async () => {
   const year = new Date().getFullYear();
   const pal = [
