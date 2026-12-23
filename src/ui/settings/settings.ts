@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
@@ -124,6 +124,16 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
             <pressable accessibilityRole="button" class="button" (press)="openDebug()">
               <text class="button-label">{{ t('settings.debug.introspect') }}</text>
             </pressable>
+            @if (commitRemaining(); as r) {
+              <text class="last-sync" testID="commit-countdown">{{ t('settings.debug.commitIn', { time: formatDuration(r) }) }}</text>
+            } @else {
+              <text class="last-sync" testID="commit-countdown">{{ t('settings.debug.noCommitPending') }}</text>
+            }
+            @if (pushRemaining(); as r) {
+              <text class="last-sync" testID="push-countdown">{{ t('settings.debug.pushIn', { time: formatDuration(r) }) }}</text>
+            } @else {
+              <text class="last-sync" testID="push-countdown">{{ t('settings.debug.noPushPending') }}</text>
+            }
           </view>
         }
 
@@ -233,6 +243,34 @@ export class SettingsComponent extends FormPage {
 
   /** Debug mode (the extra section with "Introspecter"), persisted in the secure store. */
   protected readonly debug = signal(false);
+
+  private readonly destroyRef = inject(DestroyRef);
+  /** Ticking clock (1 s) for the debug countdowns: the domain exposes debounce deadlines, the UI computes the remaining time. */
+  protected readonly now = signal(Date.now());
+  private readonly clock = setInterval(() => this.now.set(Date.now()), 1000);
+
+  constructor() {
+    super();
+    this.destroyRef.onDestroy(() => clearInterval(this.clock));
+  }
+
+  /** Remaining ms before the debounced commit / push, null when no timer is pending. */
+  protected readonly commitRemaining = computed(() => {
+    const due = this.scheduler.commitDueAt();
+    return due === null ? null : Math.max(0, due - this.now());
+  });
+  protected readonly pushRemaining = computed(() => {
+    const due = this.scheduler.pushDueAt();
+    return due === null ? null : Math.max(0, due - this.now());
+  });
+
+  /** Countdown text: "42 s" under a minute, else "2 min 05 s". */
+  protected formatDuration(ms: number): string {
+    const total = Math.ceil(ms / 1000);
+    const min = Math.floor(total / 60);
+    const sec = total % 60;
+    return min > 0 ? `${min} min ${String(sec).padStart(2, '0')} s` : `${sec} s`;
+  }
   /** Version-tap counter for the debug-mode toggle: 6 consecutive taps (within 2 s of each other). */
   private tapCount = 0;
   private lastTapAt = 0;

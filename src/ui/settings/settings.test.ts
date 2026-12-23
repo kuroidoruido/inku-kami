@@ -293,3 +293,33 @@ test('settings: in English locale the section renders "General"/"Language" and t
   expect(screen.getByText('English')).toBeTruthy();
   expect(screen.getByText('Français')).toBeTruthy();
 });
+
+test('settings: debug section shows the commit/push countdowns while debounce timers are pending, and hides them when none is pending', async () => {
+  const { connection, scheduler, providers } = mocks();
+  storedConnection(connection);
+  connection.isDebug.mockResolvedValue(true); // debug mode already on
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+  await waitFor(() => expect(screen.getByTestId('debug-section')).toBeTruthy());
+  // Deadlines set AFTER the first render (a write action happens while the section is shown):
+  // the countdowns must appear without waiting for a clock tick.
+  scheduler.commitDueAt.set(Date.now() + 15_000);
+  scheduler.pushDueAt.set(Date.now() + 45_000);
+  await waitFor(() => expect(screen.getByText(/Commit dans \d+ s/)).toBeTruthy());
+  expect(screen.getByText(/Push dans \d+ s/)).toBeTruthy();
+  // When the commit fires, the push deadline appears (and the commit line falls back) — again
+  // without any clock tick.
+  scheduler.commitDueAt.set(null);
+  await waitFor(() => expect(screen.getByText('Pas de commit en attente')).toBeTruthy());
+  expect(screen.getByText(/Push dans/)).toBeTruthy();
+});
+
+test('settings: debug section shows no countdown when no debounce timer is pending (flush cleared the deadlines)', async () => {
+  const { connection, providers } = mocks();
+  storedConnection(connection);
+  connection.isDebug.mockResolvedValue(true);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+  await waitFor(() => expect(screen.getByTestId('debug-section')).toBeTruthy());
+  // No timer pending: the "nothing pending" messages show instead of a countdown.
+  expect(screen.getByText('Pas de commit en attente')).toBeTruthy();
+  expect(screen.getByText('Pas de push en attente')).toBeTruthy();
+});

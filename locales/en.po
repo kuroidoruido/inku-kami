@@ -234,6 +234,18 @@ msgstr "Developer"
 msgid "settings.debug.introspect"
 msgstr "Introspect"
 
+msgid "settings.debug.commitIn"
+msgstr "Commit in {time}"
+
+msgid "settings.debug.pushIn"
+msgstr "Push in {time}"
+
+msgid "settings.debug.noCommitPending"
+msgstr "No pending commit"
+
+msgid "settings.debug.noPushPending"
+msgstr "No pending push"
+
 msgid "settings.saved"
 msgstr "Saved."
 

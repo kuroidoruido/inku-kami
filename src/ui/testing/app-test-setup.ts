@@ -140,6 +140,9 @@ export function mocks(overrides?: {
   const scheduler = {
     record: vi.fn(),
     flush: vi.fn().mockResolvedValue({ ok: true, committed: true, result: 'up-to-date' }),
+    // Debounce deadlines exposed for the /settings debug countdowns (signals, as in WriteScheduler).
+    commitDueAt: signal<number | null>(null),
+    pushDueAt: signal<number | null>(null),
   };
   const navigate = vi.fn();
   const providers = [

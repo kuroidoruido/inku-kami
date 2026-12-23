@@ -211,9 +211,9 @@ Write actions (add/move/reorder a book) write the PAL file **at once** and only 
 message on the `WriteScheduler` (domain/workflows/write-scheduler.ts) — the UI is instant,
 nothing waits for the network:
 
-- the **commit** is debounced **1 min** after the last action: one commit per burst, its
+- the **commit** is debounced **20 s** after the last action: one commit per burst, its
   message being the list of the actions' messages (one line each, commit-message.ts);
-- the **push** is debounced **3 min** after the last commit, decoupled from the commit:
+- the **push** is debounced **1 min** after the last commit, decoupled from the commit:
   unpushed commits can sit locally for a while (offline-first);
 - the **Sync button** (Settings) and the **flush** when the app is hidden/closed/asleep
   (`AppState` in ui/app.ts) or at startup commit NOW (debounce ignored) with the pending

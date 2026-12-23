@@ -39,7 +39,7 @@ src/
 │       ├── sync.test.ts        # Node tests for the Sync use case against a fake GitPort
 │       ├── add-item.ts         # "Ajouter un livre" on /pal: addItemToStatus into the TO READ pile of the shown year, write, then CommitAndSync
 │       ├── commit-and-sync.ts  # commitOnly (stage under the root + commit, no network) + run (commitOnly then pull --rebase + push: the Sync button, flush)
-│       ├── write-scheduler.ts  # local-first: record() debounces the commit 1 min (message = one line per action), push debounced 3 min after the last commit; flush() = commit now + push once (app hide / startup)
+│       ├── write-scheduler.ts  # local-first: record() debounces the commit 20 s (message = one line per action), push debounced 1 min after the last commit; flush() = commit now + push once (app hide / startup)
 │       ├── write-scheduler.test.ts  # Node tests (fake timers) for the debounces and the flush
 │       ├── pal-write.ts        # the shared PAL-file write of the item use cases: palFilePath (rootPath join, null without connection) + editPalFile (read → edit → write → log; a missing file reads as `missingSource` or is 'io'; the commit message stays with the caller — it depends on the edit)
 │       ├── copy-item.ts        # "Copier dans le presse-papier": the item's raw PAL line (no dash) onto the clipboard, no commit

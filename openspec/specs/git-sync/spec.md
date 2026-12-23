@@ -58,11 +58,11 @@ The system SHALL map clone failures by cause: 401/403 → authentication failed,
 
 ### Requirement: Local-first write scheduling
 
-The system SHALL write the PAL file immediately on every write action and only RECORD the action's message; the commit SHALL be debounced 1 minute after the last action (one commit per burst, message = one line per action), and the push SHALL be debounced 3 minutes after the last commit, decoupled from the commit.
+The system SHALL write the PAL file immediately on every write action and only RECORD the action's message; the commit SHALL be debounced 20 seconds after the last action (one commit per burst, message = one line per action), and the push SHALL be debounced 1 minute after the last commit, decoupled from the commit.
 
 #### Scenario: Burst of actions = one commit
 
-- **WHEN** three write actions happen within one minute
+- **WHEN** three write actions happen within 20 seconds
 - **THEN** a single commit is created whose message lists the three action lines
 
 #### Scenario: Offline commits stay local
