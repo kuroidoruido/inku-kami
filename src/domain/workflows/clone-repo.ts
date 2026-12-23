@@ -54,7 +54,8 @@ export class CloneRepo {
         return {
           ok: false,
           error: 'not-found',
-          detail: 'aucune branche reçue du serveur (dépôt vide ?)',
+          // A message key, not French text: the UI resolves it through Translate.
+          detail: 'error.clone.emptyRepo',
         };
       }
       // Manual clone: init + addRemote + fetch, then wire refs/heads/<branch> and HEAD

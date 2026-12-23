@@ -2,6 +2,7 @@ import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
 import type { ConnectionInfo } from '../../domain/connection.ts';
+import { Translate } from '../../domain/i18n/translate.ts';
 import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
@@ -146,7 +147,9 @@ export function mocks(overrides?: {
     { provide: ToastPort, useValue: toast },
     { provide: WriteScheduler, useValue: scheduler },
     // Real use cases over the fake ports: SaveSettings exercises the repoChanged decision,
-    // LoadHome the PAL-year selection and parsing.
+    // LoadHome the PAL-year selection and parsing. Translate is real too (with the fr
+    // catalog), so component tests keep asserting rendered French.
+    Translate,
     SaveSettings,
     LoadHome,
     LoadSearch,

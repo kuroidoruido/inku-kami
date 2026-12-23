@@ -39,6 +39,7 @@
     "@ng-native/testing": "0.33.0",
     "@types/react": "~19.3.0",
     "archunit": "^2.5.5",
+    "pofile": "^1.1.4",
     "typescript": "~6.0.3",
     "vitest": "^5.0.0"
   },
@@ -51,7 +52,8 @@
     "test": "vitest run --project node",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "openspec": "openspec"
+    "openspec": "openspec",
+    "i18n": "node scripts/po-to-ts.mjs"
   },
   "private": true
 }

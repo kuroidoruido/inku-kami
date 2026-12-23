@@ -7,15 +7,16 @@ import { AppState, Keyboard, StatusBar } from '@ng-native/device';
 import { NativeStackOutlet } from '@ng-native/router';
 import { filter, map } from 'rxjs';
 import logoBlack from '../../assets/logo_black.png';
+import { type MessageKey, Translate, type TranslateParams } from '../domain/i18n/translate.ts';
 import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
 import { type NavItem, NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
 
-/** The bottom navigation bar's entries: one per main screen (routes.ts). */
-const NAV_ITEMS: readonly NavItem[] = [
-  { path: '/home', title: 'Home', icon: logoBlack },
-  { path: '/stats', title: 'Stats', glyph: '◔', glyphSize: 28 },
-  { path: '/settings', title: 'Réglages', glyph: '⚙' },
-];
+/** The bottom navigation bar's entry paths, in order, one per main screen (routes.ts). */
+const NAV_PATHS = [
+  { path: '/home', key: 'nav.home', icon: logoBlack },
+  { path: '/stats', key: 'nav.stats', glyph: '◔', glyphSize: 28 },
+  { path: '/settings', key: 'nav.settings', glyph: '⚙' },
+] as const;
 
 /** App shell: a native stack outlet with the navigation bar below it, hidden during onboarding. */
 @Component({
@@ -65,7 +66,15 @@ export class App {
     }
   });
 
-  protected readonly navItems = NAV_ITEMS;
+  private readonly i18n = inject(Translate);
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+
+  /** The bottom navigation bar's entries: one per main screen (routes.ts), titles translated. */
+  protected readonly navItems: readonly NavItem[] = NAV_PATHS.map((n) => ({
+    path: n.path,
+    title: this.t(n.key as MessageKey),
+    ...('icon' in n ? { icon: n.icon } : { glyph: n.glyph as string, ...('glyphSize' in n ? { glyphSize: n.glyphSize } : {}) }),
+  }));
 
   private readonly onOnboarding = toSignal(
     this.router.events.pipe(

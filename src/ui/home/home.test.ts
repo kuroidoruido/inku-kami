@@ -4,11 +4,11 @@ import { greetingAt } from '../../domain/greeting.ts';
 import { EMPTY_PAL, mocks, palItem, resolvePal } from '../testing/app-test-setup.ts';
 import { HomeComponent } from './home.ts';
 
-test('greeting follows the French 18:00 convention', () => {
-  expect(greetingAt(new Date(2026, 5, 10, 9))).toBe('Bonjour');
-  expect(greetingAt(new Date(2026, 5, 10, 17, 59))).toBe('Bonjour');
-  expect(greetingAt(new Date(2026, 5, 10, 18))).toBe('Bonsoir');
-  expect(greetingAt(new Date(2026, 5, 10, 23))).toBe('Bonsoir');
+test('greeting returns message keys (the domain manages only keys; the UI translates)', () => {
+  expect(greetingAt(new Date(2026, 5, 10, 9))).toBe('greeting.morning');
+  expect(greetingAt(new Date(2026, 5, 10, 17, 59))).toBe('greeting.morning');
+  expect(greetingAt(new Date(2026, 5, 10, 18))).toBe('greeting.evening');
+  expect(greetingAt(new Date(2026, 5, 10, 23))).toBe('greeting.evening');
 });
 
 test('home: greets the username resolved on the route', async () => {

@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Modal, Pressable, SafeAreaView, ScrollView, Text, View, VisualEffect } from '@ng-native/components';
-import { LoadStats, type StatsData } from '../../domain/workflows/load-stats.ts';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
+import { LoadStats, NO_LABEL_KEYS, type StatsData } from '../../domain/workflows/load-stats.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateDMY } from '../format-date.ts';
 import { SCROLL_END_PADDING } from '../layout.ts';
@@ -30,26 +31,26 @@ import { DonutComponent } from './donut.component.ts';
           <pressable
             accessibilityRole="button"
             class="year-picker"
-            [accessibilityLabel]="'Année : ' + label()"
+            [accessibilityLabel]="t('common.yearPickerLabel', { value: label() })"
             (press)="menuOpen.set(true)"
           >
             <text class="year">{{ label() }} ▼</text>
           </pressable>
         </view>
         <view class="year-bounds">
-          <text class="year-bound">Début : {{ startLabel() }}</text>
-          <text class="year-bound">Fin : {{ endLabel() }}</text>
+          <text class="year-bound">{{ t('pal.bounds.start', { date: startLabel() }) }}</text>
+          <text class="year-bound">{{ t('pal.bounds.end', { date: endLabel() }) }}</text>
         </view>
 
         <app-divider testID="stats-divider" />
         <view class="section counts" testID="stats-counts-section">
           <view class="count-half" testID="count-read">
-            <text class="count-label">livres finis</text>
+            <text class="count-label">{{ t('stats.counts.read') }}</text>
             <text class="count-number" [style.fontWeight]="700" testID="count-read-number">{{ current()?.readCount ?? 0 }}</text>
           </view>
           <view class="count-bar" testID="count-bar" />
           <view class="count-half" testID="count-abandoned">
-            <text class="count-label">livres abandonnés</text>
+            <text class="count-label">{{ t('stats.counts.abandoned') }}</text>
             <text class="count-number" [style.fontWeight]="400" testID="count-abandoned-number">{{ current()?.abandonedCount ?? 0 }}</text>
           </view>
         </view>
@@ -62,7 +63,7 @@ import { DonutComponent } from './donut.component.ts';
               @for (row of sec.legend; track row.label) {
                 <view class="legend-row" [testID]="'legend-' + row.label">
                   <view class="legend-dot" [style]="{ backgroundColor: row.color }" />
-                  <text class="legend-label">{{ row.label }} ({{ row.pct }}% / {{ row.count }} {{ row.count === 1 ? 'livre' : 'livres' }})</text>
+                  <text class="legend-label">{{ row.label }} ({{ row.pct }}% / {{ t('stats.legend.books', { count: row.count }) }})</text>
                 </view>
               }
             </view>
@@ -71,38 +72,38 @@ import { DonutComponent } from './donut.component.ts';
         @if (current()?.scope === 'all') {
           <app-divider testID="stats-divider" />
           <view class="section" testID="stats-per-year-section">
-            <text class="section-title">Lus par an</text>
+            <text class="section-title">{{ t('stats.perYear') }}</text>
             <app-bar-chart [groups]="yearGroups()" />
           </view>
         } @else {
           <app-divider testID="stats-divider" />
           <view class="section" testID="stats-per-month-section">
-            <text class="section-title">Par mois</text>
+            <text class="section-title">{{ t('stats.perMonth') }}</text>
             <app-bar-chart [groups]="monthGroups()" [hideZero]="true" />
           </view>
         }
       </scroll-view>
 
       <modal [visible]="menuOpen()" transparent animationType="fade" (requestClose)="menuOpen.set(false)">
-        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="menuOpen.set(false)">
+        <pressable class="backdrop" accessibilityRole="button" [accessibilityLabel]="t('common.close')" (press)="menuOpen.set(false)">
           <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
         </pressable>
         <view class="menu-card">
-          <text class="menu-title">Année</text>
+          <text class="menu-title">{{ t('common.year') }}</text>
           <pressable
             accessibilityRole="button"
             class="menu-item"
-            accessibilityLabel="Toutes"
+            [accessibilityLabel]="t('stats.allYears')"
             [accessibilityState]="{ selected: current()?.scope === 'all' }"
             (press)="select('all')"
           >
-            <text class="menu-item-label">Toutes</text>
+            <text class="menu-item-label">{{ t('stats.allYears') }}</text>
           </pressable>
           @for (y of years(); track y) {
             <pressable
               accessibilityRole="button"
               class="menu-item"
-              [accessibilityLabel]="'Année ' + y"
+              [accessibilityLabel]="t('common.yearEntryLabel', { value: y })"
               [accessibilityState]="{ selected: current()?.scope === y }"
               (press)="select(y)"
             >
@@ -148,6 +149,9 @@ import { DonutComponent } from './donut.component.ts';
   `,
 })
 export class StatsComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
   private readonly loadStats = inject(LoadStats);
   /** Template alias for the shared scroll end padding. */
   protected readonly SCROLL_END_PADDING = SCROLL_END_PADDING;
@@ -182,8 +186,13 @@ export class StatsComponent {
   /** Whether the year dropdown (modal) is open. */
   protected readonly menuOpen = signal(false);
 
-  /** The picker's label: the year, or "Toutes" in all-mode. */
-  protected readonly label = computed(() => (this.current()?.scope === 'all' ? 'Toutes' : `${this.current()?.scope ?? ''}`));
+  /** The picker's label: the year, or the translated "all years" in all-mode. */
+  protected readonly label = computed(() => (this.current()?.scope === 'all' ? this.t('stats.allYears') : `${this.current()?.scope ?? ''}`));
+
+  /** A slice label that is a "(sans …)" message key is translated; real tag values pass through. */
+  private displayLabel(label: string): string {
+    return NO_LABEL_KEYS.has(label) ? this.t(label as MessageKey) : label;
+  }
 
   /** The shown range's start, "dd/MM/yyyy" (min startOfYear in all-mode). */
   protected readonly startLabel = computed(() => {
@@ -206,10 +215,18 @@ export class StatsComponent {
     const c = this.current();
     if (!c) return [];
     const groups: { title: string; testID: string; rows: { label: string; count: number; color: string }[] }[] = [
-      { title: 'Type', testID: 'stats-type-section', rows: c.types.map((t) => ({ label: t.type, count: t.count, color: t.color })) },
-      { title: 'Source', testID: 'stats-source-section', rows: c.sources },
-      { title: "État d'achat", testID: 'stats-bought-state-section', rows: c.boughtStates },
-      { title: 'Langue', testID: 'stats-language-section', rows: c.languages },
+      {
+        title: this.t('colors.group.type'),
+        testID: 'stats-type-section',
+        rows: c.types.map((t) => ({ label: this.displayLabel(t.type), count: t.count, color: t.color })),
+      },
+      { title: this.t('colors.group.source'), testID: 'stats-source-section', rows: c.sources.map((r) => ({ ...r, label: this.displayLabel(r.label) })) },
+      {
+        title: this.t('colors.group.boughtState'),
+        testID: 'stats-bought-state-section',
+        rows: c.boughtStates.map((r) => ({ ...r, label: this.displayLabel(r.label) })),
+      },
+      { title: this.t('colors.group.language'), testID: 'stats-language-section', rows: c.languages.map((r) => ({ ...r, label: this.displayLabel(r.label) })) },
     ];
     return groups.map((g) => ({
       ...g,
@@ -229,11 +246,11 @@ export class StatsComponent {
     (this.current()?.perYear ?? []).map((y) => ({ key: `${y.year}`, label: `${y.year}`, read: y.read, abandoned: y.abandoned })),
   );
 
-  /** "Par mois" (year mode): one bar group per month of `perMonth`, labeled with the French initial. */
+  /** "Par mois" (year mode): one bar group per month of `perMonth`, labeled with the month's message key resolved through Translate. */
   protected readonly monthGroups = computed(() =>
     (this.current()?.perMonth ?? []).map((m) => ({
       key: `${m.year}-${String(m.month).padStart(2, '0')}`,
-      label: m.label,
+      label: this.t(m.label as MessageKey),
       read: m.read,
       abandoned: m.abandoned,
     })),

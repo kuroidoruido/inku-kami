@@ -1,11 +1,15 @@
 import type { CloneError, CloneFailure, InitError } from '../domain/errors.ts';
+import type { MessageKey, TranslateParams } from '../domain/i18n/translate.ts';
 
-/** User-facing messages for clone failures (shared with the Settings screen). */
-export const CLONE_ERRORS: Record<Exclude<CloneError, 'internal'>, string> = {
-  auth: "Authentification échouée (vérifiez l'identifiant et le token).",
-  'not-found': "Dépôt introuvable (vérifiez l'URL).",
-  network: "Serveur injoignable (vérifiez l'URL et la connexion).",
-  'invalid-url': 'URL invalide.',
+/** The translator used to resolve the error message keys (the component's Translate.t). */
+export type TranslateFn = (key: MessageKey, params?: TranslateParams) => string;
+
+/** Message KEY of each clone failure's user-facing message (shared with the Settings screen). */
+export const CLONE_ERROR_KEYS: Record<Exclude<CloneError, 'internal'>, MessageKey> = {
+  auth: 'repo.error.auth',
+  'not-found': 'repo.error.notFound',
+  network: 'repo.error.network',
+  'invalid-url': 'repo.error.invalidUrl',
 };
 
 /** Normalise a repo URL: strips a trailing slash; '' when not https. */
@@ -24,24 +28,30 @@ export function normalizeRootPath(raw: string): string {
   return raw.trim().replace(/^\/+|\/+$/g, '');
 }
 
-/** Map a clone failure to its user-facing message (shared by /init and /settings). */
-export function cloneErrorMessage(outcome: CloneFailure): string {
+/**
+ * Map a clone failure to its user-facing message (shared by /init and /settings). A `detail`
+ * that is a message key (e.g. the domain's `error.clone.emptyRepo`) is translated; any other
+ * detail (technical, from an internal error) passes through unchanged.
+ */
+export function cloneErrorMessage(outcome: CloneFailure, t: TranslateFn): string {
   if (outcome.error === 'internal') {
-    return `Erreur interne : ${outcome.detail ?? 'inconnue'} (voir les logs [inku-kami:git.*])`;
+    const detail = outcome.detail ? t(outcome.detail as MessageKey) : t('repo.error.unknownDetail');
+    return t('repo.error.internal', { detail });
   }
-  return CLONE_ERRORS[outcome.error] + (outcome.detail ? ` (${outcome.detail})` : '');
+  const base = t(CLONE_ERROR_KEYS[outcome.error]);
+  return outcome.detail ? `${base} (${t(outcome.detail as MessageKey)})` : base;
 }
 
 /** Map an initUsername failure to its user-facing message (shared by /settings and /init/username). */
-export function initErrorMessage(error: InitError): string {
+export function initErrorMessage(error: InitError, t: TranslateFn): string {
   switch (error) {
     case 'conflict':
-      return 'Conflit avec le dépôt distant : résolvez-le puis réessayez.';
+      return t('error.conflict');
     case 'auth':
-      return "Accès refusé (401/403) : vérifiez le token (PAT avec droits d'écriture sur ce dépôt).";
+      return t('error.accessDenied');
     case 'io':
-      return "Erreur locale lors de l'écriture des fichiers. Réessayez.";
+      return t('error.io');
     case 'push-failed':
-      return "Échec de l'envoi (push). Réessayez.";
+      return t('error.pushFailed');
   }
 }

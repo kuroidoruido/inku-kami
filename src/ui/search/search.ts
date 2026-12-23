@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import type { PalItem } from '../../domain/pal.ts';
 import { searchItems, type TextRange } from '../../domain/search.ts';
 import { LoadHome } from '../../domain/workflows/load-home.ts';
@@ -23,26 +24,26 @@ import { itemBarColor, palDatesLine, palMetaLine } from '../pal-meta.ts';
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
       <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: SCROLL_END_PADDING }">
-        <text class="title">Search</text>
+        <text class="title">{{ t('search.title') }}</text>
         <text-input
           class="search-field"
           testID="search-field"
-          placeholder="Rechercher…"
-          accessibilityLabel="Rechercher un livre"
+          [placeholder]="t('search.placeholder')"
+          [accessibilityLabel]="t('search.fieldLabel')"
           [value]="query()"
           (changeText)="query.set($event)"
         />
         <view class="hints">
-          <text class="hint">manga — un titre contenant « manga »</text>
-          <text class="hint">((manga)) ou [book-type = manga] — le type manga</text>
-          <text class="hint">[[neuf]] — état d'achat neuf</text>
-          <text class="hint">[auteur = …] — un auteur</text>
-          <text class="hint">[ended = 2022-12-21] — une date de fin</text>
+          <text class="hint">{{ t('search.hint.title') }}</text>
+          <text class="hint">{{ t('search.hint.type') }}</text>
+          <text class="hint">{{ t('search.hint.boughtState') }}</text>
+          <text class="hint">{{ t('search.hint.author') }}</text>
+          <text class="hint">{{ t('search.hint.ended') }}</text>
         </view>
         @if (query().trim() === '') {
-          <text class="empty" testID="search-empty">Aucun livre à afficher</text>
+          <text class="empty" testID="search-empty">{{ t('search.empty') }}</text>
         } @else {
-          <text class="count" testID="search-count">{{ rows().length }} {{ rows().length === 1 ? 'livre trouvé' : 'livres trouvés' }}</text>
+          <text class="count" testID="search-count">{{ t('search.results', { count: rows().length }) }}</text>
           @for (row of rows(); track row.result.item.origin.file + ':' + row.result.item.origin.line) {
             <app-pal-item-row
               [item]="row.result.item"
@@ -74,6 +75,9 @@ import { itemBarColor, palDatesLine, palMetaLine } from '../pal-meta.ts';
   `,
 })
 export class SearchComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
   private readonly loadSearch = inject(LoadSearch);
   private readonly loadHome = inject(LoadHome);
   private readonly palData = inject(PalDataStore);

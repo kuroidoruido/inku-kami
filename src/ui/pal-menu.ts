@@ -1,7 +1,11 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { Modal, Pressable, Text, View, VisualEffect } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../domain/i18n/translate.ts';
 import { type PalItem, type ReadStatus, STATUS_TRANSITIONS } from '../domain/pal.ts';
-import { STATUS_LABEL } from './pal-status.ts';
+import { STATUS_KEY } from './pal-status.ts';
+
+/** The translator handed to the pure menu-entry builders (the component's Translate.t). */
+export type TranslateFn = (key: MessageKey, params?: TranslateParams) => string;
 
 /** One entry of a book's ⋮ menu: a move action, the copy action, the edit action, or a separator. */
 export type ItemMenuEntry =
@@ -15,11 +19,11 @@ export type ItemMenuEntry =
  * (STATUS_TRANSITIONS), each landing at the END of the target section (position 'bottom').
  * Pure: the entry list depends on the item's status only.
  */
-export function transitionsMenuEntries(item: PalItem): ItemMenuEntry[] {
+export function transitionsMenuEntries(item: PalItem, t: TranslateFn): ItemMenuEntry[] {
   return STATUS_TRANSITIONS[item.status].map(
     (target): ItemMenuEntry => ({
       kind: 'item',
-      label: `Déplacer vers ${STATUS_LABEL[target]}`,
+      label: t('pal.menu.moveTo', { label: t(STATUS_KEY[target]) }),
       target,
       position: 'bottom',
     }),
@@ -37,23 +41,23 @@ export function transitionsMenuEntries(item: PalItem): ItemMenuEntry[] {
  * modal. Groups are separated by one horizontal trait, and empty groups vanish with their
  * trait: never a trait at the start/end or two in a row. Pure.
  */
-export function fullMenuEntries(item: PalItem, siblings: PalItem[]): ItemMenuEntry[] {
+export function fullMenuEntries(item: PalItem, siblings: PalItem[], t: TranslateFn): ItemMenuEntry[] {
   const idx = siblings.findIndex((i) => i.origin.file === item.origin.file && i.origin.line === item.origin.line);
   const positionGroup: ItemMenuEntry[] = [];
-  if (idx > 0) positionGroup.push({ kind: 'item', label: 'Déplacer vers le haut', target: item.status, position: 'top' });
+  if (idx > 0) positionGroup.push({ kind: 'item', label: t('pal.menu.moveUp'), target: item.status, position: 'top' });
   if (idx >= 0 && idx < siblings.length - 1) {
-    positionGroup.push({ kind: 'item', label: 'Déplacer vers le bas', target: item.status, position: 'bottom' });
+    positionGroup.push({ kind: 'item', label: t('pal.menu.moveDown'), target: item.status, position: 'bottom' });
   }
-  const transitionGroup: ItemMenuEntry[] = transitionsMenuEntries(item);
+  const transitionGroup: ItemMenuEntry[] = transitionsMenuEntries(item, t);
   const resetGroup: ItemMenuEntry[] =
     item.status === 'READ' || item.status === 'ABANDONED'
       ? [
-          { kind: 'item', label: 'Remettre à En cours', target: 'READING', position: 'top' },
-          { kind: 'item', label: 'Remettre à À lire', target: 'TO_READ', position: 'top' },
+          { kind: 'item', label: t('pal.menu.resetTo', { label: t(STATUS_KEY.READING) }), target: 'READING', position: 'top' },
+          { kind: 'item', label: t('pal.menu.resetTo', { label: t(STATUS_KEY.TO_READ) }), target: 'TO_READ', position: 'top' },
         ]
       : [];
-  const copyGroup: ItemMenuEntry[] = [{ kind: 'copy', label: 'Copier dans le presse-papier' }];
-  const editGroup: ItemMenuEntry[] = [{ kind: 'edit', label: 'Modifier' }];
+  const copyGroup: ItemMenuEntry[] = [{ kind: 'copy', label: t('pal.menu.copy') }];
+  const editGroup: ItemMenuEntry[] = [{ kind: 'edit', label: t('pal.menu.edit') }];
   const entries: ItemMenuEntry[] = [];
   for (const group of [positionGroup, transitionGroup, resetGroup, copyGroup, editGroup].filter((g) => g.length > 0)) {
     if (entries.length > 0) entries.push({ kind: 'sep' });
@@ -77,7 +81,7 @@ export function fullMenuEntries(item: PalItem, siblings: PalItem[]): ItemMenuEnt
   styleUrls: ['styles/backdrop.css'],
   template: `
     <modal [visible]="item() !== null" transparent animationType="fade" (requestClose)="dismissed.emit()">
-      <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="dismissed.emit()">
+      <pressable class="backdrop" accessibilityRole="button" [accessibilityLabel]="t('common.close')" (press)="dismissed.emit()">
         <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
       </pressable>
       @if (item(); as item) {
@@ -110,6 +114,10 @@ export function fullMenuEntries(item: PalItem, siblings: PalItem[]): ItemMenuEnt
   `,
 })
 export class ItemMenuComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the shared Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+
   /** The item whose menu is open, null when closed (drives the modal's visibility). */
   readonly item = input<PalItem | null>(null);
   /** The menu entries, computed by the parent from the item (transitionsMenuEntries / fullMenuEntries). */

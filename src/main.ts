@@ -14,6 +14,7 @@ import { AppRegistry, Image, Platform, processColor } from 'react-native';
 // Loads the native RNSVG module so its view managers (RCTRNSVGSvgView… on Android) register —
 // required for the <svg>/<circle> elements used by the stats donut.
 import 'react-native-svg';
+import { Translate } from './domain/i18n/translate.ts';
 import { AppInfoPort } from './domain/ports/app-info.port.ts';
 import { ClipboardPort } from './domain/ports/clipboard.port.ts';
 import { ClockPort } from './domain/ports/clock.port.ts';
@@ -71,6 +72,7 @@ const mountOptions = () => ({
     { provide: ClipboardPort, useClass: ExpoClipboardAdapter },
     { provide: ToastPort, useClass: AndroidToastAdapter },
     // Domain use cases.
+    Translate,
     AddItem,
     CloneRepo,
     CopyItem,

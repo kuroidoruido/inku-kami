@@ -1,6 +1,7 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { ScrollView, Text, View } from '@ng-native/components';
 import { COLOR_PALETTE } from '../../domain/colors.ts';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import { type BarGroup, barHeightPct, maxBarCount } from './bar-chart.ts';
 
 /** Finished-bar color: the blue at the bottom-left of the Settings color picker (2nd row, 1st). */
@@ -68,11 +69,11 @@ const LABEL_MARGIN = 8;
     <view class="legend">
       <view class="legend-row">
         <view class="legend-dot" [style]="{ backgroundColor: READ_COLOR }" />
-        <text class="legend-label">livres finis</text>
+        <text class="legend-label">{{ t('stats.counts.read') }}</text>
       </view>
       <view class="legend-row">
         <view class="legend-dot" [style]="{ backgroundColor: ABANDONED_COLOR }" />
-        <text class="legend-label">livres abandonnés</text>
+        <text class="legend-label">{{ t('stats.counts.abandoned') }}</text>
       </view>
     </view>
   `,
@@ -103,6 +104,10 @@ const LABEL_MARGIN = 8;
   `,
 })
 export class BarChartComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+
   /** The bar groups, in display order ("Lus par an": one per year; "Par mois": one per month). */
   readonly groups = input.required<readonly BarGroup[]>();
   /** When true, a 0-count bar is hidden together with its count (the group label stays). */

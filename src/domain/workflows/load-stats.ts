@@ -5,13 +5,16 @@ import { GitPort } from '../ports/git.port.ts';
 import { LoadHome } from './load-home.ts';
 
 /** The type under which books without a `((type))` are grouped — grey slice. */
-export const NO_TYPE = '(sans type)';
+// The "(sans …)" group labels are message KEYS (the domain manages only keys; /stats resolves them).
+export const NO_TYPE = 'stats.noType';
 /** The source under which books with neither a source tag nor an implicit source are grouped. */
-export const NO_SOURCE = '(sans source)';
+export const NO_SOURCE = 'stats.noSource';
 /** The bought-state under which books with neither a state tag nor an implicit one are grouped. */
-export const NO_BOUGHT_STATE = "(sans état d'achat)";
+export const NO_BOUGHT_STATE = 'stats.noBoughtState';
 /** The language under which books with neither a language tag nor an implicit one are grouped. */
-export const NO_LANGUAGE = '(sans langue)';
+export const NO_LANGUAGE = 'stats.noLanguage';
+/** Every "(sans …)" label key, so the UI can tell them apart from real tag values. */
+export const NO_LABEL_KEYS: ReadonlySet<string> = new Set([NO_TYPE, NO_SOURCE, NO_BOUGHT_STATE, NO_LANGUAGE]);
 
 /** The statuses counted in the stats: the "terminated" books only (READ + ABANDONED). */
 const TERMINATED: readonly ('READ' | 'ABANDONED')[] = ['READ', 'ABANDONED'];
@@ -54,8 +57,10 @@ export interface MonthCount {
   readonly abandoned: number;
 }
 
-/** French initials of the month names, index = month - 1. */
-export const MONTH_INITIALS: readonly string[] = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+/** The "Par mois" chart labels are message KEYS (`month.1`…`month.12`): the UI resolves them through Translate. */
+export function monthLabelKey(month: number): string {
+  return `month.${month}`;
+}
 
 /** A calendar month reference. */
 export interface MonthRef {
@@ -251,7 +256,7 @@ export class LoadStats {
       }
       for (const m of months) {
         const bucket = buckets.get(`${m.year}-${String(m.month).padStart(2, '0')}`) ?? { read: 0, abandoned: 0 };
-        perMonth.push({ year: m.year, month: m.month, label: MONTH_INITIALS[m.month - 1], read: bucket.read, abandoned: bucket.abandoned });
+        perMonth.push({ year: m.year, month: m.month, label: monthLabelKey(m.month), read: bucket.read, abandoned: bucket.abandoned });
       }
     }
     return {

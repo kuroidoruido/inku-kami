@@ -1,5 +1,6 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Pressable, SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import type { CommitLine, IntrospectResult } from '../../domain/workflows/introspect.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateTime } from '../format-date.ts';
@@ -25,15 +26,15 @@ const COMMITS_PAGE = 10;
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
       <scroll-view class="body">
-        <text class="title">Dépôt : {{ tree().root }}</text>
+        <text class="title">{{ t('debug.repo', { root: tree().root }) }}</text>
         @for (line of tree().lines; track $index) {
           <text class="tree-line">{{ line }}</text>
         }
         <app-divider />
-        <text class="section-title">Commits ({{ tree().commits.length }})</text>
+        <text class="section-title">{{ t('debug.commits', { count: tree().commits.length }) }}</text>
         @if (tree().pendingMessages.length > 0) {
           <view class="commit">
-            <text class="commit-head commit-pending">------  pending</text>
+            <text class="commit-head commit-pending">{{ t('debug.pending') }}</text>
             @for (line of tree().pendingMessages; track $index) {
               <text class="commit-msg commit-pending">{{ line }}</text>
             }
@@ -41,7 +42,7 @@ const COMMITS_PAGE = 10;
         }
         @for (c of visibleCommits(); track c.hash + c.message) {
           <view class="commit">
-            <text class="commit-head" [class.commit-head-unpushed]="!c.pushed">{{ c.hash }}  {{ formatAt(c.at) }}{{ c.pushed ? '' : '  (local)' }}</text>
+            <text class="commit-head" [class.commit-head-unpushed]="!c.pushed">{{ c.hash }}  {{ formatAt(c.at) }}{{ c.pushed ? '' : t('debug.unpushed') }}</text>
             @for (line of messageLines(c); track $index) {
               <text class="commit-msg">{{ line }}</text>
             }
@@ -49,15 +50,15 @@ const COMMITS_PAGE = 10;
         }
         @if (hasMoreCommits()) {
           <pressable accessibilityRole="button" class="more-button" (press)="showMoreCommits()">
-            <text class="more-label">Voir 10 commits de plus</text>
+            <text class="more-label">{{ t('debug.more', { count: COMMITS_PAGE }) }}</text>
           </pressable>
         }
         <app-divider />
-        <text class="section-title">Config</text>
+        <text class="section-title">{{ t('debug.config') }}</text>
         @if (tree().config !== null) {
           <text class="config-raw" testID="debug-config">{{ tree().config }}</text>
         } @else {
-          <text class="tree-line">config.json absent</text>
+          <text class="tree-line">{{ t('debug.configAbsent') }}</text>
         }
       </scroll-view>
     </safe-area-view>
@@ -81,6 +82,12 @@ const COMMITS_PAGE = 10;
   `,
 })
 export class DebugComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+  /** Template alias for the commits page size (used by the "more" button's label). */
+  protected readonly COMMITS_PAGE = COMMITS_PAGE;
+
   /** Resolved by `debugTreeResolver` on the /debug route (routes.ts). */
   protected readonly tree = input.required<IntrospectResult>();
 

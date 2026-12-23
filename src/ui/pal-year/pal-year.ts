@@ -5,6 +5,7 @@ import { NativeGesture } from '@ng-native/components/gestures';
 import { WorkletStyle } from '@ng-native/components/reanimated';
 import { Keyboard, Screen } from '@ng-native/device';
 import { Gesture } from 'react-native-gesture-handler';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import type { PalItem, ReadStatus } from '../../domain/pal.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
 import { CopyItem } from '../../domain/workflows/copy-item.ts';
@@ -32,7 +33,7 @@ import { PalItemRowComponent } from '../pal-item-row.ts';
 import { applyLocalAdd, applyLocalMoveAt } from '../pal-local.ts';
 import { fullMenuEntries, ItemMenuComponent } from '../pal-menu.ts';
 import { itemBarColor, palDatesLine, palMetaLine } from '../pal-meta.ts';
-import { STATUS_LABEL } from '../pal-status.ts';
+import { STATUS_KEY } from '../pal-status.ts';
 import { type AddBookSubmit, PalAddFormComponent } from './pal-add-form.ts';
 import { PalEditModalComponent } from './pal-edit-modal.ts';
 
@@ -97,24 +98,24 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
         (layout)="onScrollViewLayout($event)"
       >
         <view class="topbar">
-          <pressable accessibilityRole="button" accessibilityLabel="Retour" class="back-button" (press)="goBack()">
+          <pressable accessibilityRole="button" [accessibilityLabel]="t('pal.back')" class="back-button" (press)="goBack()">
             <text class="back-arrow">←</text>
           </pressable>
           <pressable
             accessibilityRole="button"
             class="year-picker"
-            [accessibilityLabel]="'Année : ' + current()?.year"
+            [accessibilityLabel]="t('common.yearPickerLabel', { value: current()?.year ?? '' })"
             (press)="menuOpen.set(true)"
           >
             <text class="year">{{ current()?.year }} ▼</text>
           </pressable>
         </view>
         @if (menu.moveError()) {
-          <text class="error" testID="move-error">Le déplacement a échoué, réessaie.</text>
+          <text class="error" testID="move-error">{{ t('common.moveError') }}</text>
         }
         <view class="year-bounds">
-          <text class="year-bound">Début : {{ startOfYearLabel() }}</text>
-          <text class="year-bound">Fin : {{ endOfYearLabel() }}</text>
+          <text class="year-bound">{{ t('pal.bounds.start', { date: startOfYearLabel() }) }}</text>
+          <text class="year-bound">{{ t('pal.bounds.end', { date: endOfYearLabel() }) }}</text>
         </view>
         @for (section of sections(); track section.status) {
           @if (!$first) {
@@ -124,7 +125,7 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
             <pressable
               accessibilityRole="button"
               class="section-header"
-              [accessibilityLabel]="section.label + ', ' + section.items.length + ' livres'"
+              [accessibilityLabel]="t('pal.section.count', { label: section.label, count: section.items.length })"
               [accessibilityState]="{ expanded: !isCollapsed(section.status) }"
               (press)="toggle(section.status)"
             >
@@ -165,16 +166,16 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
       </scroll-view>
 
       <modal [visible]="menuOpen()" transparent animationType="fade" (requestClose)="menuOpen.set(false)">
-        <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="menuOpen.set(false)">
+        <pressable class="backdrop" accessibilityRole="button" [accessibilityLabel]="t('common.close')" (press)="menuOpen.set(false)">
           <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
         </pressable>
         <view class="menu-card">
-          <text class="menu-title">Année</text>
+          <text class="menu-title">{{ t('common.year') }}</text>
           @for (y of years(); track y) {
             <pressable
               accessibilityRole="button"
               class="menu-item"
-              [accessibilityLabel]="'Année ' + y"
+              [accessibilityLabel]="t('common.yearEntryLabel', { value: y })"
               [accessibilityState]="{ selected: current()?.year === '' + y }"
               (press)="selectYear(y)"
             >
@@ -226,6 +227,11 @@ function defaultCollapsed(pal: PalData): ReadonlySet<ReadStatus> {
   `,
 })
 export class PalYearComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+  /** Template alias for the status message keys. */
+  protected readonly STATUS_KEY = STATUS_KEY;
   private readonly router = inject(Router);
   private readonly loadHome = inject(LoadHome);
   /** Template alias for the shared scroll end padding. */
@@ -481,7 +487,7 @@ export class PalYearComponent {
     };
     return SECTIONS.filter((s) => byStatus[s].length > 0).map((s) => ({
       status: s,
-      label: STATUS_LABEL[s],
+      label: this.t(STATUS_KEY[s]),
       items: byStatus[s],
     }));
   });
@@ -570,7 +576,7 @@ export class PalYearComponent {
    */
   protected readonly menu = useItemMenu(this.moveItem, {
     current: this.current,
-    entries: (item) => fullMenuEntries(item, this.sections().find((s) => s.status === item.status)?.items ?? []),
+    entries: (item) => fullMenuEntries(item, this.sections().find((s) => s.status === item.status)?.items ?? [], this.t),
     reload: (pal) => this.loadHome.palFor(Number(pal.year)),
     onAction: (entry, item) => {
       if (entry.kind === 'copy') void this.copyLine(item);

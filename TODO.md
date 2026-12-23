@@ -55,30 +55,33 @@
 - [x] Feat: Can set a color on each book bought state in settings (used on stats)
 - [x] Feat: Can see book type color in home/complete view book list
 - [x] Feat: Can reorder books
-- [ ] Feat: Can have autocompletion on tags
+- [ ] Feat(book-add): Can have autocompletion on tags
 - [x] Feat: dev view have raw config.json view
 - [ ] Chore: English translation
+- [ ] Feat(translate): Can set the app language French/English
+- [ ] Fix(settings): move save notification just under Save button
+- [ ] Fix(sync): sync on app close / phone sleep does not work
 
 ## Low
 
+- [ ] Feat(book-add):
 - [ ] Feat(search): Can select sort criteria
 - [ ] Feat(search): Can see the year from which the book come from
-- [ ] Feat: File validation with errors / warnings
-- [ ] Feat: Can set startOfYear and endOfYear
-- [ ] Feat: Prefix all commit messages
-- [ ] Feat: Can set default startOfYear and endOfYear in settings
-- [ ] Feat: update notification (based on Github release)
+- [ ] Feat(parser): File validation with errors / warnings
+- [ ] Feat(settings): Can set startOfYear and endOfYear
+- [ ] Feat(sync): Prefix all commit messages
+- [ ] Feat(settings): Can set default startOfYear and endOfYear in settings
+- [ ] Feat(update): update notification (based on Github release)
 - [ ] CI: Make it works with [Komi Store](https://github.com/komi-store/komi-store)
-- [ ] Feat: Can see the app in light/dark/system
-- [ ] Feat: Can see the app in French/English
-- [ ] Feat: Detect series
-- [ ] Feat: Can init a new year from the app
-- [ ] Feat: uniformiser le style de tous les icônes
-- [ ] Feat: changelog in app
+- [ ] Feat(settings): Can see the app in light/dark/system
+- [ ] Feat(series): Detect series
+- [ ] Feat(setup): Can init a new year from the app
+- [ ] Feat(style): uniformize all icons style
+- [ ] Feat(update): changelog in app
 - [ ] CI: v1.0.0
 
 ## Lowest
 
-- [ ] Feat: "Order game" (put 2 books on screen, decide your preference, make comparison up to reading stack is sorted)
-- [ ] Feat: Can write the .md files in French or English (specifying the language in the fontmatter section)
-- [ ] Feat: Can use the app without git remote (skip config on startup, configure it later on empty directory or empty repo later)
+- [ ] Feat(gamification): "Order game" (put 2 books on screen, decide your preference, make comparison up to reading stack is sorted)
+- [ ] Feat(translate): Can write the .md files in French or English (specifying the language in the fontmatter section)
+- [ ] Feat(offline): Can use the app without git remote (skip config on startup, configure it later on empty directory or empty repo later)

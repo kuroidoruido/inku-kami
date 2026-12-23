@@ -227,9 +227,9 @@ test('statsFor: source / bought-state / language distributions — effective val
 test('statsFor: no tag and no implicit value → grey "(sans …)" slice', async () => {
   const { stats } = make({ 'books/2026.md': '## READ\n\n- Livre A ((roman))\n' }, {});
   const data = await stats.statsFor(2026);
-  expect(data.sources).toEqual([{ label: '(sans source)', count: 1, color: GREY }]);
-  expect(data.boughtStates).toEqual([{ label: "(sans état d'achat)", count: 1, color: GREY }]);
-  expect(data.languages).toEqual([{ label: '(sans langue)', count: 1, color: GREY }]);
+  expect(data.sources).toEqual([{ label: 'stats.noSource', count: 1, color: GREY }]);
+  expect(data.boughtStates).toEqual([{ label: 'stats.noBoughtState', count: 1, color: GREY }]);
+  expect(data.languages).toEqual([{ label: 'stats.noLanguage', count: 1, color: GREY }]);
 });
 
 test('statsFor("all"): perYear = terminated counts per year file, ascending, zero-count years included', async () => {
@@ -294,12 +294,12 @@ test('statsFor(year): perMonth buckets terminated books by ended ?? started with
   const { stats } = make({ 'books/2025.md': PAL_DATED });
   const data = await stats.statsFor(2025);
   expect(data.perMonth).toEqual([
-    { year: 2025, month: 7, label: 'J', read: 0, abandoned: 0 },
-    { year: 2025, month: 8, label: 'A', read: 1, abandoned: 1 },
-    { year: 2025, month: 9, label: 'S', read: 1, abandoned: 0 },
-    { year: 2025, month: 10, label: 'O', read: 0, abandoned: 0 },
-    { year: 2025, month: 11, label: 'N', read: 0, abandoned: 1 },
-    { year: 2025, month: 12, label: 'D', read: 0, abandoned: 0 },
+    { year: 2025, month: 7, label: 'month.7', read: 0, abandoned: 0 },
+    { year: 2025, month: 8, label: 'month.8', read: 1, abandoned: 1 },
+    { year: 2025, month: 9, label: 'month.9', read: 1, abandoned: 0 },
+    { year: 2025, month: 10, label: 'month.10', read: 0, abandoned: 0 },
+    { year: 2025, month: 11, label: 'month.11', read: 0, abandoned: 1 },
+    { year: 2025, month: 12, label: 'month.12', read: 0, abandoned: 0 },
   ]);
   // The excluded books (no date / out of range) still count in the totals.
   expect(data.readCount).toBe(4);

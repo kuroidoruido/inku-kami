@@ -1,6 +1,7 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { type Field, FormField } from '@angular/forms/signals';
 import { Text, TextInput } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import { fieldErrorMessage, showFieldError } from '../form-state.ts';
 
 /**
@@ -17,29 +18,29 @@ import { fieldErrorMessage, showFieldError } from '../form-state.ts';
   imports: [FormField, Text, TextInput],
   selector: 'app-repo-fields',
   template: `
-    <text class="label">URL du dépôt (https uniquement)</text>
-    <text-input class="input" [formField]="url()" placeholder="https://github.com/…/mon-second-brain.git"
+    <text class="label">{{ t('repo.url.label') }}</text>
+    <text-input class="input" [formField]="url()" [placeholder]="t('repo.url.placeholder')"
       keyboardType="url" autoCapitalize="none" autoCorrect="false" autoComplete="url" />
     @if (showFieldError(url(), attempted())) {
-      <text class="error">{{ fieldErrorMessage(url(), 'URL requise') }}</text>
+      <text class="error">{{ fieldMsg(url(), 'repo.url.required') }}</text>
     }
 
-    <text class="label">Identifiant de la forge</text>
-    <text-input class="input" [formField]="repoUsername()" placeholder="ex. camille-dev" autoCapitalize="none" autoCorrect="false"
+    <text class="label">{{ t('repo.username.label') }}</text>
+    <text-input class="input" [formField]="repoUsername()" [placeholder]="t('repo.username.placeholder')" autoCapitalize="none" autoCorrect="false"
       autoComplete="username" importantForAutofill="yes" />
     @if (showFieldError(repoUsername(), attempted())) {
-      <text class="error">Identifiant requis</text>
+      <text class="error">{{ t('repo.username.required') }}</text>
     }
 
-    <text class="label">Token d'accès (PAT)</text>
-    <text-input class="input" [formField]="token()" placeholder="ghp_…" secureTextEntry autoCapitalize="none" autoCorrect="false"
+    <text class="label">{{ t('repo.token.label') }}</text>
+    <text-input class="input" [formField]="token()" [placeholder]="t('repo.token.placeholder')" secureTextEntry autoCapitalize="none" autoCorrect="false"
       autoComplete="password" importantForAutofill="yes" />
     @if (showFieldError(token(), attempted())) {
-      <text class="error">Token requis</text>
+      <text class="error">{{ t('repo.token.required') }}</text>
     }
 
-    <text class="label">Chemin racine dans le dépôt (optionnel)</text>
-    <text-input class="input" [formField]="rootPath()" placeholder="ex. inku-kami" autoCapitalize="none" autoCorrect="false"
+    <text class="label">{{ t('repo.rootPath.label') }}</text>
+    <text-input class="input" [formField]="rootPath()" [placeholder]="t('repo.rootPath.placeholder')" autoCapitalize="none" autoCorrect="false"
       [importantForAutofill]="rootPathAutofill()" />
   `,
   styleUrls: ['../styles/common.css'],
@@ -48,6 +49,10 @@ import { fieldErrorMessage, showFieldError } from '../form-state.ts';
   `,
 })
 export class RepoFieldsComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+
   /** The parent's Signal Forms fields, bound with [formField] in this template. */
   readonly url = input.required<Field<string>>();
   readonly repoUsername = input.required<Field<string>>();
@@ -66,5 +71,10 @@ export class RepoFieldsComponent {
 
   protected fieldErrorMessage(field: unknown, fallback: string): string {
     return fieldErrorMessage(field, fallback);
+  }
+
+  /** The field's validation message (a key set by the parent's schema) resolved through Translate, or the translated fallback key. */
+  protected fieldMsg(field: unknown, fallbackKey: MessageKey): string {
+    return this.t(fieldErrorMessage(field, fallbackKey) as MessageKey);
   }
 }

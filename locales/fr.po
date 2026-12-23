@@ -1,0 +1,499 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: inku-kami 1.0.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n==1?0:1);\n"
+
+# Common, shared across screens.
+msgid "common.close"
+msgstr "Fermer"
+
+msgid "common.validate"
+msgstr "Valider"
+
+msgid "common.save"
+msgstr "Enregistrer"
+
+msgid "common.saving"
+msgstr "Enregistrement…"
+
+msgid "common.year"
+msgstr "Année"
+
+msgid "common.yearPickerLabel"
+msgstr "Année : {value}"
+
+msgid "common.yearEntryLabel"
+msgstr "Année {value}"
+
+msgid "common.yourName"
+msgstr "Votre nom"
+
+msgid "common.nameRequired"
+msgstr "Nom requis"
+
+msgid "common.moveError"
+msgstr "Le déplacement a échoué, réessaie."
+
+# Navigation bar.
+msgid "nav.home"
+msgstr "Home"
+
+msgid "nav.stats"
+msgstr "Stats"
+
+msgid "nav.settings"
+msgstr "Réglages"
+
+# Greeting (the domain returns these keys; home renders the line).
+msgid "greeting.morning"
+msgstr "Bonjour"
+
+msgid "greeting.evening"
+msgstr "Bonsoir"
+
+# Home.
+msgid "home.greeting"
+msgstr "{greeting}, {name} !"
+
+msgid "home.searchButtonLabel"
+msgstr "rechercher un livre"
+
+msgid "home.section.readingCount"
+msgstr "En cours, {count} livres"
+
+msgid "home.section.toReadCount"
+msgstr "À lire, {count} livres"
+
+msgid "home.seeMore"
+msgstr "Voir plus"
+
+# Search.
+msgid "search.title"
+msgstr "Search"
+
+msgid "search.placeholder"
+msgstr "Rechercher…"
+
+msgid "search.fieldLabel"
+msgstr "Rechercher un livre"
+
+msgid "search.hint.title"
+msgstr "manga — un titre contenant « manga »"
+
+msgid "search.hint.type"
+msgstr "((manga)) ou [book-type = manga] — le type manga"
+
+msgid "search.hint.boughtState"
+msgstr "[[neuf]] — état d'achat neuf"
+
+msgid "search.hint.author"
+msgstr "[auteur = …] — un auteur"
+
+msgid "search.hint.ended"
+msgstr "[ended = 2022-12-21] — une date de fin"
+
+msgid "search.empty"
+msgstr "Aucun livre à afficher"
+
+msgid "search.results"
+msgid_plural "search.results"
+msgstr[0] "{count} livre trouvé"
+msgstr[1] "{count} livres trouvés"
+
+# PAL statuses (home sections, /pal sections, move menu targets).
+msgid "pal.status.READ"
+msgstr "Finis"
+
+msgid "pal.status.ABANDONED"
+msgstr "Abandonnés"
+
+msgid "pal.status.READING"
+msgstr "En cours"
+
+msgid "pal.status.TO_READ"
+msgstr "À lire"
+
+# /pal full-year view.
+msgid "pal.back"
+msgstr "Retour"
+
+msgid "pal.bounds.start"
+msgstr "Début : {date}"
+
+msgid "pal.bounds.end"
+msgstr "Fin : {date}"
+
+msgid "pal.section.count"
+msgstr "{label}, {count} livres"
+
+msgid "pal.add.title"
+msgstr "Ajouter un livre"
+
+msgid "pal.add.placeholder"
+msgstr "Titre ((type)) [auteur = …]"
+
+msgid "pal.add.fieldLabel"
+msgstr "Ligne du livre à ajouter, sans le tiret"
+
+msgid "pal.add.top"
+msgstr "Ajouter en haut de la pile"
+
+msgid "pal.add.bottom"
+msgstr "Ajouter en bas de la pile"
+
+msgid "pal.add.error"
+msgstr "L'ajout a échoué, réessaie."
+
+msgid "pal.edit.title"
+msgstr "Modifier : {title}"
+
+msgid "pal.edit.fieldLabel"
+msgstr "Ligne PAL du livre, sans le tiret"
+
+msgid "pal.edit.error"
+msgstr "La modification a échoué, réessaie."
+
+msgid "pal.row.actionsLabel"
+msgstr "Actions pour {title}"
+
+# Item menu (⋮).
+msgid "pal.menu.moveTo"
+msgstr "Déplacer vers {label}"
+
+msgid "pal.menu.moveUp"
+msgstr "Déplacer vers le haut"
+
+msgid "pal.menu.moveDown"
+msgstr "Déplacer vers le bas"
+
+msgid "pal.menu.resetTo"
+msgstr "Remettre à {label}"
+
+msgid "pal.menu.copy"
+msgstr "Copier dans le presse-papier"
+
+msgid "pal.menu.edit"
+msgstr "Modifier"
+
+# Settings.
+msgid "settings.profile.title"
+msgstr "Profil"
+
+msgid "settings.profile.namePlaceholder"
+msgstr "ex. Camille"
+
+msgid "settings.repo.title"
+msgstr "Dépôt"
+
+msgid "settings.sync"
+msgstr "Sync"
+
+msgid "settings.syncing"
+msgstr "Synchronisation…"
+
+msgid "settings.lastSync"
+msgstr "Dernier sync : {date}"
+
+msgid "settings.syncedCommitted"
+msgstr "Synchronisé (commit envoyé) — {result}."
+
+msgid "settings.syncedUpToDate"
+msgstr "Synchronisé (à jour) — {result}."
+
+msgid "settings.syncError.network"
+msgstr "Échec de la synchronisation (réseau ?). Réessayez."
+
+msgid "settings.about.title"
+msgstr "À propos de"
+
+msgid "settings.about.version"
+msgstr "Version"
+
+msgid "settings.about.versionLabel"
+msgstr "Version de l'application"
+
+msgid "settings.versionUnknown"
+msgstr "inconnue"
+
+msgid "settings.debug.title"
+msgstr "Développeur"
+
+msgid "settings.debug.introspect"
+msgstr "Introspecter"
+
+msgid "settings.saved"
+msgstr "Enregistré."
+
+msgid "settings.saveTagsError"
+msgstr "Échec de l'enregistrement des tags implicites."
+
+msgid "settings.saveColorsError"
+msgstr "Échec de l'enregistrement des couleurs."
+
+msgid "settings.toast.debugOn"
+msgstr "Mode développeur activé"
+
+msgid "settings.toast.debugOff"
+msgstr "Mode développeur désactivé"
+
+msgid "settings.implicitTags.title"
+msgstr "Implicite tags"
+
+msgid "settings.implicitTags.valuePlaceholder"
+msgstr "Valeur implicite"
+
+msgid "settings.implicitTags.switchLabel"
+msgstr "Définir une valeur implicite pour {label}"
+
+msgid "settings.implicitTag.source"
+msgstr "source"
+
+msgid "settings.implicitTag.boughtState"
+msgstr "bought state"
+
+msgid "settings.implicitTag.language"
+msgstr "language"
+
+msgid "settings.colors.title"
+msgstr "Couleurs"
+
+msgid "settings.colors.newEntry"
+msgstr "nouveau"
+
+msgid "settings.colors.colorLabel"
+msgstr "Couleur — {label} {name}"
+
+msgid "settings.colors.namePlaceholder"
+msgstr "Nom — {label}"
+
+msgid "settings.colors.deleteLabel"
+msgstr "Supprimer — {label} {name}"
+
+msgid "settings.colors.paletteItemLabel"
+msgstr "Couleur {color}"
+
+msgid "settings.colors.pickerTitle"
+msgstr "Couleur"
+
+# Color groups (settings "Couleurs" + stats chart sections).
+msgid "colors.group.type"
+msgstr "Type"
+
+msgid "colors.group.source"
+msgstr "Source"
+
+msgid "colors.group.boughtState"
+msgstr "État d'achat"
+
+msgid "colors.group.language"
+msgstr "Langue"
+
+msgid "colors.add.type"
+msgstr "Ajouter un type"
+
+msgid "colors.add.source"
+msgstr "Ajouter une source"
+
+msgid "colors.add.boughtState"
+msgstr "Ajouter un état d'achat"
+
+msgid "colors.add.language"
+msgstr "Ajouter une langue"
+
+# Repo fields (shared by /init and /settings) and repo errors.
+msgid "repo.url.label"
+msgstr "URL du dépôt (https uniquement)"
+
+msgid "repo.url.placeholder"
+msgstr "https://github.com/…/mon-second-brain.git"
+
+msgid "repo.url.required"
+msgstr "URL requise"
+
+msgid "repo.url.httpsOnly"
+msgstr "HTTPS uniquement"
+
+msgid "repo.username.label"
+msgstr "Identifiant de la forge"
+
+msgid "repo.username.placeholder"
+msgstr "ex. camille-dev"
+
+msgid "repo.username.required"
+msgstr "Identifiant requis"
+
+msgid "repo.token.label"
+msgstr "Token d'accès (PAT)"
+
+msgid "repo.token.placeholder"
+msgstr "ghp_…"
+
+msgid "repo.token.required"
+msgstr "Token requis"
+
+msgid "repo.rootPath.label"
+msgstr "Chemin racine dans le dépôt (optionnel)"
+
+msgid "repo.rootPath.placeholder"
+msgstr "ex. inku-kami"
+
+msgid "repo.error.auth"
+msgstr "Authentification échouée (vérifiez l'identifiant et le token)."
+
+msgid "repo.error.notFound"
+msgstr "Dépôt introuvable (vérifiez l'URL)."
+
+msgid "repo.error.network"
+msgstr "Serveur injoignable (vérifiez l'URL et la connexion)."
+
+msgid "repo.error.invalidUrl"
+msgstr "URL invalide."
+
+msgid "repo.error.internal"
+msgstr "Erreur interne : {detail} (voir les logs [inku-kami:git.*])"
+
+msgid "repo.error.unknownDetail"
+msgstr "inconnue"
+
+msgid "error.conflict"
+msgstr "Conflit avec le dépôt distant : résolvez-le puis réessayez."
+
+msgid "error.accessDenied"
+msgstr "Accès refusé (401/403) : vérifiez le token (PAT avec droits d'écriture sur ce dépôt)."
+
+msgid "error.io"
+msgstr "Erreur locale lors de l'écriture des fichiers. Réessayez."
+
+msgid "error.pushFailed"
+msgstr "Échec de l'envoi (push). Réessayez."
+
+msgid "error.clone.emptyRepo"
+msgstr "aucune branche reçue du serveur (dépôt vide ?)"
+
+# Onboarding /init.
+msgid "init.title"
+msgstr "Inku Kami"
+
+msgid "init.hint"
+msgstr "Quel dépôt git utiliser pour vos lectures ?"
+
+msgid "init.stage.connect"
+msgstr "Connexion au serveur…"
+
+msgid "init.stage.checkPath"
+msgstr "Vérification du chemin…"
+
+msgid "init.stage.save"
+msgstr "Enregistrement de la configuration…"
+
+msgid "init.pathModal.title"
+msgstr "Chemin introuvable"
+
+msgid "init.pathModal.text"
+msgstr "Le chemin « {path} » n'existe pas dans le dépôt."
+
+msgid "init.pathModal.create"
+msgstr "Créer le chemin"
+
+msgid "init.pathModal.edit"
+msgstr "Modifier la configuration"
+
+# /init/username.
+msgid "username.title"
+msgstr "Nouveau dépôt"
+
+msgid "username.hint"
+msgstr "Comment souhaitez-vous être appelé ?"
+
+# /stats.
+msgid "stats.counts.read"
+msgstr "livres finis"
+
+msgid "stats.counts.abandoned"
+msgstr "livres abandonnés"
+
+msgid "stats.legend.books"
+msgid_plural "stats.legend.books"
+msgstr[0] "{count} livre"
+msgstr[1] "{count} livres"
+
+msgid "stats.perYear"
+msgstr "Lus par an"
+
+msgid "stats.perMonth"
+msgstr "Par mois"
+
+msgid "stats.allYears"
+msgstr "Toutes"
+
+msgid "stats.noType"
+msgstr "(sans type)"
+
+msgid "stats.noSource"
+msgstr "(sans source)"
+
+msgid "stats.noBoughtState"
+msgstr "(sans état d'achat)"
+
+msgid "stats.noLanguage"
+msgstr "(sans langue)"
+
+# Month initials (the "Par mois" chart labels).
+msgid "month.1"
+msgstr "J"
+
+msgid "month.2"
+msgstr "F"
+
+msgid "month.3"
+msgstr "M"
+
+msgid "month.4"
+msgstr "A"
+
+msgid "month.5"
+msgstr "M"
+
+msgid "month.6"
+msgstr "J"
+
+msgid "month.7"
+msgstr "J"
+
+msgid "month.8"
+msgstr "A"
+
+msgid "month.9"
+msgstr "S"
+
+msgid "month.10"
+msgstr "O"
+
+msgid "month.11"
+msgstr "N"
+
+msgid "month.12"
+msgstr "D"
+
+# /debug.
+msgid "debug.repo"
+msgstr "Dépôt : {root}"
+
+msgid "debug.commits"
+msgstr "Commits ({count})"
+
+msgid "debug.pending"
+msgstr "------  pending"
+
+msgid "debug.unpushed"
+msgstr "  (local)"
+
+msgid "debug.more"
+msgstr "Voir {count} commits de plus"
+
+msgid "debug.config"
+msgstr "Config"
+
+msgid "debug.configAbsent"
+msgstr "config.json absent"

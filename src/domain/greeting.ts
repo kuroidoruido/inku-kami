@@ -1,7 +1,10 @@
 /**
- * French greeting convention: "Bonjour" before 18:00, "Bonsoir" from 18:00 local time
- * (docs/navigation.md §5.8).
+ * Greeting convention: "morning" before 18:00, "evening" from 18:00 local time
+ * (docs/navigation.md §5.8). The domain manages only message KEYS — the UI resolves
+ * `greeting.morning` / `greeting.evening` through the Translate service.
  */
-export function greetingAt(date: Date): 'Bonjour' | 'Bonsoir' {
-  return date.getHours() >= 18 ? 'Bonsoir' : 'Bonjour';
+export type GreetingKey = 'greeting.morning' | 'greeting.evening';
+
+export function greetingAt(date: Date): GreetingKey {
+  return date.getHours() >= 18 ? 'greeting.evening' : 'greeting.morning';
 }

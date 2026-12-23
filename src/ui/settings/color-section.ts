@@ -1,8 +1,17 @@
 import { Component, inject, model, signal } from '@angular/core';
 import { Modal, Pressable, Text, TextInput, View, VisualEffect } from '@ng-native/components';
 import { COLOR_PALETTE, NO_COLOR } from '../../domain/colors.ts';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import { LoadHome } from '../../domain/workflows/load-home.ts';
 import type { ColorGroup } from '../../domain/workflows/save-colors.ts';
+
+/** The color-group labels/add-labels as message keys (shared with the /stats chart sections). */
+const GROUP_KEYS: Record<ColorGroup, { label: MessageKey; addLabel: MessageKey }> = {
+  type: { label: 'colors.group.type', addLabel: 'colors.add.type' },
+  source: { label: 'colors.group.source', addLabel: 'colors.add.source' },
+  'bought-state': { label: 'colors.group.boughtState', addLabel: 'colors.add.boughtState' },
+  language: { label: 'colors.group.language', addLabel: 'colors.add.language' },
+};
 
 /**
  * One line of the "Couleurs" section in /settings: an entry name, its color (null = the grey
@@ -29,14 +38,14 @@ export interface ColorRow {
   selector: 'app-color-section',
   template: `
     <view class="section">
-      <text class="section-title">Couleurs</text>
+      <text class="section-title">{{ t('settings.colors.title') }}</text>
       @for (g of colorGroups; track g.key) {
         <text class="label">{{ g.label }}</text>
         @for (e of colorEntries()[g.key]; track $index) {
           <view class="color-row">
             <pressable
               accessibilityRole="button"
-              [accessibilityLabel]="'Couleur — ' + g.label + ' ' + (e.name || 'nouveau')"
+              [accessibilityLabel]="t('settings.colors.colorLabel', { label: g.label, name: e.name || t('settings.colors.newEntry') })"
               (press)="openColorPicker(g.key, $index)"
             >
               <view class="color-circle" [style]="{ backgroundColor: e.color ?? noColor }" />
@@ -47,7 +56,7 @@ export interface ColorRow {
               <text-input
                 class="input color-name-input"
                 testID="color-name-{{ g.key }}-{{ $index }}"
-                [placeholder]="'Nom — ' + g.label"
+                [placeholder]="t('settings.colors.namePlaceholder', { label: g.label })"
                 [value]="e.name"
                 (changeText)="setColorName(g.key, $index, $event)"
               />
@@ -55,7 +64,7 @@ export interface ColorRow {
             @if (!e.used) {
               <pressable
                 accessibilityRole="button"
-                [accessibilityLabel]="'Supprimer — ' + g.label + ' ' + (e.name || 'nouveau')"
+                [accessibilityLabel]="t('settings.colors.deleteLabel', { label: g.label, name: e.name || t('settings.colors.newEntry') })"
                 class="trash"
                 (press)="removeColorEntry(g.key, $index)"
               >
@@ -71,17 +80,17 @@ export interface ColorRow {
     </view>
 
     <modal [visible]="colorPicker() !== null" transparent animationType="fade" (requestClose)="closeColorPicker()">
-      <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="closeColorPicker()">
+      <pressable class="backdrop" accessibilityRole="button" [accessibilityLabel]="t('common.close')" (press)="closeColorPicker()">
         <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
       </pressable>
       <view class="picker-card">
-        <text class="section-title">Couleur</text>
+        <text class="section-title">{{ t('settings.colors.pickerTitle') }}</text>
         <view class="palette">
           @for (c of palette; track c) {
             <pressable
               class="palette-item"
               accessibilityRole="button"
-              [accessibilityLabel]="'Couleur ' + c"
+              [accessibilityLabel]="t('settings.colors.paletteItemLabel', { color: c })"
               [accessibilityState]="{ selected: pickedColor() === c }"
               (press)="pickedColor.set(c)"
             >
@@ -90,7 +99,7 @@ export interface ColorRow {
           }
         </view>
         <pressable accessibilityRole="button" class="button" [disabled]="!pickedColor()" (press)="validateColor()">
-          <text class="button-label">Valider</text>
+          <text class="button-label">{{ t('common.validate') }}</text>
         </pressable>
       </view>
     </modal>
@@ -121,6 +130,9 @@ export interface ColorRow {
   `,
 })
 export class ColorSectionComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
   private readonly loadHome = inject(LoadHome);
 
   /** The color entries per group, two-way bound to the parent's `colorEntries` signal (read there on save). */
@@ -133,12 +145,9 @@ export class ColorSectionComponent {
 
   protected readonly palette = COLOR_PALETTE;
   protected readonly noColor = NO_COLOR;
-  protected readonly colorGroups: readonly { key: ColorGroup; label: string; addLabel: string }[] = [
-    { key: 'type', label: 'Type', addLabel: 'Ajouter un type' },
-    { key: 'source', label: 'Source', addLabel: 'Ajouter une source' },
-    { key: 'bought-state', label: "État d'achat", addLabel: "Ajouter un état d'achat" },
-    { key: 'language', label: 'Langue', addLabel: 'Ajouter une langue' },
-  ];
+  protected readonly colorGroups: readonly { key: ColorGroup; label: string; addLabel: string }[] = (
+    ['type', 'source', 'bought-state', 'language'] as const
+  ).map((key) => ({ key, label: this.t(GROUP_KEYS[key].label), addLabel: this.t(GROUP_KEYS[key].addLabel) }));
   /** The palette modal: which group/entry is being colored, and the picked color until Valider. */
   protected readonly colorPicker = signal<{ group: ColorGroup; index: number } | null>(null);
   protected readonly pickedColor = signal<string | null>(null);

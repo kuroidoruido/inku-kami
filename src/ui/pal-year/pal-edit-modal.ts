@@ -1,5 +1,6 @@
-import { Component, effect, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { Modal, Pressable, Text, TextInput, View, VisualEffect } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import type { PalItem } from '../../domain/pal.ts';
 
 /**
@@ -17,20 +18,20 @@ import type { PalItem } from '../../domain/pal.ts';
   styleUrls: ['../styles/backdrop.css'],
   template: `
     <modal [visible]="item() !== null" transparent animationType="fade" (requestClose)="dismissed.emit()">
-      <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Fermer" (press)="dismissed.emit()">
+      <pressable class="backdrop" accessibilityRole="button" [accessibilityLabel]="t('common.close')" (press)="dismissed.emit()">
         <visual-effect class="backdrop-blur" material="menu" blendingMode="within-window" state="active" />
       </pressable>
       @if (item(); as item) {
         <view class="edit-card">
-          <text class="menu-title">Modifier : {{ item.title }}</text>
+          <text class="menu-title">{{ t('pal.edit.title', { title: item.title }) }}</text>
           <text-input
             class="add-input"
             testID="edit-item-input"
             [(value)]="editText"
-            accessibilityLabel="Ligne PAL du livre, sans le tiret"
+            [accessibilityLabel]="t('pal.edit.fieldLabel')"
           />
           @if (error()) {
-            <text class="error" testID="edit-item-error">La modification a échoué, réessaie.</text>
+            <text class="error" testID="edit-item-error">{{ t('pal.edit.error') }}</text>
           }
           <pressable
             accessibilityRole="button"
@@ -38,7 +39,7 @@ import type { PalItem } from '../../domain/pal.ts';
             [disabled]="busy() || !editText().trim()"
             (press)="save.emit(editText())"
           >
-            <text class="add-label">Enregistrer</text>
+            <text class="add-label">{{ t('common.save') }}</text>
           </pressable>
         </view>
       }
@@ -64,6 +65,10 @@ import type { PalItem } from '../../domain/pal.ts';
   `,
 })
 export class PalEditModalComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+
   /** The item being edited, null when the modal is closed (drives the modal's visibility). */
   readonly item = input<PalItem | null>(null);
   /** The item's raw PAL line (no dash) the field is prefilled with each time the modal opens. */

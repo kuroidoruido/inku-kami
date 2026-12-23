@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { Pressable, SafeAreaView, Text, TextInput, View } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import { InitUsername } from '../../domain/workflows/init-username.ts';
 import { FormPage } from '../form-state.ts';
 import { initErrorMessage } from '../repo-config.ts';
@@ -13,20 +14,20 @@ import { initErrorMessage } from '../repo-config.ts';
   template: `
     <safe-area-view class="screen">
       <view class="body">
-        <text class="title">Nouveau dépôt</text>
-        <text class="hint">Comment souhaitez-vous être appelé ?</text>
+        <text class="title">{{ t('username.title') }}</text>
+        <text class="hint">{{ t('username.hint') }}</text>
 
-        <text class="label">Votre nom</text>
-        <text-input class="input" [formField]="f.username" placeholder="ex. Camille" autoCapitalize="words" autoComplete="name" />
+        <text class="label">{{ t('common.yourName') }}</text>
+        <text-input class="input" [formField]="f.username" [placeholder]="t('settings.profile.namePlaceholder')" autoCapitalize="words" autoComplete="name" />
         @if (attempted() && showInvalid(f.username)) {
-          <text class="error">Nom requis</text>
+          <text class="error">{{ t('common.nameRequired') }}</text>
         }
         @if (error()) {
           <text class="error">{{ errorMessage() }}</text>
         }
 
         <pressable accessibilityRole="button" class="button" [disabled]="busy()" (press)="onSubmit()">
-          <text class="button-label">{{ busy() ? 'Enregistrement…' : 'Valider' }}</text>
+          <text class="button-label">{{ busy() ? t('common.saving') : t('common.validate') }}</text>
         </pressable>
       </view>
     </safe-area-view>
@@ -41,12 +42,15 @@ import { initErrorMessage } from '../repo-config.ts';
   `,
 })
 export class UsernameComponent extends FormPage {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
   private readonly initUsername = inject(InitUsername);
   private readonly router = inject(Router);
 
   protected readonly model = signal({ username: '' });
   protected readonly f = form(this.model, (p) => {
-    required(p.username, { message: 'Nom requis' });
+    required(p.username, { message: 'common.nameRequired' });
   });
 
   protected readonly busy = signal(false);
@@ -54,7 +58,7 @@ export class UsernameComponent extends FormPage {
 
   protected errorMessage(): string {
     const error = this.error();
-    return error ? initErrorMessage(error) : '';
+    return error ? initErrorMessage(error, this.t) : '';
   }
 
   protected async onSubmit(): Promise<void> {

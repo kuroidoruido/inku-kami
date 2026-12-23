@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Pressable, SafeAreaView, ScrollView, Text, View } from '@ng-native/components';
 import { greetingAt } from '../../domain/greeting.ts';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import type { PalItem } from '../../domain/pal.ts';
 import { ClockPort } from '../../domain/ports/clock.port.ts';
 import { LoadHome, type PalData } from '../../domain/workflows/load-home.ts';
@@ -14,6 +15,7 @@ import { useItemMenu } from '../pal-item-menu.ts';
 import { PalItemRowComponent } from '../pal-item-row.ts';
 import { ItemMenuComponent, transitionsMenuEntries } from '../pal-menu.ts';
 import { itemBarColor, palMetaLine } from '../pal-meta.ts';
+import { STATUS_KEY } from '../pal-status.ts';
 
 /** The home shows at most this many TO READ items; "Voir plus" opens the full list on /pal. */
 const TO_READ_PREVIEW_COUNT = 10;
@@ -41,23 +43,23 @@ type HomeSection = 'READING' | 'TO_READ';
           accessibilityRole="button"
           class="search-button"
           testID="search-button"
-          accessibilityLabel="rechercher un livre"
+          [accessibilityLabel]="t('home.searchButtonLabel')"
           (press)="goSearch()"
         >
           <text class="search-icon">🔍</text>
         </pressable>
         @if (menu.moveError()) {
-          <text class="error" testID="move-error">Le déplacement a échoué, réessaie.</text>
+          <text class="error" testID="move-error">{{ t('common.moveError') }}</text>
         }
         @if (reading().length > 0) {
           <pressable
             accessibilityRole="button"
             class="section-header"
-            [accessibilityLabel]="'En cours, ' + reading().length + ' livres'"
+            [accessibilityLabel]="t('home.section.readingCount', { count: reading().length })"
             [accessibilityState]="{ expanded: !isCollapsed('READING') }"
             (press)="toggle('READING')"
           >
-            <text class="section-title">En cours</text>
+            <text class="section-title">{{ t(STATUS_KEY.READING) }}</text>
             <view class="section-right">
               <text class="section-count">{{ reading().length }}</text>
               <text class="triangle">{{ isCollapsed('READING') ? '◀' : '▼' }}</text>
@@ -76,11 +78,11 @@ type HomeSection = 'READING' | 'TO_READ';
           <pressable
             accessibilityRole="button"
             class="section-header"
-            [accessibilityLabel]="'À lire, ' + toRead().length + ' livres'"
+            [accessibilityLabel]="t('home.section.toReadCount', { count: toRead().length })"
             [accessibilityState]="{ expanded: !isCollapsed('TO_READ') }"
             (press)="toggle('TO_READ')"
           >
-            <text class="section-title">À lire</text>
+            <text class="section-title">{{ t(STATUS_KEY.TO_READ) }}</text>
             <view class="section-right">
               <text class="section-count">{{ toRead().length }}</text>
               <text class="triangle">{{ isCollapsed('TO_READ') ? '◀' : '▼' }}</text>
@@ -92,7 +94,7 @@ type HomeSection = 'READING' | 'TO_READ';
             }
           }
           <pressable accessibilityRole="button" class="more-button" (press)="openAll()">
-            <text class="more-label">Voir plus</text>
+            <text class="more-label">{{ t('home.seeMore') }}</text>
           </pressable>
         }
       </scroll-view>
@@ -117,6 +119,11 @@ type HomeSection = 'READING' | 'TO_READ';
   `,
 })
 export class HomeComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+  /** Template alias for the status message keys. */
+  protected readonly STATUS_KEY = STATUS_KEY;
   private readonly clock = inject(ClockPort);
   /** Template alias for the shared scroll end padding. */
   protected readonly SCROLL_END_PADDING = SCROLL_END_PADDING;
@@ -155,7 +162,7 @@ export class HomeComponent {
    */
   protected readonly menu = useItemMenu(this.moveItem, {
     current: this.current,
-    entries: (item) => transitionsMenuEntries(item),
+    entries: (item) => transitionsMenuEntries(item, this.t),
     reload: () => this.loadHome.pal(),
   });
 
@@ -170,10 +177,10 @@ export class HomeComponent {
     this.collapsed.set(next);
   }
 
-  /** French typography: narrow no-break space before "!". The clock is the ClockPort, so tests fix the time. */
+  /** The greeting line: the domain greeting key resolved through Translate ("{greeting}, {name} !"). */
   protected readonly line = computed(() => {
     const name = this.username();
-    return `${greetingAt(this.clock.now())}, ${name} !`;
+    return this.t('home.greeting', { greeting: this.t(greetingAt(this.clock.now())), name });
   });
 
   /**

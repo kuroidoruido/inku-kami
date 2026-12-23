@@ -1,5 +1,6 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { Pressable, Text, TextInput, View } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 
 /** The "Ajouter un livre" form's submit: the typed PAL line (without the dash) and the target position. */
 export interface AddBookSubmit {
@@ -20,16 +21,16 @@ export interface AddBookSubmit {
   styleUrls: ['../styles/pal-sections.css'],
   template: `
     <view class="add-section">
-      <text class="section-title">Ajouter un livre</text>
+      <text class="section-title">{{ t('pal.add.title') }}</text>
       <text-input
         class="add-input"
         testID="add-item-input"
         [(value)]="text"
-        placeholder="Titre ((type)) [auteur = …]"
-        accessibilityLabel="Ligne du livre à ajouter, sans le tiret"
+        [placeholder]="t('pal.add.placeholder')"
+        [accessibilityLabel]="t('pal.add.fieldLabel')"
       />
       @if (error()) {
-        <text class="error" testID="add-item-error">L'ajout a échoué, réessaie.</text>
+        <text class="error" testID="add-item-error">{{ t('pal.add.error') }}</text>
       }
       <pressable
         accessibilityRole="button"
@@ -37,7 +38,7 @@ export interface AddBookSubmit {
         [disabled]="busy() || !text().trim()"
         (press)="onSubmit('top')"
       >
-        <text class="add-label">Ajouter en haut de la pile</text>
+        <text class="add-label">{{ t('pal.add.top') }}</text>
       </pressable>
       <pressable
         accessibilityRole="button"
@@ -45,7 +46,7 @@ export interface AddBookSubmit {
         [disabled]="busy() || !text().trim()"
         (press)="onSubmit('bottom')"
       >
-        <text class="add-label">Ajouter en bas de la pile</text>
+        <text class="add-label">{{ t('pal.add.bottom') }}</text>
       </pressable>
     </view>
   `,
@@ -63,6 +64,10 @@ export interface AddBookSubmit {
   `,
 })
 export class PalAddFormComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+
   /** True while an add is running: both buttons are disabled. */
   readonly busy = input(false);
   /** True when the last add failed: the error line shows. */

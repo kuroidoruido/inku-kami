@@ -1,5 +1,6 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { Pressable, Text, View } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../domain/i18n/translate.ts';
 import type { PalItem } from '../domain/pal.ts';
 import type { TextRange } from '../domain/search.ts';
 
@@ -41,7 +42,7 @@ import type { TextRange } from '../domain/search.ts';
         <pressable
           accessibilityRole="button"
           class="item-actions"
-          [accessibilityLabel]="'Actions pour ' + item().title"
+          [accessibilityLabel]="t('pal.row.actionsLabel', { title: item().title })"
           (press)="actions.emit(item())"
         >
           <text class="dots">⋮</text>
@@ -51,6 +52,10 @@ import type { TextRange } from '../domain/search.ts';
   `,
 })
 export class PalItemRowComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
+
   /** The book shown in the row. */
   readonly item = input.required<PalItem>();
   /** The meta line under the title ("auteurs, type, source" — palMetaLine). */

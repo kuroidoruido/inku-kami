@@ -1,5 +1,6 @@
 import { Component, inject, model } from '@angular/core';
 import { Switch, Text, TextInput, View } from '@ng-native/components';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import { LoadHome } from '../../domain/workflows/load-home.ts';
 import type { ImplicitTagKey, ImplicitTagState } from '../../domain/workflows/save-implicit-tags.ts';
 
@@ -15,23 +16,23 @@ import type { ImplicitTagKey, ImplicitTagState } from '../../domain/workflows/sa
   selector: 'app-implicit-tags-section',
   template: `
     <view class="section">
-      <text class="section-title">Implicite tags</text>
-      @for (t of implicitTagDefs; track t.key) {
+      <text class="section-title">{{ t('settings.implicitTags.title') }}</text>
+      @for (tag of implicitTagDefs; track tag.key) {
         <view class="tag-row">
-          <text class="label">{{ t.label }}</text>
+          <text class="label">{{ tag.label }}</text>
           <switch
-            [accessibilityLabel]="'Définir une valeur implicite pour ' + t.label"
-            [checked]="tagState(t.key).enabled"
-            (checkedChange)="setTagEnabled(t.key, $event)"
+            [accessibilityLabel]="t('settings.implicitTags.switchLabel', { label: tag.label })"
+            [checked]="tagState(tag.key).enabled"
+            (checkedChange)="setTagEnabled(tag.key, $event)"
           />
         </view>
-        @if (tagState(t.key).enabled) {
+        @if (tagState(tag.key).enabled) {
           <text-input
             class="input"
-            testID="implicit-tag-input-{{ t.key }}"
-            placeholder="Valeur implicite"
-            [value]="tagState(t.key).value"
-            (changeText)="setTagValue(t.key, $event)"
+            testID="implicit-tag-input-{{ tag.key }}"
+            [placeholder]="t('settings.implicitTags.valuePlaceholder')"
+            [value]="tagState(tag.key).value"
+            (changeText)="setTagValue(tag.key, $event)"
           />
         }
       }
@@ -45,6 +46,9 @@ import type { ImplicitTagKey, ImplicitTagState } from '../../domain/workflows/sa
   `,
 })
 export class ImplicitTagsSectionComponent {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
   private readonly loadHome = inject(LoadHome);
 
   /** The tags state, two-way bound to the parent's `tags` signal (read there on save). */
@@ -55,9 +59,9 @@ export class ImplicitTagsSectionComponent {
   });
 
   protected readonly implicitTagDefs: readonly { key: ImplicitTagKey; label: string }[] = [
-    { key: 'source', label: 'source' },
-    { key: 'bought-state', label: 'bought state' },
-    { key: 'language', label: 'language' },
+    { key: 'source', label: this.t('settings.implicitTag.source') },
+    { key: 'bought-state', label: this.t('settings.implicitTag.boughtState') },
+    { key: 'language', label: this.t('settings.implicitTag.language') },
   ];
 
   protected tagState(key: ImplicitTagKey): ImplicitTagState {

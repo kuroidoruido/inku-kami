@@ -3,6 +3,7 @@ import { FormField, form, required, validate } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from '@ng-native/components';
 import { Keyboard } from '@ng-native/device';
+import { type MessageKey, Translate, type TranslateParams } from '../../domain/i18n/translate.ts';
 import { AppInfoPort } from '../../domain/ports/app-info.port.ts';
 import { ConnectionStorePort } from '../../domain/ports/connection-store.port.ts';
 import { ToastPort } from '../../domain/ports/toast.port.ts';
@@ -16,7 +17,7 @@ import { FormPage } from '../form-state.ts';
 import { formatDateTime } from '../format-date.ts';
 import { keyboardScreenPadding } from '../keyboard-padding.ts';
 import { PalDataStore } from '../pal-data.ts';
-import { CLONE_ERRORS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
+import { CLONE_ERROR_KEYS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 import { type ColorRow, ColorSectionComponent } from './color-section.ts';
 import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
@@ -50,17 +51,17 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }" [style]="screenStyle()">
       <view class="sticky-header">
         <pressable accessibilityRole="button" class="button" [disabled]="busy()" (press)="onSave()">
-          <text class="button-label">{{ busy() ? 'Enregistrement…' : 'Enregistrer' }}</text>
+          <text class="button-label">{{ busy() ? t('common.saving') : t('common.save') }}</text>
         </pressable>
       </view>
 
       <scroll-view class="body" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
         <view class="section">
-          <text class="section-title">Profil</text>
-          <text class="label">Votre nom</text>
-          <text-input class="input" [formField]="f.username" placeholder="ex. Camille" autoCapitalize="words" autoComplete="name" />
+          <text class="section-title">{{ t('settings.profile.title') }}</text>
+          <text class="label">{{ t('common.yourName') }}</text>
+          <text-input class="input" [formField]="f.username" [placeholder]="t('settings.profile.namePlaceholder')" autoCapitalize="words" autoComplete="name" />
           @if (showFieldError(f.username)) {
-            <text class="error">Nom requis</text>
+            <text class="error">{{ t('common.nameRequired') }}</text>
           }
         </view>
 
@@ -72,22 +73,22 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
 
         <app-divider testID="settings-divider" />
         <view class="section">
-          <text class="section-title">Dépôt</text>
+          <text class="section-title">{{ t('settings.repo.title') }}</text>
           <pressable accessibilityRole="button" class="button" [class.button-secondary]="syncBusy()" [disabled]="syncBusy()" (press)="onSync()">
-            <text class="button-label">{{ syncBusy() ? 'Synchronisation…' : 'Sync' }}</text>
+            <text class="button-label">{{ syncBusy() ? t('settings.syncing') : t('settings.sync') }}</text>
           </pressable>
           @if (lastSyncAt(); as d) {
-            <text class="last-sync" testID="last-sync">Dernier sync : {{ formatLastSync(d) }}</text>
+            <text class="last-sync" testID="last-sync">{{ t('settings.lastSync', { date: formatLastSync(d) }) }}</text>
           }
           @if (syncResult()) {
-            <text class="saved">Synchronisé{{ syncResult()!.committed ? ' (commit envoyé)' : ' (à jour)' }} — {{ syncResult()!.result }}.</text>
+            <text class="saved">{{ syncResult()!.committed ? t('settings.syncedCommitted', { result: syncResult()!.result }) : t('settings.syncedUpToDate', { result: syncResult()!.result }) }}</text>
           }
           @if (syncError() === 'conflict') {
-            <text class="error">Conflit avec le dépôt distant : résolvez-le puis réessayez.</text>
+            <text class="error">{{ t('error.conflict') }}</text>
           } @else if (syncError() === 'auth') {
-            <text class="error">Accès refusé (401/403) : vérifiez le token (PAT avec droits d'écriture sur ce dépôt).</text>
+            <text class="error">{{ t('error.accessDenied') }}</text>
           } @else if (syncError()) {
-            <text class="error">Échec de la synchronisation (réseau ?). Réessayez.</text>
+            <text class="error">{{ t('settings.syncError.network') }}</text>
           }
 
           <app-repo-fields [url]="f.remoteUrl" [repoUsername]="f.repoUsername" [token]="f.token" [rootPath]="f.rootPath"
@@ -96,12 +97,12 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
 
         <app-divider testID="settings-divider" />
         <view class="section">
-          <text class="section-title">À propos de</text>
-          <text class="label">Version</text>
+          <text class="section-title">{{ t('settings.about.title') }}</text>
+          <text class="label">{{ t('settings.about.version') }}</text>
           <text
             pressable
             accessibilityRole="button"
-            accessibilityLabel="Version de l'application"
+            [accessibilityLabel]="t('settings.about.versionLabel')"
             class="version"
             (press)="onVersionTap()"
           >{{ version }}</text>
@@ -110,9 +111,9 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
         @if (debug()) {
           <app-divider testID="settings-divider" />
           <view class="section" testID="debug-section">
-            <text class="section-title">Développeur</text>
+            <text class="section-title">{{ t('settings.debug.title') }}</text>
             <pressable accessibilityRole="button" class="button" (press)="openDebug()">
-              <text class="button-label">Introspecter</text>
+              <text class="button-label">{{ t('settings.debug.introspect') }}</text>
             </pressable>
           </view>
         }
@@ -121,7 +122,7 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
           <text class="error">{{ error() }}</text>
         }
         @if (saved()) {
-          <text class="saved">Enregistré.</text>
+          <text class="saved">{{ t('settings.saved') }}</text>
         }
       </scroll-view>
     </safe-area-view>
@@ -145,6 +146,9 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
   `,
 })
 export class SettingsComponent extends FormPage {
+  private readonly i18n = inject(Translate);
+  /** Template delegate for the domain Translate service. */
+  protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
   private readonly scheduler = inject(WriteScheduler);
   private readonly lastSync = inject(LastSync);
   private readonly palData = inject(PalDataStore);
@@ -158,7 +162,7 @@ export class SettingsComponent extends FormPage {
   private readonly appInfo = inject(AppInfoPort);
 
   /** App version from the bundled manifest — the git tag's version in a built APK (CI sets it). */
-  protected readonly version = this.appInfo.version() ?? 'inconnue';
+  protected readonly version = this.appInfo.version() ?? this.t('settings.versionUnknown');
 
   /** Keyboard padding of the screen's bottom edge — the shared helper (keyboard-padding.ts). */
   protected readonly screenStyle = keyboardScreenPadding(this.keyboard);
@@ -167,12 +171,13 @@ export class SettingsComponent extends FormPage {
   protected readonly username = input.required<string>();
 
   protected readonly model = signal({ username: '', remoteUrl: '', repoUsername: '', token: '', rootPath: '' });
+  // Validation messages are message KEYS, resolved by the template / <app-repo-fields> through Translate.
   protected readonly f = form(this.model, (p) => {
-    required(p.username, { message: 'Nom requis' });
-    required(p.remoteUrl, { message: 'URL requise' });
-    required(p.repoUsername, { message: 'Identifiant requis' });
-    required(p.token, { message: 'Token requis' });
-    validate(p.remoteUrl, ({ value }) => (normalizeHttpsUrl(value()) ? undefined : { kind: 'https', message: 'HTTPS uniquement' }));
+    required(p.username, { message: 'common.nameRequired' });
+    required(p.remoteUrl, { message: 'repo.url.required' });
+    required(p.repoUsername, { message: 'repo.username.required' });
+    required(p.token, { message: 'repo.token.required' });
+    validate(p.remoteUrl, ({ value }) => (normalizeHttpsUrl(value()) ? undefined : { kind: 'https', message: 'repo.url.httpsOnly' }));
   });
   // Prefill the display name with the resolved username once it arrives.
   private readonly prefillName = effect(() => {
@@ -229,7 +234,7 @@ export class SettingsComponent extends FormPage {
     const next = !this.debug();
     await this.store.setDebug(next);
     this.debug.set(next);
-    this.toast.show(next ? 'Mode développeur activé' : 'Mode développeur désactivé');
+    this.toast.show(next ? this.t('settings.toast.debugOn') : this.t('settings.toast.debugOff'));
   }
 
   /** The debug section's "Introspecter": the raw tree of the repo's target directory on /debug. */
@@ -289,7 +294,7 @@ export class SettingsComponent extends FormPage {
     const url = normalizeHttpsUrl(remoteUrl);
     const root = normalizeRootPath(rootPath);
     if (!url) {
-      this.error.set(CLONE_ERRORS['invalid-url']);
+      this.error.set(this.t(CLONE_ERROR_KEYS['invalid-url']));
       return;
     }
 
@@ -303,13 +308,13 @@ export class SettingsComponent extends FormPage {
     });
     this.busy.set(false);
     if (!outcome.ok) {
-      this.error.set(outcome.stage === 'clone' ? cloneErrorMessage(outcome.failure) : initErrorMessage(outcome.error));
+      this.error.set(outcome.stage === 'clone' ? cloneErrorMessage(outcome.failure, this.t) : initErrorMessage(outcome.error, this.t));
       return;
     }
     // The implicit tags and colors ride along on the general save (one pending commit line per change).
     const tagsOutcome = await this.saveImplicitTags.run(this.tags());
     if (!tagsOutcome.ok) {
-      this.error.set("Échec de l'enregistrement des tags implicites.");
+      this.error.set(this.t('settings.saveTagsError'));
       return;
     }
     const groups: Partial<Record<ColorGroup, ColorEntry[]>> = {};
@@ -320,7 +325,7 @@ export class SettingsComponent extends FormPage {
     }
     const colorsOutcome = await this.saveColors.run(groups);
     if (!colorsOutcome.ok) {
-      this.error.set("Échec de l'enregistrement des couleurs.");
+      this.error.set(this.t('settings.saveColorsError'));
       return;
     }
     this.saved.set(true);

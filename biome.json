@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!coverage", "!dist"]
+    "includes": ["**", "!coverage", "!dist", "!src/domain/i18n/generated"]
   },
   "formatter": {
     "enabled": true,
