@@ -66,3 +66,12 @@ export function colorCommitMessage(group: string, name: string): string {
 export function updateUsernameCommitMessage(rootPath: string): string {
   return `chore(${rootPath || 'inku-kami'}): update username`;
 }
+
+/**
+ * The app-language change's commit message: same conventional-commit `chore` scope as the
+ * username — `chore(inku-kami): update language` at the repo root, `chore(<rootPath>): update
+ * language` in a subfolder.
+ */
+export function languageCommitMessage(rootPath: string): string {
+  return `chore(${rootPath || 'inku-kami'}): update language`;
+}

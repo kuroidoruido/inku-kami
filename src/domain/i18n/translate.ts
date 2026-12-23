@@ -33,6 +33,12 @@ export interface TranslateParams {
 /** One locale's catalog, as a plain string map (partial for non-fr locales). */
 type Catalog = Record<string, string>;
 
+/** The generated catalogs, keyed by locale ('fr' is always present). */
+const CATALOGS: Record<string, Catalog> = { fr: fr as Catalog, en: en as Catalog };
+
+/** The app's available languages — the generated catalogs' keys ('fr', 'en'), for the /settings language picker. */
+export const APP_LANGUAGES: readonly string[] = Object.keys(CATALOGS);
+
 /**
  * Resolve the app's locale from the phone's language: a French phone → 'fr', ANY other
  * language → 'en' (openspec/changes/2026-12-23-english-locale).
@@ -45,17 +51,14 @@ export function localeForDeviceLanguage(languageCode: string): string {
 export class Translate {
   private readonly localePort = inject(LocalePort);
 
-  /** The generated catalogs, keyed by locale ('fr' is always present). */
-  private readonly catalogs: Record<string, Catalog> = { fr: fr as Catalog, en: en as Catalog };
-
   /** The active locale: the phone's language mapped to fr/en (still a signal, so tests can set it). */
   readonly locale = signal(localeForDeviceLanguage(this.localePort.deviceLanguage()));
 
   /** Translate `key` in the active locale (plural-aware via `params.count`, `{name}` interpolation, fallback fr → raw key). */
   t(key: MessageKey, params: TranslateParams = {}): string {
     const loc = this.locale();
-    const active: Catalog = this.catalogs[loc] ?? {};
-    const french: Catalog = this.catalogs.fr;
+    const active: Catalog = CATALOGS[loc] ?? {};
+    const french: Catalog = CATALOGS.fr;
     // Plural selection only when the base key actually HAS plural sub-keys (a `count` param
     // alone is also a plain interpolation for non-plural keys like "{label}, {count} livres").
     const isPlural = params.count !== undefined && (active[`${key}.other`] !== undefined || french[`${key}.other`] !== undefined);

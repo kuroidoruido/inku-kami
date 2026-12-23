@@ -4,6 +4,7 @@ import { type MessageKey, Translate, type TranslateParams } from '../../domain/i
 import type { CommitLine, IntrospectResult } from '../../domain/workflows/introspect.ts';
 import { DividerComponent } from '../divider.ts';
 import { formatDateTime } from '../format-date.ts';
+import { SCROLL_END_PADDING } from '../layout.ts';
 
 /** The commits section shows this many commits at first; the button reveals 10 more each time. */
 const COMMITS_PAGE = 10;
@@ -25,7 +26,7 @@ const COMMITS_PAGE = 10;
   selector: 'app-debug',
   template: `
     <safe-area-view class="screen" [edges]="{ bottom: 'off' }">
-      <scroll-view class="body">
+      <scroll-view class="body" [contentContainerStyle]="{ paddingBottom: SCROLL_END_PADDING }">
         <text class="title">{{ t('debug.repo', { root: tree().root }) }}</text>
         @for (line of tree().lines; track $index) {
           <text class="tree-line">{{ line }}</text>
@@ -87,6 +88,8 @@ export class DebugComponent {
   protected readonly t = (key: MessageKey, params?: TranslateParams): string => this.i18n.t(key, params);
   /** Template alias for the commits page size (used by the "more" button's label). */
   protected readonly COMMITS_PAGE = COMMITS_PAGE;
+  /** Template alias for the shared end-of-scroll bottom padding (navigation bar height). */
+  protected readonly SCROLL_END_PADDING = SCROLL_END_PADDING;
 
   /** Resolved by `debugTreeResolver` on the /debug route (routes.ts). */
   protected readonly tree = input.required<IntrospectResult>();

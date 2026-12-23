@@ -24,6 +24,7 @@ import { LocalePort } from './domain/ports/locale.port.ts';
 import { RefreshPort } from './domain/ports/refresh.port.ts';
 import { ToastPort } from './domain/ports/toast.port.ts';
 import { AddItem } from './domain/workflows/add-item.ts';
+import { ApplyStoredLocale } from './domain/workflows/apply-stored-locale.ts';
 import { CloneRepo } from './domain/workflows/clone-repo.ts';
 import { CommitAndSync } from './domain/workflows/commit-and-sync.ts';
 import { CopyItem } from './domain/workflows/copy-item.ts';
@@ -37,6 +38,7 @@ import { LoadStats } from './domain/workflows/load-stats.ts';
 import { MoveItem } from './domain/workflows/move-item.ts';
 import { SaveColors } from './domain/workflows/save-colors.ts';
 import { SaveImplicitTags } from './domain/workflows/save-implicit-tags.ts';
+import { SaveLanguage } from './domain/workflows/save-language.ts';
 import { SaveSettings } from './domain/workflows/save-settings.ts';
 import { Sync } from './domain/workflows/sync.ts';
 import { WriteScheduler } from './domain/workflows/write-scheduler.ts';
@@ -77,6 +79,7 @@ const mountOptions = () => ({
     // Domain use cases.
     Translate,
     AddItem,
+    ApplyStoredLocale,
     CloneRepo,
     CopyItem,
     EditItem,
@@ -91,6 +94,7 @@ const mountOptions = () => ({
     MoveItem,
     SaveColors,
     SaveImplicitTags,
+    SaveLanguage,
     SaveSettings,
     WriteScheduler,
     // UI-level state. PalDataStore IS the RefreshPort: every domain write/pull notifies it.

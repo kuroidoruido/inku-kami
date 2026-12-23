@@ -50,3 +50,12 @@ The system SHALL show a "Config" section with the raw source of `<root>/config.j
 
 - **WHEN** `<root>/config.json` does not exist
 - **THEN** the Config section shows "config.json absent"
+
+### Requirement: /debug scroll content ends with the shared bottom padding
+
+The system SHALL give the `/debug` scroll view the shared end-of-scroll bottom padding (`SCROLL_END_PADDING`, 76 pt, from `src/ui/layout.ts`) via `[contentContainerStyle]="{ paddingBottom: SCROLL_END_PADDING }"`, as the other scrollable screens do, so the last line of the config section is never hidden under the navigation bar.
+
+#### Scenario: Long config.json is fully scrollable above the bar
+
+- **WHEN** the config section's raw config.json is taller than the visible area on `/debug`
+- **THEN** scrolling to the end shows the last line of the file above the navigation bar, with the 76 pt gap

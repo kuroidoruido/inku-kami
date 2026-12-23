@@ -35,8 +35,7 @@ test('a full plural sub-key also resolves directly', () => {
 
 test('fallback: a key missing in the active locale falls back to French, then to the raw key', () => {
   const t = makeTranslate();
-  // Simulate a non-fr active locale whose catalog lacks the key (empty catalog registered).
-  (t as unknown as { catalogs: Record<string, Record<string, string>> }).catalogs.de = {};
+  // A non-fr active locale with no registered catalog: every key falls back to French.
   t.locale.set('de');
   expect(t.t('home.seeMore')).toBe('Voir plus'); // fr fallback
   expect(t.t('missing.key' as never)).toBe('missing.key'); // raw key

@@ -56,7 +56,7 @@
 - [x] Feat: Can reorder books
 - [x] Feat: dev view have raw config.json view
 - [x] Chore: English translation
-- [ ] Feat(translate): Can set the app language French/English
+- [x] Feat(translate): Can set the app language French/English
 - [ ] Doc: add to readme some app screenshot
 - [ ] Doc: add translation status badges in README.md
 - [ ] Feat(book-add): Can have autocompletion on tags

@@ -155,7 +155,12 @@ interface PalItem {
 - Commit messages: book actions commit `<year> - add/move/reorder <title>…` (one line per
   action, batched per burst); the username change commits `chore(inku-kami): update username`
   (or `chore(<rootPath>): update username` in a subfolder — `updateUsernameCommitMessage()` in
-  `commit-message.ts`). A bare `chore(…): update` is never committed.
+  `commit-message.ts`); the app-language change commits `chore(inku-kami): update language`
+  (same scoping rule — `languageCommitMessage()`). A bare `chore(…): update` is never committed.
+- `config.json` (repo root or `<rootPath>`) also holds the optional `language` field:
+  `"system" | "fr" | "en"`, the app-language choice of the /settings "General" section. Absent
+  or `"system"` means the phone's language decides (fr* → fr, anything else → en); the field is
+  applied at app startup and written on save.
 - One file per year = isolated annual diffs, conflicts across years virtually impossible.
 
 ## 6. Settled decisions

@@ -177,6 +177,18 @@ msgid "pal.menu.edit"
 msgstr "Modifier"
 
 # Settings.
+msgid "settings.general.title"
+msgstr "Générale"
+
+msgid "settings.general.language"
+msgstr "Langue"
+
+msgid "settings.general.system"
+msgstr "Système"
+
+msgid "settings.saveLanguageError"
+msgstr "Impossible d'enregistrer la langue."
+
 msgid "settings.profile.title"
 msgstr "Profil"
 

@@ -56,29 +56,29 @@ The system SHALL resolve `t(key, params)` by looking up the key in the active lo
 - **WHEN** the active locale is not `fr` and a key exists only in `fr`
 - **THEN** the French text is displayed
 
-### Requirement: Locale follows the phone — French → fr, any other language → en
+### Requirement: Locale resolution — stored config.json override on top of the phone's language
 
-The system SHALL resolve the active locale from the phone's language through a domain `LocalePort` (adapter over `expo-localization`): a French phone (`languageCode` starting with `fr`) → locale `fr`; ANY other phone language → locale `en`. The system SHALL ship an English catalog (`locales/en.po`, all keys translated, `Plural-Forms: nplurals=2; plural=(n != 1);`) generated to `src/domain/i18n/generated/en.ts` by `npm run i18n`. With `en` active, a key missing in the English catalog SHALL fall back to French at runtime (existing fallback chain: active locale → fr → raw key). No manual language picker is added in this change. (Phase 1 had locked `locale` to `'fr'` with 100% of the displayed strings extracted to `locales/fr.po`, byte-identical French.)
+The system SHALL resolve the active locale from the phone's language through a domain `LocalePort` (adapter over `expo-localization`): a French phone (`languageCode` starting with `fr`) → locale `fr`; ANY other phone language → locale `en`. On top of that, the system SHALL read the optional `language` field of `<root>/config.json` (`"system" | "fr" | "en"`, absent = `"system"`) at app startup and SHALL set `Translate.locale` accordingly (`fr`/`en` → that locale; `system`/absent/unreadable → the phone-language rule). When the user saves a language choice in `/settings`, the system SHALL set `Translate.locale` to the new effective locale immediately (no restart — the locale is a zoneless signal re-rendering every translated string). The English catalog (`locales/en.po` → `src/domain/i18n/generated/en.ts`) SHALL stay the fallback chain active locale → fr → raw key.
 
-#### Scenario: Phone in French shows French
+#### Scenario: Stored language applies at startup
 
-- **WHEN** the phone's language is `fr` (or `fr-FR`, …)
-- **THEN** the app renders French, exactly as in phase 1
+- **WHEN** `config.json` holds `"language": "en"` and the app starts on a French phone
+- **THEN** the app renders English
 
-#### Scenario: Phone in any other language shows English
+#### Scenario: System (or absent) follows the phone
 
-- **WHEN** the phone's language is `en`, `de`, `es`, …
-- **THEN** the app renders English (e.g. nav "Settings", "Reading, 3 books", "1 book found" / "0 books found", greeting "Hello, Camille!")
+- **WHEN** `config.json` holds `"language": "system"` or has no `language` field, on a French phone
+- **THEN** the app renders French; on any other phone language, English
 
-#### Scenario: English key missing falls back to French
+#### Scenario: No cloned repo yet
 
-- **WHEN** the active locale is `en` and a key has no English translation
-- **THEN** the French text is displayed (runtime fallback, unchanged)
+- **WHEN** the app starts before onboarding (no connection info, no config.json)
+- **THEN** the phone-language rule applies, unchanged from before
 
-#### Scenario: Tests stay French by default, English on demand
+#### Scenario: Save switches the locale live
 
-- **WHEN** the test setup provides a fake `LocalePort` returning `'fr'`
-- **THEN** the existing UI tests keep asserting French unchanged; tests providing `'en'` assert English
+- **WHEN** the user picks a language in `/settings` and taps "Enregistrer"
+- **THEN** every displayed string re-renders in the new locale in the same session, without restarting the app
 
 ### Requirement: Exclusions — commit messages, logs, PAL data, docs stay untranslated
 

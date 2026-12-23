@@ -10,6 +10,7 @@ import { GitPort } from '../../domain/ports/git.port.ts';
 import { LocalePort } from '../../domain/ports/locale.port.ts';
 import { ToastPort } from '../../domain/ports/toast.port.ts';
 import { AddItem } from '../../domain/workflows/add-item.ts';
+import { ApplyStoredLocale } from '../../domain/workflows/apply-stored-locale.ts';
 import { CloneRepo } from '../../domain/workflows/clone-repo.ts';
 import { CommitAndSync } from '../../domain/workflows/commit-and-sync.ts';
 import { CopyItem } from '../../domain/workflows/copy-item.ts';
@@ -23,6 +24,7 @@ import { LoadStats } from '../../domain/workflows/load-stats.ts';
 import { MoveItem } from '../../domain/workflows/move-item.ts';
 import { SaveColors } from '../../domain/workflows/save-colors.ts';
 import { SaveImplicitTags } from '../../domain/workflows/save-implicit-tags.ts';
+import { SaveLanguage } from '../../domain/workflows/save-language.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { Sync } from '../../domain/workflows/sync.ts';
 import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
@@ -44,6 +46,8 @@ export function mocks(overrides?: {
   palByYear?: Record<number, string | null>;
   implicitTags?: Record<string, string>;
   colorTypes?: Record<string, string>;
+  /** The `language` field of the fake config.json (absent = system). */
+  appLanguage?: 'system' | 'fr' | 'en';
   lastSyncAt?: Date | null;
   /** The phone's language for the LocalePort fake (Translate maps fr→fr, anything else→en). Default 'fr'. */
   language?: string;
@@ -87,6 +91,9 @@ export function mocks(overrides?: {
   const saveColors = {
     run: vi.fn().mockResolvedValue({ ok: true }),
   };
+  const saveLanguage = {
+    run: vi.fn().mockResolvedValue({ ok: true }),
+  };
   // The post-sync PAL refresh channel: data starts null (the resolved pal input is the initial value).
   const palData = {
     data: signal<PalData | null>(null),
@@ -101,6 +108,7 @@ export function mocks(overrides?: {
           JSON.stringify({
             implicitTags: overrides?.implicitTags ?? {},
             ...(overrides?.colorTypes ? { colors: { type: overrides.colorTypes } } : {}),
+            ...(overrides?.appLanguage ? { language: overrides.appLanguage } : {}),
           }),
         );
       }
@@ -146,6 +154,7 @@ export function mocks(overrides?: {
     { provide: EditItem, useValue: editItem },
     { provide: SaveImplicitTags, useValue: saveImplicitTags },
     { provide: SaveColors, useValue: saveColors },
+    { provide: SaveLanguage, useValue: saveLanguage },
     { provide: PalDataStore, useValue: palData },
     { provide: ToastPort, useValue: toast },
     { provide: WriteScheduler, useValue: scheduler },
@@ -153,6 +162,7 @@ export function mocks(overrides?: {
     // LoadHome the PAL-year selection and parsing. Translate is real too (with the fr
     // catalog), so component tests keep asserting rendered French.
     Translate,
+    ApplyStoredLocale,
     SaveSettings,
     LoadHome,
     LoadSearch,
@@ -177,6 +187,7 @@ export function mocks(overrides?: {
     editItem,
     saveImplicitTags,
     saveColors,
+    saveLanguage,
     palData,
     toast,
     scheduler,

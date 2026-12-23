@@ -53,7 +53,7 @@ test('settings: "Implicite tags" section (after Profil) — checkbox reveals the
 
   // The section sits between "Profil" and "Dépôt", with a divider line between each section.
   expect(screen.getByText('Implicite tags')).toBeTruthy();
-  expect(screen.getAllByTestId('settings-divider')).toHaveLength(4); // 5 sections → 4 dividers
+  expect(screen.getAllByTestId('settings-divider')).toHaveLength(5); // 6 sections → 5 dividers
 
   // The prefill is async (config.json read), so the revealed field is awaited, not assumed present.
   const sourceInput = (await screen.findByTestId('implicit-tag-input-source')) as any;
@@ -92,7 +92,8 @@ test('settings: "Couleurs" section has a "Type" and a "Source" group listing the
   await waitFor(() => expect(screen.getByText('Type')).toBeTruthy());
   expect(screen.getByText('Source')).toBeTruthy();
   expect(screen.getByText("État d'achat")).toBeTruthy();
-  expect(screen.getByText('Langue')).toBeTruthy();
+  // "Langue" appears twice: the Générale section's language row and the Langue implicit tag.
+  expect(screen.getAllByText('Langue')).toHaveLength(2);
   await waitFor(() => expect(screen.getByText('manga')).toBeTruthy());
   expect(screen.getByText('roman')).toBeTruthy();
   expect(screen.getByText('Kindle')).toBeTruthy();
@@ -235,4 +236,57 @@ test('settings: changed repo info reloads the repo (clone + save), no initUserna
   await waitFor(() => expect(connection.save).toHaveBeenCalled());
   expect(initUsername.run).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByText('Enregistré.')).toBeTruthy());
+});
+
+test('settings: "Générale" section (after Profil) shows the language row, defaulting to Système, prefilled from config.json', async () => {
+  const { connection, providers } = mocks({ username: 'Camille', appLanguage: 'en' });
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  expect(screen.getByText('Générale')).toBeTruthy();
+  // Prefill from config.json's language field ('en' → "English"), awaited (async read).
+  await waitFor(() => expect(JSON.stringify(screen.getByTestId('language-picker'))).toContain('English'));
+});
+
+test('settings: language picker lists Système first, then English, Français; picking one updates the row and Enregistrer saves it via SaveLanguage', async () => {
+  const { saveLanguage, connection, providers } = mocks({ username: 'Camille' });
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByTestId('language-picker'));
+
+  // Options in fixed order: Système (translated), then native names alphabetically.
+  expect(screen.getByTestId('language-option-system')).toBeTruthy();
+  expect(screen.getByTestId('language-option-en')).toBeTruthy();
+  expect(screen.getByTestId('language-option-fr')).toBeTruthy();
+  // "Système" is both the row's current value and the modal's first option.
+  expect(screen.getAllByText('Système')).toHaveLength(2);
+  expect(screen.getByText('English')).toBeTruthy();
+  expect(screen.getByText('Français')).toBeTruthy();
+  // The check marks the active option (system by default).
+  expect(JSON.stringify(screen.getByTestId('language-option-system'))).toContain('✓');
+
+  await user.press(screen.getByTestId('language-option-fr'));
+  await waitFor(() => expect(JSON.stringify(screen.getByTestId('language-picker'))).toContain('Français'));
+
+  await user.press(screen.getByRole('button', { name: 'Enregistrer' }));
+  await waitFor(() => expect(saveLanguage.run).toHaveBeenCalledWith('fr'));
+});
+
+test('settings: in English locale the section renders "General"/"Language" and the system option reads "System" (language names stay native)', async () => {
+  const { connection, providers } = mocks({ username: 'Camille', language: 'en' });
+  storedConnection(connection);
+  await render(SettingsComponent, { providers, inputs: { username: 'Camille' } });
+
+  expect(screen.getByText('General')).toBeTruthy();
+  // "Language" is both the row label and the picker modal's title.
+  expect(screen.getAllByText('Language').length).toBeGreaterThan(0);
+
+  const user = userEvent.setup();
+  await user.press(screen.getByTestId('language-picker'));
+  // "System" is both the row's current value and the modal's first option.
+  expect(screen.getAllByText('System')).toHaveLength(2);
+  expect(screen.getByText('English')).toBeTruthy();
+  expect(screen.getByText('Français')).toBeTruthy();
 });

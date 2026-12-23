@@ -10,6 +10,7 @@ import { ToastPort } from '../../domain/ports/toast.port.ts';
 import { LastSync } from '../../domain/workflows/last-sync.ts';
 import { COLOR_GROUPS, type ColorEntry, type ColorGroup, SaveColors } from '../../domain/workflows/save-colors.ts';
 import { type ImplicitTagKey, type ImplicitTagState, SaveImplicitTags } from '../../domain/workflows/save-implicit-tags.ts';
+import { type LanguagePreference, SaveLanguage } from '../../domain/workflows/save-language.ts';
 import { SaveSettings } from '../../domain/workflows/save-settings.ts';
 import { WriteScheduler } from '../../domain/workflows/write-scheduler.ts';
 import { DividerComponent } from '../divider.ts';
@@ -20,6 +21,7 @@ import { PalDataStore } from '../pal-data.ts';
 import { CLONE_ERROR_KEYS, cloneErrorMessage, initErrorMessage, normalizeHttpsUrl, normalizeRootPath } from '../repo-config.ts';
 import { RepoFieldsComponent } from '../repo-fields/repo-fields.ts';
 import { type ColorRow, ColorSectionComponent } from './color-section.ts';
+import { GeneralSectionComponent } from './general-section.ts';
 import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
 
 /**
@@ -37,6 +39,7 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
     ColorSectionComponent,
     DividerComponent,
     FormField,
+    GeneralSectionComponent,
     ImplicitTagsSectionComponent,
     Pressable,
     RepoFieldsComponent,
@@ -64,6 +67,9 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
             <text class="error">{{ t('common.nameRequired') }}</text>
           }
         </view>
+
+        <app-divider testID="settings-divider" />
+        <app-general-section [(language)]="language" />
 
         <app-divider testID="settings-divider" />
         <app-implicit-tags-section [(tags)]="tags" />
@@ -155,6 +161,7 @@ export class SettingsComponent extends FormPage {
   private readonly saveSettings = inject(SaveSettings);
   private readonly saveImplicitTags = inject(SaveImplicitTags);
   private readonly saveColors = inject(SaveColors);
+  private readonly saveLanguage = inject(SaveLanguage);
   private readonly router = inject(Router);
   private readonly store = inject(ConnectionStorePort);
   private readonly toast = inject(ToastPort);
@@ -193,6 +200,13 @@ export class SettingsComponent extends FormPage {
     if (token) this.model.update((m) => ({ ...m, token }));
     this.debug.set(await this.store.isDebug());
   })();
+
+  /**
+   * The "Générale" section's language choice (owned by <app-general-section>, which prefills
+   * it from config.json's `language`): only the two-way binding target here, read on save via
+   * SaveLanguage.
+   */
+  protected readonly language = signal<LanguagePreference>('system');
 
   /**
    * The "Implicite tags" section's state (owned by <app-implicit-tags-section>, which prefills
@@ -326,6 +340,13 @@ export class SettingsComponent extends FormPage {
     const colorsOutcome = await this.saveColors.run(groups);
     if (!colorsOutcome.ok) {
       this.error.set(this.t('settings.saveColorsError'));
+      return;
+    }
+    // The language rides along on the general save: written to config.json and applied to
+    // Translate.locale at once (no restart).
+    const languageOutcome = await this.saveLanguage.run(this.language());
+    if (!languageOutcome.ok) {
+      this.error.set(this.t('settings.saveLanguageError'));
       return;
     }
     this.saved.set(true);

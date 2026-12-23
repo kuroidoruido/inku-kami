@@ -4,6 +4,7 @@ import { pickPalYearIndex } from '../pal-year.ts';
 import { ClockPort } from '../ports/clock.port.ts';
 import { ConnectionStorePort } from '../ports/connection-store.port.ts';
 import { GitPort } from '../ports/git.port.ts';
+import type { LanguagePreference } from './save-language.ts';
 
 /**
  * The resolved PAL data of the current year (handed to the screens' `pal` input): among the
@@ -189,5 +190,16 @@ export class LoadHome {
     const tags = config.implicitTags;
     if (!tags || typeof tags !== 'object') return {};
     return Object.fromEntries(Object.entries(tags as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
+  }
+
+  /**
+   * `language` from `<root>/config.json`: the app-language override chosen in /settings
+   * (`"system" | "fr" | "en"`). Absent, unreadable, or an unknown value → `'system'` (the
+   * phone's language decides, as before this field existed).
+   */
+  async language(): Promise<LanguagePreference> {
+    const config = await this.readConfig();
+    const lang = config.language;
+    return lang === 'fr' || lang === 'en' || lang === 'system' ? lang : 'system';
   }
 }

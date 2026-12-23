@@ -8,6 +8,7 @@ import { NativeStackOutlet } from '@ng-native/router';
 import { filter, map } from 'rxjs';
 import logoBlack from '../../assets/logo_black.png';
 import { type MessageKey, Translate, type TranslateParams } from '../domain/i18n/translate.ts';
+import { ApplyStoredLocale } from '../domain/workflows/apply-stored-locale.ts';
 import { WriteScheduler } from '../domain/workflows/write-scheduler.ts';
 import { type NavItem, NavigationBarComponent } from './navigation-bar/navigation-bar.ts';
 
@@ -53,6 +54,13 @@ export class App {
   private readonly keyboard = inject(Keyboard);
   private readonly appState = inject(AppState);
   private readonly scheduler = inject(WriteScheduler);
+  private readonly applyStoredLocale = inject(ApplyStoredLocale);
+
+  /**
+   * Apply the language stored in config.json's `language` field once at startup (fire and
+   * forget): 'system'/absent keeps the phone-language default already set by Translate.
+   */
+  private readonly bootLocale = void this.applyStoredLocale.run();
 
   /**
    * When the app leaves the foreground — hidden, closed, device asleep — flush the pending
