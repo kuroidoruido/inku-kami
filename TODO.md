@@ -61,7 +61,7 @@
 - [x] Doc: add translation status badges in README.md
 - [ ] Feat(book-add): Can have autocompletion on tags
 - [ ] CI: apk signature
-- [ ] Fix(settings): move save notification just under Save button
+- [x] Fix(settings): move save notification just under Save button
 - [ ] Fix(sync): sync on app close / phone sleep does not work
 
 ## Low

@@ -18,6 +18,9 @@ test('settings: prefilled with the resolved username, save writes it via the ini
 
   await waitFor(() => expect(initUsername.run).toHaveBeenCalledWith('Kuroi'));
   await waitFor(() => expect(screen.getByText('Enregistré.')).toBeTruthy());
+  // The confirmation sits directly under the "Enregistrer" button (sticky header), like the
+  // sync feedback under the "Sync" button.
+  expect(screen.getByTestId('saved')).toBeTruthy();
 });
 
 test('settings: À propos de section at the end shows the app version from the manifest', async () => {

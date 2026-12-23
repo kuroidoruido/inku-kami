@@ -56,6 +56,9 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
         <pressable accessibilityRole="button" class="button" [disabled]="busy()" (press)="onSave()">
           <text class="button-label">{{ busy() ? t('common.saving') : t('common.save') }}</text>
         </pressable>
+        @if (saved()) {
+          <text class="saved" testID="saved">{{ t('settings.saved') }}</text>
+        }
       </view>
 
       <scroll-view class="body" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
@@ -127,16 +130,13 @@ import { ImplicitTagsSectionComponent } from './implicit-tags-section.ts';
         @if (error()) {
           <text class="error">{{ error() }}</text>
         }
-        @if (saved()) {
-          <text class="saved">{{ t('settings.saved') }}</text>
-        }
       </scroll-view>
     </safe-area-view>
   `,
   styleUrls: ['../styles/common.css'],
   styles: `
     :host { flex: 1; }
-    .sticky-header { padding: 12px 24px 0; }
+    .sticky-header { padding: 12px 24px 0; gap: var(--size--half); }
     /* Horizontal padding on the body (as on home/pal/debug), not on the sections, so the
        <app-divider> between sections is exactly as wide as on the other screens. */
     .body { flex: 1; padding: 0 24px; }
