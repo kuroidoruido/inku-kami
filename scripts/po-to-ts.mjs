@@ -27,6 +27,7 @@ import PO from 'pofile';
 const here = dirname(fileURLToPath(import.meta.url));
 const LOCALES_DIR = join(here, '..', 'locales');
 const OUT_DIR = join(here, '..', 'src', 'domain', 'i18n', 'generated');
+const BADGES_DIR = join(here, '..', 'badges');
 
 /**
  * CLDR cardinal rules per locale — KEEP IN SYNC with src/domain/i18n/plural-rules.ts
@@ -202,18 +203,44 @@ export function renderTs(locale, catalog) {
   return `${header}\nimport type { CatalogKey } from './fr.ts';\n\n/** Partial catalog: missing keys fall back to French at runtime (see Translate). */\nexport const ${locale}: Partial<Record<CatalogKey, string>> = {\n${entries}\n};\n`;
 }
 
-/** Generate every locales/*.po into src/domain/i18n/generated/. */
+/**
+ * Per-locale translation completion: the share of the `fr` catalog's keys present in each
+ * locale's catalog, as integer percentages (fr itself is always 100). Written to
+ * badges/translations.json, read by the README's shields.io dynamic badge. It only REPORTS
+ * the state — missing keys fall back at runtime and never fail CI.
+ */
+export function translationCompletion(catalogs) {
+  const frKeys = Object.keys(catalogs.fr ?? {});
+  const out = {};
+  for (const [locale, catalog] of Object.entries(catalogs).sort(([a], [b]) => a.localeCompare(b))) {
+    const present = frKeys.filter((k) => catalog[k] !== undefined).length;
+    out[locale] = frKeys.length === 0 ? 100 : Math.round((100 * present) / frKeys.length);
+  }
+  return out;
+}
+
+/** Generate every locales/*.po into src/domain/i18n/generated/ + badges/translations.json. */
 export function main() {
   mkdirSync(OUT_DIR, { recursive: true });
+  const catalogs = {};
   for (const file of readdirSync(LOCALES_DIR)
     .filter((f) => f.endsWith('.po'))
     .sort()) {
     const locale = file.replace(/\.po$/, '');
     const parsed = PO.parse(readFileSync(join(LOCALES_DIR, file), 'utf8'));
     const catalog = poItemsToCatalog(parsed.items, parsed.headers, locale);
+    catalogs[locale] = catalog;
     writeFileSync(join(OUT_DIR, `${locale}.ts`), renderTs(locale, catalog));
     console.log(`po-to-ts: locales/${file} → src/domain/i18n/generated/${locale}.ts (${Object.keys(catalog).length} keys)`);
   }
+  mkdirSync(BADGES_DIR, { recursive: true });
+  const completion = translationCompletion(catalogs);
+  writeFileSync(join(BADGES_DIR, 'translations.json'), `${JSON.stringify(completion, null, 2)}\n`);
+  console.log(
+    `po-to-ts: badges/translations.json (${Object.entries(completion)
+      .map(([l, p]) => `${l} ${p}%`)
+      .join(', ')})`,
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

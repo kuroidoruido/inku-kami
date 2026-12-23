@@ -49,3 +49,12 @@ test('renderTs: fr exports the const catalog + CatalogKey; other locales are Par
   expect(en).toContain("import type { CatalogKey } from './fr.ts';");
   expect(en).toContain('Partial<Record<CatalogKey, string>>');
 });
+
+test('translationCompletion: share of fr keys present per locale (fr always 100)', async () => {
+  const { translationCompletion } = await import('./po-to-ts.mjs');
+  const completion = translationCompletion({
+    fr: { 'a.b': 'A', 's.one': 'x', 's.other': 'y' },
+    en: { 'a.b': 'A', 's.one': 'x' }, // missing s.other → 2/3 → 67
+  });
+  expect(completion).toEqual({ fr: 100, en: 67 });
+});

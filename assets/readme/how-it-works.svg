@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title>PAL files sync through your git repo to every device running Inku Kami</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#888"/>
+    </marker>
+  </defs>
+
+  <!-- PAL files node -->
+  <rect x="20" y="55" width="220" height="110" rx="14" fill="#f6f8fa" stroke="#ccc"/>
+  <text x="130" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="#222">PAL files</text>
+  <text x="130" y="115" text-anchor="middle" font-size="13" fill="#555">2026.md · 2027.md</text>
+  <text x="130" y="135" text-anchor="middle" font-size="13" fill="#555">config.json</text>
+
+  <!-- git repo node -->
+  <rect x="340" y="55" width="220" height="110" rx="14" fill="#f6f8fa" stroke="#ccc"/>
+  <text x="450" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="#222">Your git repo</text>
+  <text x="450" y="115" text-anchor="middle" font-size="13" fill="#555">GitHub · GitLab · Gitea…</text>
+  <text x="450" y="135" text-anchor="middle" font-size="13" fill="#555">commit → pull --rebase → push</text>
+
+  <!-- devices node -->
+  <rect x="660" y="55" width="220" height="110" rx="14" fill="#f6f8fa" stroke="#ccc"/>
+  <text x="770" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="#222">Inku Kami</text>
+  <text x="770" y="115" text-anchor="middle" font-size="13" fill="#555">phone · tablet · …</text>
+  <text x="770" y="135" text-anchor="middle" font-size="13" fill="#555">every device stays in sync</text>
+
+  <!-- arrows -->
+  <line x1="245" y1="95" x2="335" y2="95" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="335" y1="125" x2="245" y2="125" stroke="#888" stroke-width="2" marker-start="url(#arrow)"/>
+  <text x="290" y="85" text-anchor="middle" font-size="11" fill="#777">push</text>
+  <text x="290" y="145" text-anchor="middle" font-size="11" fill="#777">pull</text>
+
+  <line x1="565" y1="95" x2="655" y2="95" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="655" y1="125" x2="565" y2="125" stroke="#888" stroke-width="2" marker-start="url(#arrow)"/>
+  <text x="610" y="85" text-anchor="middle" font-size="11" fill="#777">pull</text>
+  <text x="610" y="145" text-anchor="middle" font-size="11" fill="#777">push</text>
+</svg>

@@ -47,3 +47,4 @@ yarn-error.*
 
 # Local refactoring plan, never committed
 REFACTO.md
+.env

@@ -84,6 +84,13 @@ The app can be just a **specialized view over a folder of an agent's git + markd
 2. Tests: Testing Library without a simulator (fake native layer), E2E with Maestro.
 3. Build: EAS (or local via `expo run:android`), APK/AAB signing.
 4. OTA updates possible via EAS Update (optional).
+5. Actual flow (`.github/workflows/ci.yml`): push a tag `v*` → CI runs lint + tests +
+   typecheck, builds the release APK (`android/gradlew assembleRelease`) and attaches it to the
+   GitHub release (needs `contents: write`). Releases with an APK are indexed automatically by
+   [Komi Store](https://github.com/komi-store/komi-store). PRs get tests + a downloadable APK
+   artefact, no release.
+   The same CI also refreshes `badges/translations.json` (the README's translations badge) and
+   commits it with `[skip ci]` so the badge push triggers no new run (no CI loop).
 
 ## 7. Proposed implementation order
 
