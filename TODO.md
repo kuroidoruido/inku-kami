@@ -62,7 +62,6 @@
 - [ ] Feat(book-add): Can have autocompletion on tags
 - [ ] CI: apk signature
 - [x] Fix(settings): move save notification just under Save button
-- [ ] Fix(sync): sync on app close / phone sleep does not work
 
 ## Low
 
