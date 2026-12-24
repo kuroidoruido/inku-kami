@@ -121,9 +121,46 @@ The system SHALL show a Sync button that flushes pending actions (commit → pul
 
 ### Requirement: À propos de and debug toggle
 
-The system SHALL show the app version from the bundled manifest (the git tag's version in a built APK); 6 consecutive taps on the version within 2 s of each other SHALL toggle debug mode, persisted in the secure store under `inku-kami.debug`, with a system toast; when on, an extra "Développeur" section with an "Introspecter" button SHALL appear, opening `/debug`.
+The system SHALL show the app version from the bundled manifest (the git tag's version in a built APK); 6 consecutive taps on the version within 2 s of each other SHALL toggle debug mode, persisted in the secure store under `inku-kami.debug`, with a system toast; when on, an extra "Développeur" section with an "Introspecter" button SHALL appear, opening `/debug`. That section SHALL also show two status lines for the write pipeline: while the corresponding debounce timer is pending, a countdown — "Commit dans X s" (testID `commit-countdown`, remaining time of the 20 s commit debounce while write actions are pending) and "Push dans X s" (testID `push-countdown`, remaining time of the 60 s push debounce after the last commit (the debounced push runs a full sync: pull --rebase + push)); when no timer is pending, a "nothing pending" message instead — "Pas de commit en attente" (testID `commit-countdown`) / "Pas de push en attente" (testID `push-countdown`). In particular `flush()` (manual Sync, app leaving the foreground, startup) SHALL clear both deadlines, so a stale countdown is never shown — the lines fall back to the "nothing pending" message.
 
 #### Scenario: Enable debug
 
 - **WHEN** the user taps the version 6 times quickly
 - **THEN** debug mode is persisted on and the "Développeur" section appears
+
+#### Scenario: Countdowns while timers are pending
+
+- **WHEN** debug mode is on and a write action was recorded less than 20 s ago
+- **THEN** the "Développeur" section shows "Commit dans X s" ticking down, and after the
+  commit, "Push dans X s" ticking down from 60 s
+
+#### Scenario: "Nothing pending" instead of a countdown when no timer is active
+
+- **WHEN** debug mode is on and no commit / push is pending (in particular after a `flush()` — manual Sync, app leaving the foreground, startup — which clears both deadlines)
+- **THEN** the Développeur section shows "Pas de commit en attente" / "Pas de push en attente" instead of a countdown — never a stale countdown
+
+### Requirement: Device test coverage of the Développeur section
+
+The system SHALL have a device test — `src/ui/settings/settings.device.ts`, run inside the
+running app on the Android emulator via `npx vitest --project android`, using
+`@ng-native/testing/device` — that renders the settings screen and verifies: (a) 6 consecutive
+taps on the version toggle debug mode on (persisted via the secure store, with a toast) and
+the "Développeur" section (`testID` `debug-section`) appears on the real native views; (b) while
+no write-scheduler debounce timer is pending, the `commit-countdown` and `push-countdown`
+testIDs render the "Pas de commit en attente" / "Pas de push en attente" fallbacks; (c) after a
+recorded write action (with the commit and push debounce deadlines pending), the same testIDs
+render "Commit dans X s" / "Push dans X s", and when the commit deadline clears, the commit line
+falls back to "Pas de commit en attente" while the push countdown remains.
+
+#### Scenario: Debug toggle and section on a real device
+
+- **WHEN** the settings screen renders on the Android emulator and the version is tapped 6 times
+- **THEN** debug mode is persisted on and the "Développeur" section (`debug-section`)
+  appears with real native views
+
+#### Scenario: Countdowns and fallbacks on a real device
+
+- **WHEN** debug mode is on and a write action is recorded (commit/push debounce deadlines
+  pending)
+- **THEN** `commit-countdown` / `push-countdown` render "Commit dans X s" / "Push dans X s"
+  on the device, and with no timer pending they render the "Pas de … en attente" fallbacks

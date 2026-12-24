@@ -8,7 +8,7 @@ Describes the `/pal` screen: the full view of one PAL year with its collapsible 
 
 ### Requirement: Navigation and year picker
 
-The system SHALL provide a round back button (accessibility label "Retour") to `/home` and a year picker listing the years that have a `<year>.md` file, most recent first; choosing a year SHALL load that year's PAL and re-apply the section-default rules.
+The system SHALL provide a round back button (accessibility label "Retour") to `/home` and a year picker listing the years that have a `<year>.md` file, most recent first; choosing a year SHALL load that year's PAL and re-apply the section-default rules. Internally, the year picker dropdown (backdrop + menu card + year items) SHALL be rendered by the dedicated sub-component `src/ui/pal-year/year-picker-menu.ts` (`<app-year-picker-menu>`, inputs `years`/`currentYear`/`open`, output `yearSelected`), with the same template fragment, CSS and testIDs as before.
 
 #### Scenario: Switch year
 
@@ -26,7 +26,7 @@ The system SHALL show the shown year's bounds above the sections — frontmatter
 
 ### Requirement: Collapsible sections per status
 
-The system SHALL show one collapsible section per status in the order Finis (READ), Abandonnés (ABANDONED), En cours (READING), À lire (TO READ); en cours and à lire SHALL be open by default, finis and abandonnés collapsed by default — unless both en cours and à lire are empty, in which case all start open; the defaults re-apply on every year change; headers toggle on press and show title, count and ◀/▼ triangle.
+The system SHALL show one collapsible section per status in the order Finis (READ), Abandonnés (ABANDONED), En cours (READING), À lire (TO READ); en cours and à lire SHALL be open by default, finis and abandonnés collapsed by default — unless both en cours and à lire are empty, in which case all start open; the defaults re-apply on every year change; headers toggle on press and show title, count and ◀/▼ triangle. Internally, each section block (header, items list, `insert-line` testID) SHALL be rendered by the dedicated sub-component `src/ui/pal-year/section-block.ts` (`<app-section-block>`, inputs `section`/`collapsed`/`insertIndex` + per-row wiring, outputs `toggle`/`layout`/`rowLayout`/`actions`), with the same template fragment, CSS and testIDs as before; the screen shell and ALL drag & drop logic SHALL remain in `pal-year.ts`.
 
 #### Scenario: Both active sections empty
 
@@ -151,3 +151,12 @@ The system SHALL offer drag-and-drop on book rows of `/pal` only; `/home` rows S
 
 - **WHEN** the user long-presses a book row on `/home` for 500 ms
 - **THEN** no drag mode activates; only the existing ⋮ menu is available
+
+### Requirement: Internal component split (pure refactor)
+
+The `/pal` screen SHALL keep its exact external behavior (all existing requirements above, all testIDs, all existing tests unmodified) while its template is split into `pal-year.ts` (screen shell, topbar, year bounds, scroll orchestration, drag & drop) plus `year-picker-menu.ts` and `section-block.ts`; the sub-components SHALL communicate with the parent only through `input()`/`output()`/`model()` signals.
+
+#### Scenario: Unmodified tests stay green
+
+- **WHEN** `npm test` runs against the split components
+- **THEN** every pre-existing `/pal` test passes unmodified, and `npm run typecheck` and `npm run lint` are clean
