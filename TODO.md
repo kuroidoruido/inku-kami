@@ -59,13 +59,12 @@
 - [x] Feat(translate): Can set the app language French/English
 - [x] Doc: add to readme some app screenshot
 - [x] Doc: add translation status badges in README.md
-- [ ] Feat(book-add): Can have autocompletion on tags
 - [ ] CI: apk signature
 - [x] Fix(settings): move save notification just under Save button
 
 ## Low
 
-- [ ] Feat(book-add):
+- [ ] Feat(book-add): Can have autocompletion on tags
 - [ ] Feat(search): Can select sort criteria
 - [ ] Feat(search): Can see the year from which the book come from
 - [ ] Feat(parser): File validation with errors / warnings
