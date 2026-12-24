@@ -8,7 +8,7 @@
 [![komi-store](https://img.shields.io/badge/Komi_Store-Download-7C4DFF?logo=github)](https://github.com/komi-store/komi-store)
 ![en](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/kuroidoruido/inku-kami/main/badges/translations.json&query=%24.en&label=en&color=blue)
 ![fr](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/kuroidoruido/inku-kami/main/badges/translations.json&query=%24.fr&label=fr&color=blue)
-[![coverage](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/kuroidoruido/inku-kami/main/badges/coverage.json&query=%24.lines&label=coverage&color=blue)](https://kuroidoruido.github.io/inku-kami/coverage/)
+[![coverage](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/kuroidoruido/inku-kami/main/badges/coverage.json&query=%24.lines&label=coverage&color=blue)](https://kuroidoruido.github.io/inku-kami/)
 
 <a id="english"></a>
 

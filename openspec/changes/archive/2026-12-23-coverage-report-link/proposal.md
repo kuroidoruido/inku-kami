@@ -14,7 +14,7 @@ branch, published by CI from the `coverage/` output.
   `publish_dir: ./coverage`), in addition to the existing `[skip ci]` commit of
   `badges/coverage.json` to main.
 - `README.md`: wrap the coverage badge image in a link to
-  `https://kuroidoruido.github.io/inku-kami/coverage/` (clickable on GitHub and in Komi Store).
+  `https://kuroidoruido.github.io/inku-kami/` (clickable on GitHub and in Komi Store).
 - One-time manual step on GitHub (owner): Settings → Pages → Source = Deploy from a branch →
   `gh-pages`. Until then the link 404s; the badge itself is unaffected.
 

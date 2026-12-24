@@ -4,7 +4,7 @@
 
 Publish the Vitest HTML coverage report to GitHub Pages (branch `gh-pages`) from the existing
 `coverage-badge` CI job, and make the README's coverage badge a link to
-`https://kuroidoruido.github.io/inku-kami/coverage/`.
+`https://kuroidoruido.github.io/inku-kami/`.
 
 ## Approach
 
@@ -18,7 +18,7 @@ Publish the Vitest HTML coverage report to GitHub Pages (branch `gh-pages`) from
      `publish_branch: gh-pages`). The gh-pages push is a Pages deploy, NOT a main push, so it
      must NOT carry `[skip ci]` concerns — it does trigger workflows only on main pushes anyway.
 3. `README.md`: wrap the badge:
-   `[<img coverage badge>] (https://kuroidoruido.github.io/inku-kami/coverage/)` — markdown
+   `[<img coverage badge>] (https://kuroidoruido.github.io/inku-kami/)` — markdown
    image inside a link; renders clickable on GitHub and in Komi Store.
 4. Owner one-time setup: repo Settings → Pages → Source: "Deploy from a branch" → `gh-pages`.
 

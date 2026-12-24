@@ -6,7 +6,7 @@
   publish `./coverage` to branch `gh-pages` (peaceiris/actions-gh-pages@v4, publish_dir
   `./coverage`, github_token = secrets.GITHUB_TOKEN)
 - [x] 1.4 `README.md`: wrap the coverage badge image in a link to
-  `https://kuroidoruido.github.io/inku-kami/coverage/`
+  `https://kuroidoruido.github.io/inku-kami/`
 - [x] 1.5 Verify: `npm run test:coverage` produces `coverage/index.html`; lint + typecheck + tests
   green; YAML valide
 - [x] 1.6 Note for the owner: enable GitHub Pages (Settings → Pages → branch `gh-pages`) so the
