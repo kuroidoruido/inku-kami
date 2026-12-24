@@ -105,6 +105,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.tagged != 'true' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push badges/coverage.json to main and the HTML report to gh-pages
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -129,6 +131,15 @@ jobs:
             git commit -m "chore(ci): update coverage badge [skip ci]"
             git push origin HEAD:main
           fi
+      # Publish the Vitest HTML report (coverage/index.html) to the gh-pages branch, so the
+      # README's coverage badge can link to https://kuroidoruido.github.io/inku-kami/coverage/.
+      # Pages deploy only (not a main push): no [skip ci] needed here.
+      - name: Publish coverage report to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./coverage
+          publish_branch: gh-pages
 
   build-apk:
     name: Build release APK

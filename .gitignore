@@ -48,3 +48,5 @@ yarn-error.*
 # Local refactoring plan, never committed
 REFACTO.md
 .env
+# Vitest coverage output (HTML report published to gh-pages by CI, JSON feeds the badge)
+coverage/

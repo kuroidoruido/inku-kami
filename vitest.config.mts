@@ -13,7 +13,7 @@ export default defineConfig({
     // (`npm run test:coverage`, node project) and report on src/ minus tests and generated code.
     coverage: {
       provider: 'v8',
-      reporter: ['json-summary', 'text'],
+      reporter: ['json-summary', 'text', 'html'],
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.test.ts', 'src/**/generated/**'],
     },
