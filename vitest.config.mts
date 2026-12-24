@@ -9,5 +9,13 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     projects: [{ plugins: [ngNative()], test: { name: 'node' } }, { plugins: [deviceTests({ platform: 'android' })] }],
+    // Vitest reads coverage options at the root only. They activate solely with --coverage
+    // (`npm run test:coverage`, node project) and report on src/ minus tests and generated code.
+    coverage: {
+      provider: 'v8',
+      reporter: ['json-summary', 'text'],
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.test.ts', 'src/**/generated/**'],
+    },
   },
 });

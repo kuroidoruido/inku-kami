@@ -39,6 +39,10 @@ jobs:
     needs: gate
     if: needs.gate.outputs.tagged != 'true'
     runs-on: ubuntu-latest
+    env:
+      # Coverage ratchet, lines %: CI fails when coverage drops BELOW this value. Ratchet-only:
+      # raise it manually when the suite improves, never lower it to make a run pass.
+      COVERAGE_THRESHOLD: "79.59"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,6 +53,18 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run typecheck
+      - run: npm run test:coverage
+      - name: Fail if line coverage fell below the threshold
+        run: |
+          node -e "
+            const lines = require('./coverage/coverage-summary.json').total.lines.pct;
+            const threshold = Number(process.env.COVERAGE_THRESHOLD);
+            console.log('line coverage: ' + lines + '% (threshold ' + threshold + '%)');
+            if (lines < threshold) {
+              console.error('coverage ratchet broken: ' + lines + '% < ' + threshold + '%');
+              process.exit(1);
+            }
+          "
 
   # Refreshes badges/translations.json (README's shields.io dynamic badge) whenever the
   # catalogs change. The commit carries [skip ci] so this push triggers NO new workflow run
@@ -76,6 +92,41 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add badges/translations.json src/domain/i18n/generated
             git commit -m "chore(i18n): update translations badge [skip ci]"
+            git push
+          fi
+
+  # Refreshes badges/coverage.json (README's shields.io dynamic coverage badge) on pushes to
+  # main, from coverage/coverage-summary.json produced by npm run test:coverage. Same pattern
+  # as translations-badge: the commit carries [skip ci] so this push triggers NO new workflow
+  # run — otherwise regenerate -> commit -> CI -> regenerate would loop forever. The badge only
+  # REPORTS the coverage; the gate that can fail CI is the COVERAGE_THRESHOLD check in `test`.
+  coverage-badge:
+    name: Refresh coverage badge
+    needs: gate
+    if: needs.gate.outputs.tagged != 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+      - name: Commit the regenerated badge with [skip ci] when changed
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pct = require('./coverage/coverage-summary.json').total.lines.pct;
+            fs.writeFileSync('badges/coverage.json', JSON.stringify({ lines: pct }, null, 2) + '\n');
+          "
+          if git diff --quiet badges/coverage.json; then
+            echo "coverage badge unchanged"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add badges/coverage.json
+            git commit -m "chore(ci): update coverage badge [skip ci]"
             git push
           fi
 
